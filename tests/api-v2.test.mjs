@@ -50,6 +50,31 @@ test('Agong tracks original-currency contributions and costs without creating du
  }finally{h.sqlite.close()}
 });
 
+test('Agong corrections are owner-only, revision-checked and preserve funds for saved expenses',async()=>{
+ const h=await harness();
+ try{
+  const trip=ledger.normalize({name:'Agong corrections QA',people:['A','B'],bills:[],payments:[]});
+  const {id}=await h.post({action:'create',data:trip});
+  await h.post({action:'grant',id,email:'helper@example.com',person:'A',permissions:['addExpense','viewAll']});
+  const date='2026-11-24';
+  await h.post({action:'agongContribution',id,revision:0,entity:{currency:'MYR',contributions:[{id:'a',person:'A',date,amount:10000}]}});
+  const change=(amount,revision)=>({action:'changeAgongContribution',id,revision,entity:{id:'a',amount}});
+  assert.equal((await h.post(change(20000,1),'helper@example.com')).status,403);
+  assert.equal((await h.post(change(20000,1))).revision,2);
+  assert.equal((await h.post(change(null,1))).status,409);
+  assert.equal((await h.post(change(null,2))).revision,3);
+  assert.equal((await h.get('owner@example.com')).trips[0].data.agong,undefined);
+  assert.equal((await h.post({action:'agongContribution',id,revision:3,entity:{currency:'THB',contributions:[{id:'a',person:'A',date,amount:20000}]}})).revision,4);
+  const bill=ledger.blankExpense(trip,'A');
+  Object.assign(bill,{merchant:'Funded bill',date,currency:'THB',rate:.2,agong:true,payers:[]});
+  bill.items[0].amount=15000;
+  assert.equal((await h.post({action:'expense',id,revision:4,entity:bill})).revision,5);
+  assert.equal((await h.post(change(10000,5))).status,400);
+  assert.equal((await h.post(change(null,5))).status,400);
+  assert.equal(ledger.agongBalance((await h.get('owner@example.com')).trips[0].data).balance,5000);
+ }finally{h.sqlite.close()}
+});
+
 test('Only owner can delete event; stale deletion preserves shares; successful deletion removes access',async()=>{
  const h=await harness(),e=ledger.normalize({name:'Delete Test',people:['YH','ET'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});
  await h.post({action:'grant',id,email:'admin@example.com',permissions:[...ledger.permissionKeys]});

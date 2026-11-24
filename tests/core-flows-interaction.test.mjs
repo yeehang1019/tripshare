@@ -229,3 +229,25 @@ test('Give rest fixes legacy long percentages so the ledger accepts the split',a
  assert.match(document.querySelector('.split-balance').textContent,/✓/);assert.equal(document.querySelector('.preview .message.error'),null);
  await click(document.querySelector('button.save'));const w=saved.items[0].weights;assert.ok(Math.abs(w[0]+w[1]-100)<1e-6);
 });
+
+test('Expense amount keeps sequential digits and decimals while the foreign-currency preview updates',async()=>{
+ const {e,b}=fixture();
+ e.expenses=[];
+ e.rates.THB=.13;
+ Object.assign(b,{currency:'THB',rate:.13});
+ b.items[0].amount=0;
+ let saved;
+ await mount(React.createElement(Editor,{event:e,initial:b,busy:false,stickyActions:true,onSave:async value=>{saved=value;return true},onCancel:()=>{}}));
+ const input=document.querySelector('[data-primary-amount]');
+ await act(async()=>input.focus());
+ for(const value of ['1','12','123','123.','123.4','123.45']){
+  await act(async()=>{
+   Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype,'value').set.call(input,value);
+   input.dispatchEvent(new win.Event('input',{bubbles:true}));
+  });
+  assert.equal(input.value,value);
+  assert.equal(document.activeElement,input);
+ }
+ await click(document.querySelector('.expense-save-footer .save'));
+ assert.equal(saved.items[0].amount,12345);
+});

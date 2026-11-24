@@ -194,3 +194,6 @@
 .agong-contribution-rows > label:has(input[type=checkbox]) { display: flex; align-items: center; gap: .5rem; min-block-size: 2.75rem; }
 .agong-contribution-rows input[type=checkbox] { appearance: auto; inline-size: 1rem; block-size: 1rem; min-width: 0 !important; min-height: 0 !important; }
 .agong-payer { align-self: start; margin-block-start: .25rem; }
+
+.agong-fund .agong-history-row { flex-wrap: wrap; }
+.agong-history-row .checks { margin: 0; }

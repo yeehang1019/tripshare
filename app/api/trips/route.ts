@@ -435,6 +435,19 @@ async function postTrip(r: Request,context:RequestContext) {
       const entries=input.contributions.map(({id,person,amount,date})=>({id,person,amount,date}));
       data.agong={currency:input.currency,contributions:[...(data.agong?.contributions||[]),...entries]};
       after=entries;
+    }else if(b.action==='changeAgongContribution'){
+      if(!a.owner)return response({error:'Only the trip owner can manage Agong contributions'},403);
+      const fund=data.agong;
+      const entry=fund?.contributions.find(item=>item.id===entity);
+      if(!fund||!entry)throw new InputError('Agong contribution not found. Refresh and review the fund.');
+      const amount=b.entity?.amount;
+      if(amount!==null&&(!Number.isSafeInteger(amount)||amount<=0||amount>1e11))throw new InputError('Enter a valid contribution amount');
+      before=entry;
+      const revised=amount===null?null:{...entry,amount};
+      const contributions=revised?fund.contributions.map(item=>item.id===entity?revised:item):fund.contributions.filter(item=>item.id!==entity);
+      if(contributions.length||data.expenses.some(expense=>expense.agong))data.agong={...fund,contributions};
+      else delete data.agong;
+      after=revised;
     }else if(b.action==='categoryBudgets'){
       if(!a.owner)return response({error:'Only the owner can change budget targets'},403);
       const budget=b.entity;if(!budget||typeof budget.scope!=='string'||!budget.limits)throw new InputError('Check budget targets');
