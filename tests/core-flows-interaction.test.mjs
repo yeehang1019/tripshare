@@ -251,3 +251,22 @@ test('Expense amount keeps sequential digits and decimals while the foreign-curr
  await click(document.querySelector('.expense-save-footer .save'));
  assert.equal(saved.items[0].amount,12345);
 });
+
+test('Agong shows fund activity and records a refund from the member’s outstanding amount',async()=>{
+ const AgongFund=(await vite.ssrLoadModule('/app/agong-fund.tsx')).default;
+ const {e}=fixture();
+ e.expenses=[];
+ e.agong={currency:'MYR',contributions:[{id:'fund-a',person:'A',amount:20000,date:'2026-11-24',batchId:'fund-a'},{id:'fund-b',person:'B',amount:20000,date:'2026-11-24',batchId:'fund-a'}]};
+ let entry;
+ await mount(React.createElement(AgongFund,{event:e,canRecord:true,busy:false,onMovement:async value=>{entry=value;return true}}));
+ assert.match(container.textContent,/Fund activity · 2/);
+ assert.match(container.textContent,/Contribution batches · 1/);
+ await click([...container.querySelectorAll('button')].find(button=>button.textContent==='Record refund'));
+ const form=container.querySelector('form[aria-label="Record Agong settlement"]');
+ assert.equal(form.querySelector('input[inputmode=decimal]').value,'200');
+ await act(async()=>form.dispatchEvent(new win.Event('submit',{bubbles:true,cancelable:true})));
+ assert.equal(entry.person,'A');
+ assert.equal(entry.kind,'refund');
+ assert.equal(entry.amount,20000);
+ assert.match(container.textContent,/Refund recorded/);
+});

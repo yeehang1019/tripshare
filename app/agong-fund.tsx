@@ -1,21 +1,25 @@
 'use client';
 
-import {useRef,useState} from 'react';
-import {agongBalance,currencies,money,today,unit,type Event} from '@/lib/ledger';
+import {useMemo,useRef,useState} from 'react';
+import {agongBalance,currencies,money,today,unit,type AgongMovement,type Event} from '@/lib/ledger';
+import {agongActivity,agongBatches} from '@/lib/agong-activity';
 import {evaluateAmount,toMinorUnits} from '@/lib/amount-expression';
 import {Field,Pick} from './trip-controls';
 import {AlertDialog,AlertDialogContent,AlertDialogTitle,AlertDialogDescription,AlertDialogFooter,AlertDialogCancel} from '@/components/ui/alert-dialog';
 
 type Fund = NonNullable<Event['agong']>;
 
-export default function AgongFund({event,canRecord,busy,onRecord,onChangeContribution}:{
+export default function AgongFund({event,canRecord,busy,onRecord,onChangeContribution,onChangeBatch,onMovement,onUndoMovement}:{
   event:Event;
   canRecord:boolean;
   busy:boolean;
   onRecord:(fund:Fund)=>Promise<boolean>;
   onChangeContribution:(id:string,amount:number|null)=>Promise<boolean>;
+  onChangeBatch:(id:string,amount:number|null)=>Promise<boolean>;
+  onMovement:(entry:AgongMovement)=>Promise<boolean>;
+  onUndoMovement:(id:string)=>Promise<boolean>;
 }){
-  const summary=agongBalance(event);
+  const summary=useMemo(()=>agongBalance(event),[event]);
   const [currency,setCurrency]=useState(event.agong?.currency||event.currency);
   const [mode,setMode]=useState('equal');
   const [equal,setEqual]=useState('');
@@ -23,6 +27,11 @@ export default function AgongFund({event,canRecord,busy,onRecord,onChangeContrib
   const [excluded,setExcluded]=useState<string[]>([]);
   const [edit,setEdit]=useState<{id:string;text:string}|null>(null);
   const [removeId,setRemoveId]=useState<string|null>(null);
+  const [batchEdit,setBatchEdit]=useState<{id:string;text:string}|null>(null);
+  const [removeBatch,setRemoveBatch]=useState<string|null>(null);
+  const [undoId,setUndoId]=useState<string|null>(null);
+  const [movement,setMovement]=useState<{person:string;kind:AgongMovement['kind'];text:string;date:string}|null>(null);
+  const movementRetry=useRef<AgongMovement|null>(null);
   const [message,setMessage]=useState('');
   const retry=useRef<{key:string;fund:Fund}|null>(null);
   const fundCurrency=summary?.currency||currency;
@@ -35,6 +44,23 @@ export default function AgongFund({event,canRecord,busy,onRecord,onChangeContrib
   });
   const valid=amounts.length>0&&amounts.every(entry=>Number.isSafeInteger(entry.amount)&&entry.amount>0&&entry.amount<=1e11);
   const contributions=event.agong?.contributions||[];
+  const batches=useMemo(()=>[...agongBatches(event)].filter(([,entries])=>entries.length>1).reverse(),[event]);
+  const activity=useMemo(()=>agongActivity(event),[event]);
+  const [activityLimit,setActivityLimit]=useState(20);
+  const [batchLimit,setBatchLimit]=useState(10);
+  const [contributionLimit,setContributionLimit]=useState(20);
+  const undoEntry=event.agong?.movements?.find(entry=>entry.id===undoId&&!entry.voided);
+  const batchToRemove=batches.find(([id])=>id===removeBatch)?.[1];
+  const fmt=(amount:number)=>money(amount,fundCurrency);
+  const parseMinor=(value:string)=>{
+    const parsed=evaluateAmount(value);
+    return parsed===null?0:toMinorUnits(parsed,unit(fundCurrency));
+  };
+  const batchAmount=parseMinor(batchEdit?.text||'');
+  const currentMember=summary?.people.find(row=>row.person===movement?.person);
+  const movementLimit=currentMember&&summary?movement?.kind==='refund'?Math.max(0,Math.min(currentMember.net,summary.balance)):-currentMember.net:0;
+  const movementAmount=parseMinor(movement?.text||'');
+  const validAmount=(amount:number)=>Number.isSafeInteger(amount)&&amount>0&&amount<=1e11;
   const rawEdit=edit?evaluateAmount(edit.text):null;
   const editAmount=rawEdit===null?0:toMinorUnits(rawEdit,unit(fundCurrency));
   const validEdit=Number.isSafeInteger(editAmount)&&editAmount>0&&editAmount<=1e11;
@@ -58,7 +84,28 @@ export default function AgongFund({event,canRecord,busy,onRecord,onChangeContrib
       setMessage('Could not change the contribution. Check the available fund balance and any space update.');
     }
   }
-  const netRows=summary?.people.filter(person=>person.contributed||person.share)||[];
+  async function applyBatch(id:string,amount:number|null){
+    setMessage('');
+    if(await onChangeBatch(id,amount)){
+      setBatchEdit(null);
+      setRemoveBatch(null);
+      setMessage(amount===null?'Batch removed.':'Batch updated.');
+    }else setMessage('Batch could not be changed. Check the fund balance and latest records.');
+  }
+  async function recordMovement(){
+    if(!movement||!validAmount(movementAmount)||movementAmount>movementLimit||!movement.date||busy)return;
+    const previous=movementRetry.current;
+    const same=previous&&previous.person===movement.person&&previous.kind===movement.kind&&previous.amount===movementAmount&&previous.date===movement.date;
+    const entry:AgongMovement=same?previous:{id:crypto.randomUUID(),person:movement.person,kind:movement.kind,amount:movementAmount,date:movement.date};
+    movementRetry.current=entry;
+    setMessage('');
+    if(await onMovement(entry)){
+      movementRetry.current=null;
+      setMovement(null);
+      setMessage(entry.kind==='refund'?'Refund recorded.':'Top-up recorded.');
+    }else setMessage('Payment could not be recorded. Refresh and check the remaining amount.');
+  }
+  const netRows=summary?.people.filter(person=>person.contributed||person.share||person.refunded||person.toppedUp)||[];
   async function submit(){
     if(busy||!valid)return;
     const key=JSON.stringify([fundCurrency,amounts]);
@@ -72,22 +119,62 @@ export default function AgongFund({event,canRecord,busy,onRecord,onChangeContrib
   return <details className="agong-fund">
     <summary><strong>Agong（阿公钱）</strong><span>{summary?money(summary.balance,fundCurrency):'Set up fund'}</span></summary>
     {summary&&<>
-      <p className="muted">Contributed {money(summary.contributed,fundCurrency)} · Spent {money(summary.spent,fundCurrency)}</p>
+      <p className="muted">Contributed {fmt(summary.contributed)} · Spent {fmt(summary.spent)}{summary.refunded>0&&` · Refunded ${fmt(summary.refunded)}`}{summary.toppedUp>0&&` · Top-ups ${fmt(summary.toppedUp)}`}</p>
       <ul aria-label="Agong settlement by member">
-        {netRows.map(row=>{
-          const balance=row.contributed-row.share;
-          const name=event.people.find(person=>person.id===row.person)?.name;
-          return <li key={row.person}>
-            <span><strong>{name}</strong><small>Contributed {money(row.contributed,fundCurrency)} · Share {money(row.share,fundCurrency)}</small></span>
-            <span>{balance>0?'Refund':balance<0?'Top up':'Even'} <strong>{money(Math.abs(balance),fundCurrency)}</strong></span>
-          </li>;
-        })}
+        {netRows.map(row=><li className="agong-history-row" key={row.person}>
+          <span><strong>{memberName(row.person)}</strong><small>Contributed {fmt(row.contributed)} · Share {fmt(row.share)}</small>
+            {(row.refunded>0||row.toppedUp>0)&&<small>Refunded {fmt(row.refunded)} · Topped up {fmt(row.toppedUp)}</small>}</span>
+          <span>{row.net>0?'Refund due':row.net<0?'Top-up due':'Settled'} <strong>{fmt(Math.abs(row.net))}</strong></span>
+          {canRecord&&row.net!==0&&<button className="text-button" type="button" disabled={busy||row.net>0&&summary.balance===0} onClick={()=>{
+            setMessage('');
+            const max=row.net>0?Math.min(row.net,summary.balance):-row.net;
+            setMovement({person:row.person,kind:row.net>0?'refund':'topUp',text:String(max/unit(fundCurrency)),date:today()});
+          }}>{row.net>0?'Record refund':'Record top-up'}</button>}
+        </li>)}
       </ul>
+      {movement&&<form className="agong-movement-form" aria-label="Record Agong settlement" onSubmit={event=>{event.preventDefault();void recordMovement()}}>
+        <strong>{movement.kind==='refund'?'Refund to':'Top-up from'} {memberName(movement.person)}</strong>
+        <div className="checks">
+          <Field label={`Amount · ${fundCurrency}`}><input inputMode="decimal" value={movement.text} onChange={event=>setMovement({...movement,text:event.target.value})}/></Field>
+          <Field label="Payment date"><input type="date" value={movement.date} onChange={event=>setMovement({...movement,date:event.target.value})}/></Field>
+        </div>
+        <p className="muted">Maximum {fmt(Math.max(0,movementLimit))}</p>
+        <div className="checks"><button type="submit" className="primary" disabled={busy||!movement.date||!validAmount(movementAmount)||movementAmount>movementLimit}>Save record</button><button type="button" className="text-button" disabled={busy} onClick={()=>setMovement(null)}>Cancel</button></div>
+      </form>}
+      <details className="agong-contributions">
+        <summary>Fund activity · {activity.length}</summary>
+        <p className="muted">Same-day activity is ordered by entry type. Balances reflect the current records.</p>
+        <ul aria-label="Agong fund activity">
+          {activity.slice(0,activityLimit).map(row=><li className="agong-history-row" key={row.id}>
+            <span><strong>{row.kind}{row.title?' · '+row.title:row.person?' · '+memberName(row.person):''}</strong><small>{row.date}{row.voided?' · Reversed':''}</small></span>
+            <span><strong>{(row.change>0?'+':'')+fmt(row.change)}</strong><small>Balance {fmt(row.balance)}</small></span>
+            {canRecord&&!row.voided&&row.id.startsWith('movement:')&&<button type="button" className="text-button" disabled={busy} onClick={()=>{setMessage('');setUndoId(row.id.slice('movement:'.length))}}>Reverse record</button>}
+          </li>)}
+        </ul>
+        {activity.length>activityLimit&&<button type="button" className="text-button" onClick={()=>setActivityLimit(limit=>limit+20)}>Show more activity</button>}
+      </details>
     </>}
+    {canRecord&&batches.length>0&&<details className="agong-contributions">
+      <summary>Contribution batches · {batches.length}</summary>
+      <ul aria-label="Agong contribution batches">
+        {batches.slice(0,batchLimit).map(([id,entries])=><li className="agong-history-row" key={id}>
+          <span><strong>{entries[0].date} · {entries.length} contributions</strong><small>{entries.map(entry=>memberName(entry.person)).join(', ')}</small><small>Total {fmt(entries.reduce((total,entry)=>total+entry.amount,0))}</small></span>
+          {batchEdit?.id===id?<form className="checks" onSubmit={event=>{event.preventDefault();if(!busy&&validAmount(batchAmount))void applyBatch(id,batchAmount)}}>
+            <Field label={`New amount per entry · ${fundCurrency}`}><input inputMode="decimal" value={batchEdit.text} onChange={event=>setBatchEdit({id,text:event.target.value})}/></Field>
+            <button className="primary" type="submit" disabled={busy||!validAmount(batchAmount)}>Save batch</button>
+            <button className="text-button" type="button" disabled={busy} onClick={()=>setBatchEdit(null)}>Cancel</button>
+          </form>:<div className="checks">
+            <button className="text-button" type="button" disabled={busy} onClick={()=>{setMessage('');setBatchEdit({id,text:entries.every(entry=>entry.amount===entries[0].amount)?String(entries[0].amount/unit(fundCurrency)):''})}}>Edit batch</button>
+            <button className="text-button danger-text" type="button" disabled={busy} onClick={()=>{setMessage('');setRemoveBatch(id)}}>Remove batch</button>
+          </div>}
+        </li>)}
+      </ul>
+      {batches.length>batchLimit&&<button type="button" className="text-button" onClick={()=>setBatchLimit(limit=>limit+10)}>Show more batches</button>}
+    </details>}
     {canRecord&&contributions.length>0&&<details className="agong-contributions">
       <summary>Contribution history · {contributions.length}</summary>
       <ul aria-label="Saved Agong contributions">
-        {contributions.slice().reverse().map(entry=><li className="agong-history-row" key={entry.id}>
+        {contributions.slice().reverse().slice(0,contributionLimit).map(entry=><li className="agong-history-row" key={entry.id}>
           <span><strong>{memberName(entry.person)}</strong><small>{entry.date} · {money(entry.amount,fundCurrency)}</small></span>
           {edit?.id===entry.id?<form className="checks" onSubmit={event=>{event.preventDefault();if(validEdit&&!busy)void changeContribution(entry.id,editAmount)}}>
             <Field label={`Amount · ${fundCurrency}`}><input inputMode="decimal" value={edit.text} onChange={event=>setEdit({id:entry.id,text:event.target.value})}/></Field>
@@ -99,6 +186,7 @@ export default function AgongFund({event,canRecord,busy,onRecord,onChangeContrib
           </div>}
         </li>)}
       </ul>
+      {contributions.length>contributionLimit&&<button type="button" className="text-button" onClick={()=>setContributionLimit(limit=>limit+20)}>Show more contributions</button>}
     </details>}
     {message&&<p role="status">{message}</p>}
     <AlertDialog open={!!entryToRemove} onOpenChange={open=>{if(!open&&!busy)setRemoveId(null)}}>
@@ -106,6 +194,24 @@ export default function AgongFund({event,canRecord,busy,onRecord,onChangeContrib
         <AlertDialogTitle>Delete Agong contribution?</AlertDialogTitle>
         <AlertDialogDescription>{entryToRemove&&`${memberName(entryToRemove.person)} · ${money(entryToRemove.amount,fundCurrency)}. This will update the fund balance.`}</AlertDialogDescription>
         <AlertDialogFooter><AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel><button type="button" className="secondary danger-text" disabled={busy} onClick={()=>{if(entryToRemove)void changeContribution(entryToRemove.id,null)}}>Delete contribution</button></AlertDialogFooter>
+        {message&&<p role="status">{message}</p>}
+      </AlertDialogContent>
+    </AlertDialog>
+    <AlertDialog open={!!batchToRemove||!!undoEntry} onOpenChange={open=>{if(!open&&!busy){setRemoveBatch(null);setUndoId(null)}}}>
+      <AlertDialogContent>
+        <AlertDialogTitle>{batchToRemove?'Remove contribution batch?':'Reverse this payment record?'}</AlertDialogTitle>
+        <AlertDialogDescription>{batchToRemove
+          ?`This removes ${batchToRemove.length} contributions and updates the fund balance.`
+          :undoEntry&&`${memberName(undoEntry.person)} · ${fmt(undoEntry.amount)}. The record will remain visible as reversed.`}</AlertDialogDescription>
+        <AlertDialogFooter><AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+          <button type="button" className="secondary danger-text" disabled={busy} onClick={async()=>{
+            if(batchToRemove&&removeBatch){await applyBatch(removeBatch,null);return}
+            if(!undoEntry)return;
+            setMessage('');
+            if(await onUndoMovement(undoEntry.id)){setUndoId(null);setMessage('Payment record reversed.')}
+            else setMessage('Could not reverse this record. Check the fund balance and try again.');
+          }}>{batchToRemove?'Remove batch':'Reverse record'}</button>
+        </AlertDialogFooter>
         {message&&<p role="status">{message}</p>}
       </AlertDialogContent>
     </AlertDialog>

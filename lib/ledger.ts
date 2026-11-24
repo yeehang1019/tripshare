@@ -113,8 +113,11 @@ export type Audit = {
   before: unknown;
   after: unknown;
 };
+export type AgongContribution = {id:string;person:string;amount:number;date:string;batchId?:string};
+export type AgongMovement = {id:string;person:string;amount:number;date:string;kind:'refund'|'topUp';voided?:true};
+
 export type Event = {
-  agong?: {currency:string; contributions:{id:string;person:string;amount:number;date:string}[]};
+  agong?: {currency:string;contributions:AgongContribution[];movements?:AgongMovement[]};
   categoryBudgets?:{scope:string;limits:Record<string,number>}[];
   timeZone?:string;
   destination?: string;
@@ -541,7 +544,7 @@ export type DebtClaim = { expense:string; from:string; to:string; amount:number 
 export function agongBalance(event:Event, excludeExpenseId?:string){
   const fund=event.agong;
   if(!fund)return null;
-  const rows=new Map(event.people.map(person=>[person.id,{person:person.id,contributed:0,share:0}]));
+  const rows=new Map(event.people.map(person=>[person.id,{person:person.id,contributed:0,share:0,refunded:0,toppedUp:0,net:0}]));
   let contributed=0,spent=0;
   for(const entry of fund.contributions){
     const row=rows.get(entry.person);
@@ -561,7 +564,21 @@ export function agongBalance(event:Event, excludeExpenseId?:string){
       row.share=safeAdd(row.share,amount);
     }
   }
-  return {currency:fund.currency,contributed,spent,balance:contributed-spent,people:[...rows.values()]};
+  let refunded=0,toppedUp=0;
+  for(const entry of fund.movements||[]){
+    if(entry.voided)continue;
+    const row=rows.get(entry.person);
+    check(row,'Unknown Agong settlement member');
+    if(entry.kind==='refund'){
+      row.refunded=safeAdd(row.refunded,entry.amount);
+      refunded=safeAdd(refunded,entry.amount);
+    }else{
+      row.toppedUp=safeAdd(row.toppedUp,entry.amount);
+      toppedUp=safeAdd(toppedUp,entry.amount);
+    }
+  }
+  for(const row of rows.values())row.net=safeAdd(row.contributed,row.toppedUp)-safeAdd(row.share,row.refunded);
+  return {currency:fund.currency,contributed,spent,refunded,toppedUp,balance:safeAdd(contributed,toppedUp)-safeAdd(spent,refunded),people:[...rows.values()]};
 }
 
 function validateAgong(event:Event){
@@ -574,7 +591,15 @@ function validateAgong(event:Event){
   const unique=new Set<string>();
   for(const entry of fund.contributions){
     check(typeof entry.id==='string'&&!!entry.id&&entry.id.length<=150&&!unique.has(entry.id)&&typeof entry.person==='string'&&validDate(entry.date)&&cents(entry.amount,'Contribution')>0,'Invalid Agong contribution');
+    check(entry.batchId===undefined||typeof entry.batchId==='string'&&entry.batchId.length>0&&entry.batchId.length<=150,'Invalid Agong batch');
     unique.add(entry.id);
+  }
+  if(fund.movements!==undefined){
+    check(Array.isArray(fund.movements)&&fund.movements.length<=1000,'Invalid Agong settlements');
+    for(const entry of fund.movements){
+      check(entry&&typeof entry.id==='string'&&!!entry.id&&entry.id.length<=150&&!unique.has(entry.id)&&event.people.some(person=>person.id===entry.person)&&validDate(entry.date)&&cents(entry.amount,'Settlement')>0&&(entry.kind==='refund'||entry.kind==='topUp')&&(entry.voided===undefined||entry.voided===true),'Invalid Agong settlement');
+      unique.add(entry.id);
+    }
   }
   check(agongBalance(event)!.balance>=0,'Agong has insufficient funds');
 }

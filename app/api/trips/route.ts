@@ -1,3 +1,4 @@
+import {agongBatches} from '@/lib/agong-activity';
 import {resolveSelfMember} from '@/lib/self-member';
 import {timedJSON,stringifyJSON} from '@/lib/response-metrics';
 import {env} from 'cloudflare:workers';
@@ -9,6 +10,7 @@ import {readJSON,RequestTooLarge} from '@/lib/http-body';
 import { database } from "@/db/raw";
 import { memberRecord,collaboratorRecord,travellerContext,auditVisible,personalAuditValue } from "@/lib/personal";
 import {
+  agongBalance,
   normalize,
   shiftPlans,
   validateEvent,
@@ -17,6 +19,7 @@ import {
   ledger,
   attachPaymentAllocations,
   paymentAllocations,
+  type AgongMovement,
   Event,
   Expense,
   Permission,
@@ -373,6 +376,14 @@ async function postTrip(r: Request,context:RequestContext) {
       })&&b.entity.currency===data.agong.currency&&new Set(incoming.map(entry=>entry.id)).size===incoming.length)
         return response({ok:true,alreadyApplied:true,revision:row.revision});
     }
+    if(b.action==='agongMovement'&&a.owner){
+      const entry=data.agong?.movements?.find(item=>item.id===b.entity?.id);
+      if(entry){
+        if(!entry.voided&&entry.person===b.entity.person&&entry.amount===b.entity.amount&&entry.date===b.entity.date&&entry.kind===b.entity.kind)
+          return response({ok:true,alreadyApplied:true,revision:row.revision});
+        throw new InputError('Agong settlement ID is already in use');
+      }
+    }
     if (row.revision !== b.revision)
       return response(
         {
@@ -432,8 +443,9 @@ async function postTrip(r: Request,context:RequestContext) {
       if(!input?.currency||!Array.isArray(input.contributions)||!input.contributions.length||input.contributions.length>50)throw new InputError('Enter 1–50 Agong contributions');
       if(data.agong&&data.agong.currency!==input.currency)throw new InputError('Agong currency is locked after the first contribution');
       if(input.contributions.some(item=>!item||!data.people.some(person=>person.id===item.person&&person.active)))throw new InputError('Select active trip members');
-      const entries=input.contributions.map(({id,person,amount,date})=>({id,person,amount,date}));
-      data.agong={currency:input.currency,contributions:[...(data.agong?.contributions||[]),...entries]};
+      const batchId=input.contributions[0].id;
+      const entries=input.contributions.map(({id,person,amount,date})=>({id,person,amount,date,batchId}));
+      data.agong={...data.agong,currency:input.currency,contributions:[...(data.agong?.contributions||[]),...entries]};
       after=entries;
     }else if(b.action==='changeAgongContribution'){
       if(!a.owner)return response({error:'Only the trip owner can manage Agong contributions'},403);
@@ -445,9 +457,44 @@ async function postTrip(r: Request,context:RequestContext) {
       before=entry;
       const revised=amount===null?null:{...entry,amount};
       const contributions=revised?fund.contributions.map(item=>item.id===entity?revised:item):fund.contributions.filter(item=>item.id!==entity);
-      if(contributions.length||data.expenses.some(expense=>expense.agong))data.agong={...fund,contributions};
+      if(contributions.length||fund.movements?.length||data.expenses.some(expense=>expense.agong))data.agong={...fund,contributions};
       else delete data.agong;
       after=revised;
+    }else if(b.action==='changeAgongBatch'){
+      if(!a.owner)return response({error:'Only the trip owner can manage Agong contributions'},403);
+      const fund=data.agong,batch=agongBatches(data).get(entity);
+      if(!fund||!batch||batch.length<2)throw new InputError('Agong batch not found. Refresh and review the fund.');
+      const amount=b.entity?.amount;
+      if(amount!==null&&(!Number.isSafeInteger(amount)||amount<=0||amount>1e11))throw new InputError('Enter a valid contribution amount');
+      const ids=new Set(batch.map(entry=>entry.id));
+      const contributions=amount===null?fund.contributions.filter(entry=>!ids.has(entry.id)):fund.contributions.map(entry=>ids.has(entry.id)?{...entry,amount}:entry);
+      before=batch;
+      after=contributions.filter(entry=>ids.has(entry.id));
+      if(contributions.length||fund.movements?.length||data.expenses.some(expense=>expense.agong))data.agong={...fund,contributions};
+      else delete data.agong;
+    }else if(b.action==='agongMovement'||b.action==='undoAgongMovement'){
+      if(!a.owner)return response({error:'Only the trip owner can record Agong settlements'},403);
+      const fund=data.agong;
+      if(!fund)throw new InputError('Set up Agong first');
+      const movements=fund.movements||[];
+      if(b.action==='undoAgongMovement'){
+        const prior=movements.find(entry=>entry.id===entity&&!entry.voided);
+        if(!prior)throw new InputError('Agong settlement is missing or already reversed');
+        const reversed={...prior,voided:true} as const;
+        before=prior;
+        after=reversed;
+        data.agong={...fund,movements:movements.map(entry=>entry.id===entity?reversed:entry)};
+      }else{
+        const input=b.entity as AgongMovement;
+        const summary=agongBalance(data)!;
+        const member=summary.people.find(person=>person.person===input?.person);
+        if(!member||!Number.isSafeInteger(input?.amount)||input.amount<=0||input.amount>1e11||(input.kind!=='refund'&&input.kind!=='topUp'))throw new InputError('Enter a valid Agong settlement');
+        const due=input.kind==='refund'?Math.min(member.net,summary.balance):-member.net;
+        if(input.amount>due)throw new InputError('Amount exceeds the current Agong settlement balance');
+        const entry={id:input.id,person:input.person,amount:input.amount,date:input.date,kind:input.kind};
+        data.agong={...fund,movements:[...movements,entry]};
+        after=entry;
+      }
     }else if(b.action==='categoryBudgets'){
       if(!a.owner)return response({error:'Only the owner can change budget targets'},403);
       const budget=b.entity;if(!budget||typeof budget.scope!=='string'||!budget.limits)throw new InputError('Check budget targets');

@@ -197,3 +197,6 @@
 
 .agong-fund .agong-history-row { flex-wrap: wrap; }
 .agong-history-row .checks { margin: 0; }
+
+.agong-movement-form { margin-block: .75rem; padding: .75rem; border: 1px solid var(--border); border-radius: .75rem; }
+.agong-fund .agong-history-row > span { min-inline-size: 0; }
