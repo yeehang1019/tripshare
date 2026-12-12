@@ -936,8 +936,7 @@ html{scrollbar-gutter:stable}
 .pair-offset-rule>details{border:0;margin:0;padding:0}.pair-offset-rule>details>summary{min-height:44px;height:44px;padding:0;width:44px}.pair-offset-rule>span{white-space:nowrap}.workspace-app .pair-net-label{font-size:11px}
 
 /* Keep the last settlement amount above the 53px add button and bottom navigation. */
-.offset-settled-bills>summary{display:flex;align-items:center;justify-content:space-between;gap:12px}.offset-settled-bills>summary>b{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--foreground)}
-@media(max-width:850px){.workspace-app .settlement-page{padding-bottom:calc(180px + env(safe-area-inset-bottom,0px))}.offset-settled-bills>summary{flex-wrap:wrap}}
+@media(max-width:850px){.workspace-app .settlement-page{padding-bottom:calc(180px + env(safe-area-inset-bottom,0px))}}
 
 /* Phase3a: Money outer navigation only. Content/Trip styles stay in v90. */
 .money-nav-shell{--color-bg:var(--background);--color-surface:var(--surface);--color-border:var(--border);--color-text:var(--text);--color-text-muted:var(--text-secondary);--color-primary:var(--primary);--color-primary-soft:color-mix(in srgb,var(--primary) 12%,var(--surface));--color-on-primary:var(--primary-foreground);--text-nav:600 11px/14px Inter,system-ui,sans-serif}
