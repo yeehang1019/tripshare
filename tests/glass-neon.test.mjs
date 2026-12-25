@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const css=readFileSync(new URL('../app/glass-neon.css',import.meta.url),'utf8');
+const css=readFileSync(new URL('../app/overrides.css',import.meta.url),'utf8');
 const rgb=h=>h.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16));
 const mix=(a,b,alpha)=>a.map((v,i)=>v*alpha+b[i]*(1-alpha));
 const lum=c=>c.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0);
