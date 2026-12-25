@@ -23,6 +23,6 @@
     // From Zero Trust → Settings → Custom pages / Team domain, e.g. "yourteam.cloudflareaccess.com"
     "ACCESS_TEAM_DOMAIN": "green-night-961b.cloudflareaccess.com",
     // From Zero Trust → Access → Applications → your app → "Application Audience (AUD) Tag"
-    "ACCESS_AUD": ""
+    "ACCESS_AUD": "6a25aa0aff1ea3e15508f594fb5d62e8c8524af94c0c5d21eacbdcc14d8f1180"
   }
 }
