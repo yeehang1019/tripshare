@@ -5,6 +5,126 @@ import {SourceTextModule,SyntheticModule,createContext} from 'node:vm';
 import {readFileSync,readdirSync} from 'node:fs';
 import ts from 'typescript';
 import * as ledger from '../lib/ledger.ts';
+import {agongActivity,agongBatches} from '../lib/agong-activity.ts';
+
+test('Agong tracks original-currency contributions and costs without creating duplicate repayment claims',async()=>{
+ const h=await harness();
+ try{
+  const trip=ledger.normalize({name:'Agong QA',people:['A','B','C'],bills:[],payments:[]});
+  const {id}=await h.post({action:'create',data:trip});
+  await h.post({action:'grant',id,email:'helper@example.com',person:'A',permissions:['addExpense','plan']});
+  const date='2026-11-23';
+  const contribution=(id,person,amount)=>({id,person,amount,date});
+  const initial={action:'agongContribution',id,revision:0,entity:{currency:'THB',contributions:[contribution('equal-a','A',150000),contribution('equal-b','B',150000),contribution('equal-c','C',150000)]}};
+  assert.equal((await h.post(initial,'helper@example.com')).status,403);
+  assert.equal((await h.post(initial)).revision,1);
+  const retry=await h.post(initial);
+  assert.equal(retry.alreadyApplied,true);
+  const topUp={...initial,revision:1,entity:{currency:'THB',contributions:[contribution('extra-a','A',50000)]}};
+  assert.equal((await h.post(topUp)).revision,2);
+  const bill=ledger.blankExpense(trip,'A');
+  Object.assign(bill,{merchant:'Dinner',date,currency:'THB',rate:.2,agong:true,payers:[]});
+  bill.items[0].amount=167700;
+  bill.items[0].people=['A','B'];
+  const expense={action:'expense',id,revision:2,entity:bill};
+  assert.equal((await h.post(expense,'helper@example.com')).status,403);
+  assert.equal((await h.post(expense)).revision,3);
+  const saved=(await h.get('owner@example.com')).trips[0].data;
+  const pooled=ledger.agongBalance(saved);
+  assert.equal(pooled.balance,332300);
+  assert.equal(pooled.contributed,500000);
+  assert.deepEqual(pooled.people.map(row=>row.contributed-row.share),[116150,66150,150000]);
+  const result=ledger.ledger(saved);
+  assert.equal(result.total,33540);
+  assert.equal(result.people.A.consumed,16770);
+  assert.deepEqual(result.transfers,[]);
+  const restricted=(await h.get('helper@example.com')).trips[0];
+  assert.equal(restricted.planning.agong,undefined);
+  assert.equal(restricted.entryContext.agong,undefined);
+  assert.deepEqual(restricted.personal.expenses[0].paidBy,['Agong']);
+  const overdraw={...bill,items:[{...bill.items[0],amount:600000}]};
+  assert.equal((await h.post({...expense,revision:3,entity:overdraw})).status,400);
+  assert.equal((await h.post({action:'deleteExpense',id,revision:3,entityId:bill.id})).status,200);
+  assert.equal(ledger.agongBalance((await h.get('owner@example.com')).trips[0].data).balance,500000);
+  assert.equal((await h.post({action:'restoreExpense',id,revision:4,entityId:bill.id})).status,200);
+  assert.equal(ledger.agongBalance((await h.get('owner@example.com')).trips[0].data).balance,332300);
+ }finally{h.sqlite.close()}
+});
+
+test('Agong corrections are owner-only, revision-checked and preserve funds for saved expenses',async()=>{
+ const h=await harness();
+ try{
+  const trip=ledger.normalize({name:'Agong corrections QA',people:['A','B'],bills:[],payments:[]});
+  const {id}=await h.post({action:'create',data:trip});
+  await h.post({action:'grant',id,email:'helper@example.com',person:'A',permissions:['addExpense','viewAll']});
+  const date='2026-11-24';
+  await h.post({action:'agongContribution',id,revision:0,entity:{currency:'MYR',contributions:[{id:'a',person:'A',date,amount:10000}]}});
+  const change=(amount,revision)=>({action:'changeAgongContribution',id,revision,entity:{id:'a',amount}});
+  assert.equal((await h.post(change(20000,1),'helper@example.com')).status,403);
+  assert.equal((await h.post(change(20000,1))).revision,2);
+  assert.equal((await h.post(change(null,1))).status,409);
+  assert.equal((await h.post(change(null,2))).revision,3);
+  assert.equal((await h.get('owner@example.com')).trips[0].data.agong,undefined);
+  assert.equal((await h.post({action:'agongContribution',id,revision:3,entity:{currency:'THB',contributions:[{id:'a',person:'A',date,amount:20000}]}})).revision,4);
+  const bill=ledger.blankExpense(trip,'A');
+  Object.assign(bill,{merchant:'Funded bill',date,currency:'THB',rate:.2,agong:true,payers:[]});
+  bill.items[0].amount=15000;
+  assert.equal((await h.post({action:'expense',id,revision:4,entity:bill})).revision,5);
+  assert.equal((await h.post(change(10000,5))).status,400);
+  assert.equal((await h.post(change(null,5))).status,400);
+  assert.equal(ledger.agongBalance((await h.get('owner@example.com')).trips[0].data).balance,5000);
+ }finally{h.sqlite.close()}
+});
+
+test('Agong batch corrections, actual refunds and top-ups reconcile with activity balances',async()=>{
+ const h=await harness();
+ try{
+  const trip=ledger.normalize({name:'Agong activity QA',people:['A','B','C'],bills:[],payments:[]});
+  const {id}=await h.post({action:'create',data:trip});
+  await h.post({action:'grant',id,email:'helper@example.com',person:'A',permissions:['addExpense','viewAll']});
+  const date='2026-11-24';
+  const create={action:'agongContribution',id,revision:0,entity:{currency:'THB',contributions:['A','B'].map(person=>({id:'batch-'+person,person,date,amount:10000}))}};
+  assert.equal((await h.post(create)).revision,1);
+  const state=async()=>(await h.get('owner@example.com')).trips[0].data;
+  const batch={action:'changeAgongBatch',id,revision:1,entity:{id:'batch:batch-A',amount:15000}};
+  assert.equal((await h.post(batch,'helper@example.com')).status,403);
+  assert.equal((await h.post(batch)).revision,2);
+  const saved=await state();
+  const legacy=structuredClone(saved);
+  for(const entry of legacy.agong.contributions)delete entry.batchId;
+  assert.deepEqual([...agongBatches(legacy).values()][0].map(entry=>entry.id),['batch-A','batch-B']);
+  const bill=ledger.blankExpense(trip,'A');
+  Object.assign(bill,{merchant:'Museum',date,currency:'THB',rate:.13,agong:true,payers:[]});
+  bill.items[0].amount=20000;
+  bill.items[0].people=['A','C'];
+  assert.equal((await h.post({action:'expense',id,revision:2,entity:bill})).revision,3);
+  assert.equal((await h.post({...batch,revision:3,entity:{...batch.entity,amount:null}})).status,400);
+  const refund={action:'agongMovement',id,revision:3,entity:{id:'refund-a',person:'A',date,amount:5000,kind:'refund'}};
+  assert.equal((await h.post(refund,'helper@example.com')).status,403);
+  assert.equal((await h.post({...refund,entity:{...refund.entity,amount:5001}})).status,400);
+  assert.equal((await h.post(refund)).revision,4);
+  assert.equal((await h.post(refund)).alreadyApplied,true);
+  const topup={action:'agongMovement',id,revision:4,entity:{id:'topup-c',person:'C',date,amount:10000,kind:'topUp'}};
+  assert.equal((await h.post(topup)).revision,5);
+  const paid=await state();
+  const summary=ledger.agongBalance(paid);
+  assert.equal(summary.balance,15000);
+  assert.deepEqual(summary.people.map(row=>row.net),[0,15000,0]);
+  assert.equal(ledger.ledger(paid).total,2600);
+  assert.deepEqual(ledger.ledger(paid).transfers,[]);
+  const rows=agongActivity(paid);
+  assert.deepEqual(rows.map(row=>row.kind),['Top-up','Refund','Expense','Contribution','Contribution']);
+  assert.equal(rows[0].balance,summary.balance);
+  assert.equal((await h.post({action:'undoAgongMovement',id,revision:5,entity:{id:'refund-a'}})).revision,6);
+  const reversed=await state();
+  assert.equal(ledger.agongBalance(reversed).balance,20000);
+  assert.equal(agongActivity(reversed).find(row=>row.id==='movement:refund-a').voided,true);
+  assert.equal((await h.post({action:'deleteExpense',id,revision:6,entityId:bill.id})).revision,7);
+  assert.equal((await h.post({...batch,revision:7,entity:{...batch.entity,amount:null}})).revision,8);
+  assert.deepEqual((await state()).agong.contributions,[]);
+  assert.equal(ledger.agongBalance(await state()).balance,10000);
+ }finally{h.sqlite.close()}
+});
 
 test('Only owner can delete event; stale deletion preserves shares; successful deletion removes access',async()=>{
  const h=await harness(),e=ledger.normalize({name:'Delete Test',people:['YH','ET'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});
@@ -53,6 +173,7 @@ async function harness(){const sqlite=new DatabaseSync(':memory:');for(const f o
  const alternatives=compile('../lib/plan-alternatives.ts');modules['@/lib/plan-alternatives']=alternatives;await alternatives.link(s=>modules[s]);await alternatives.evaluate();
  const display=compile('../lib/settlement-display.ts');modules['./settlement-display']=display;modules['@/lib/settlement-display']=display;await display.link(s=>s==='./ledger'?modules['@/lib/ledger']:modules[s]);await display.evaluate();
  const recording=compile('../lib/settlement-recording.ts');modules['@/lib/settlement-recording']=recording;await recording.link(s=>s==='./ledger'?modules['@/lib/ledger']:modules[s]);await recording.evaluate();
+ const agongLogic=compile('../lib/agong-activity.ts');modules['@/lib/agong-activity']=agongLogic;await agongLogic.link(s=>s==='./ledger.ts'?modules['@/lib/ledger']:modules[s]);await agongLogic.evaluate();
  const legacy=compile('./fixtures/trips-v79.txt');await legacy.link(s=>modules[s]);await legacy.evaluate();
  const trips=compile('../app/api/trips/route.ts');modules['../trips/route']=trips;await trips.link(s=>modules[s]);await trips.evaluate();const view=compile('../app/api/view/route.ts');await view.link(s=>modules[s]);await view.evaluate();
  const payableLogic=compile('../lib/payable-projection.ts');modules['@/lib/payable-projection']=payableLogic;await payableLogic.link(s=>s==='./ledger'?modules['@/lib/ledger']:s==='./settlement-display'?display:modules[s]);await payableLogic.evaluate();

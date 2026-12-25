@@ -850,3 +850,44 @@ html body,:root[data-theme=night] body{background-color:var(--background)!import
 /* Amounts in rows line up: tabular digits, one line, right edge. */
 .workspace-app :is(.split-row, .person-access-row, .payment-person-trigger) :is(strong, .amount) { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
+
+/* From live source: grouped checklist and Agong fund */
+.grouped-checklist { min-inline-size: 0; }
+.grouped-checklist > .section-title { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.grouped-checklist > .section-title p { margin: 0; }
+.grouped-checklist > .section-title .plan-actions { display: flex; flex-wrap: wrap; gap: .375rem; margin: 0; }
+.grouped-checklist > .section-title button { padding: .35rem .625rem; }
+.grouped-checklist .checklist-group { padding: 0; border: 0; border-block-start: 1px solid var(--border); border-radius: 0; background: transparent; box-shadow: none; }
+.checklist-group > summary { display: flex; align-items: center; gap: .65rem; padding: .4rem 0; cursor: pointer; list-style: none; }
+.checklist-group > summary::-webkit-details-marker { display: none; }
+.checklist-group > summary > span { margin-inline-start: auto; white-space: nowrap; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.checklist-group > summary > svg { flex: none; }
+.checklist-group[open] > summary > svg { transform: rotate(180deg); }
+.checklist-group > ul { list-style: none; margin: 0 0 .5rem; padding: 0; }
+.grouped-task { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .25rem; }
+.grouped-task-label { display: flex; align-items: center; gap: .625rem; min-block-size: 2.75rem; overflow-wrap: anywhere; }
+.grouped-task-label:has(input:not(:disabled)) { cursor: pointer; }
+.grouped-checklist .grouped-task-label > input[type=checkbox] { flex: none; appearance: auto; inline-size: 1rem; block-size: 1rem; min-width: 0 !important; min-height: 0 !important; margin: 0; accent-color: var(--primary); }
+.grouped-task-label > input:checked + span { color: var(--text-secondary); text-decoration: line-through; }
+.grouped-task small { display: block; margin: -.15rem 0 .375rem 1.625rem; color: var(--text-secondary); overflow-wrap: anywhere; }
+.grouped-task > button { display: grid; place-items: center; padding: .25rem; }
+.grouped-checklist > .secondary:last-child { margin-block-start: .75rem; }
+.agong-fund { margin-block: .75rem 1rem; padding-block: .5rem; border-block: 1px solid var(--border); }
+.agong-fund > summary, .agong-fund li { display: flex; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.agong-fund summary { cursor: pointer; }
+.agong-fund ul { list-style: none; margin: 0; padding: 0; }
+.agong-fund li { padding-block: .4rem; border-block-end: 1px solid var(--border); overflow-wrap: anywhere; }
+.agong-fund li small { display: block; color: var(--text-secondary); }
+.agong-fund li > span:last-child { text-align: end; font-variant-numeric: tabular-nums; }
+.agong-contributions { margin-block-start: .75rem; }
+.agong-contributions fieldset { border: 0; min-inline-size: 0; margin: 0; padding: 0; }
+.agong-contribution-rows { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap: .375rem 1rem; margin-block: .75rem; }
+.agong-contribution-rows > label:has(input[type=checkbox]) { display: flex; align-items: center; gap: .5rem; min-block-size: 2.75rem; }
+.agong-contribution-rows input[type=checkbox] { appearance: auto; inline-size: 1rem; block-size: 1rem; min-width: 0 !important; min-height: 0 !important; }
+.agong-payer { align-self: start; margin-block-start: .25rem; }
+
+.agong-fund .agong-history-row { flex-wrap: wrap; }
+.agong-history-row .checks { margin: 0; }
+
+.agong-movement-form { margin-block: .75rem; padding: .75rem; border: 1px solid var(--border); border-radius: .75rem; }
+.agong-fund .agong-history-row > span { min-inline-size: 0; }

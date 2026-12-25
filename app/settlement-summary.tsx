@@ -30,11 +30,10 @@ export default function SettlementSummary({event:e,transfers,person,personal,onC
  const model=useMemo(()=>outstandingSummary(e,transfers,scope,reviewPairs),[e,transfers,scope,reviewPairs]);
  const reviewAmount=useMemo(()=>{const id=personal?.person||person;return (reviewPairs||personal?.calculations||[]).filter(p=>!id||p.from===id||p.to===id).reduce((n,p)=>n+p.unappliedForward+p.unappliedReverse,0)},[reviewPairs,personal,person]);
  return <Dialog open onOpenChange={v=>{if(!v)onClose()}}><DialogContent className="settlement-summary-dialog">
-  <header><DialogTitle>Settlement summary</DialogTitle><DialogDescription>{billId?"Showing amounts still due for the selected bill.":"Only bills still to pay are shown. Open Details for payments and amounts cancelled out."}</DialogDescription></header>
+  <header><DialogTitle>Settlement summary</DialogTitle><DialogDescription>{billId?"Showing amounts still due for the selected bill.":"Only bills with a remaining balance are shown."}</DialogDescription></header>
   {!!reviewAmount&&<p role="alert">Recorded repayments need review: {money(reviewAmount,e.settlement)}. Check Settlement before paying.</p>}
   {model.rows.length?<div className="settlement-sheet-scroll" role="region" aria-label="Remaining settlement table" tabIndex={0}><OutstandingSettlementTable model={model}/></div>:<p role="status">{reviewAmount?'No remaining transfers. Recorded repayments still need review.':billId?"No payment is due for the selected bill.":model.personal?"You're all settled.":'Everyone is settled.'}</p>}
   {model.unavailable&&<p role="alert">Some bill details are unavailable. Check View Calculation.</p>}
-  {model.offsets.map(o=><button type="button" className="text-button" key={o.from+o.to} onClick={()=>{onClose();requestAnimationFrame(()=>{const detail=[...document.querySelectorAll<HTMLDetailsElement>('.pair-calculation')].find(d=>d.dataset.pair===JSON.stringify([o.from,o.to].sort()));if(detail){let parent=detail.parentElement;while(parent){if(parent instanceof HTMLDetailsElement)parent.open=true;parent=parent.parentElement}detail.open=true;const cleared=detail.querySelector<HTMLDetailsElement>('.offset-settled-bills');if(cleared)cleared.open=true;detail.scrollIntoView({block:'start',behavior:'smooth'})}})}}>{o.count} bills cancelled out · {money(o.amount,model.currency)} each way · Details</button>)}
   <footer><small>Still to pay · {model.currency}</small></footer>
  </DialogContent></Dialog>;
 }

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useId, useContext, createContext, Children, isValidElement, cloneElement } from "react";
+import { useEffect, useRef, useState, useId, useContext, createContext, Children, isValidElement, cloneElement } from "react";
 import {
   Select,
   SelectTrigger,
@@ -12,7 +12,6 @@ import { unit, digits, Person, money } from "@/lib/ledger";
 import { evaluateAmount, toMinorUnits, amountInputHint, formatRate } from "@/lib/amount-expression";
 /** Lets a form know that an amount field still holds text it could not read. */
 export const AmountIssues = createContext<((key: string, invalid: boolean) => void) | null>(null);
-import {minimalMotion} from '@/lib/ui-interactions';
 import AnimatedAmount from './animated-amount';
 import {MemberAvatar} from './member-avatar';
 import { Users, UserRound, X } from "lucide-react";
@@ -91,14 +90,14 @@ export function Amount({
   const show = (n: number | null) =>
     n === null || n === 0 ? "" : (n / unit(currency)).toFixed(digits(currency));
   const [text, setText] = useState(show(value)),
-    [focused, setFocused] = useState(false),
     [problem, setProblem] = useState(""),
     report = useContext(AmountIssues),
     key = useId(),
     hintId = key + "-hint";
-  // Only external changes (presets, currency switch, resets) rewrite the text.
+  const editing = useRef(false);
+  // Keep the raw input and caret while typing, even as the preview recalculates.
   useEffect(() => {
-    if (!focused) {
+    if (!editing.current) {
       setText(show(value));
       setProblem("");
     }
@@ -118,10 +117,9 @@ export function Amount({
       type="text"
       placeholder="0.00"
       value={text}
-      onFocus={() => setFocused(true)}
+      onFocus={() => { editing.current = true; }}
       onChange={(e) => {
         const next = e.target.value;
-        if(primary&&!minimalMotion()){const node=e.currentTarget;node.getAnimations().forEach(a=>a.cancel());node.animate([{scale:1},{scale:1.015},{scale:1}],{duration:210,easing:'linear(0,.18,.48,.73,.9,.98,1.014,1.012,1)'})}
         setText(next);
         if (!next.trim()) {
           setProblem("");
@@ -131,10 +129,10 @@ export function Amount({
         if (accept(n)) {
           setProblem("");
           onChange(toMinorUnits(n!, unit(currency)));
-        }
+        } else setProblem(amountInputHint(next, negative));
       }}
       onBlur={() => {
-        setFocused(false);
+        editing.current = false;
         if (!text.trim()) {
           setProblem("");
           setText(show(value));
