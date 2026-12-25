@@ -1,0 +1,178 @@
+'use client';
+import type {Dispatch,SetStateAction} from 'react';
+import {ArrowRight,Check as CheckIcon,Copy,MapPinned,Receipt,SlidersHorizontal,Users} from 'lucide-react';
+import {allowed,categories,money,type calculate,type Event as TripEvent,type Expense,type Permission} from '@/lib/ledger';
+import {formatRate} from '@/lib/amount-expression';
+import type {BillSettlement} from '@/lib/settlement-display';
+import ExpenseSettlementHint from './expense-settlement-hint';
+import {Field,Pick} from './trip-controls';
+import type {Space} from './space-navigation';
+import type {RecordT} from './trip-types';
+
+type Setter<T>=Dispatch<SetStateAction<T>>;
+
+// Expense list rows and the filter panel, moved out of TripApp unchanged. Everything they used to
+// close over is passed in explicitly.
+
+export type ExpenseRowsContext={
+  billCalc:(bill:Expense)=>ReturnType<typeof calculate>;e:TripEvent|undefined;
+  setConfirm:Setter<{title:string;description:string;run:()=>void}|null>;edit:(bill:Expense)=>void;me:string;shared:boolean;
+  rec:RecordT;user:string;busy:boolean;openSupplierPayment:(bill:Expense)=>void;removeExpenseFromList:(bill:Expense)=>void;
+  can:(permission:Permission)=>boolean;duplicateExpense:(bill:Expense)=>void;setTemplateSource:Setter<Expense|null>;
+  name:(person:string)=>string;fmt:(amount:number)=>string;settlementRowsByBill:Map<string,BillSettlement[]>;canViewGroup:boolean;
+  switchSpace:(next:Space,activity?:string)=>void;
+};
+
+export function renderExpenseRows(ctx:ExpenseRowsContext,list:Expense[],personalOnly=false,expanded=false,closePreview?:()=>void){
+  const {billCalc,e,setConfirm,edit,me,shared,rec,user,busy,openSupplierPayment,removeExpenseFromList,can,duplicateExpense,setTemplateSource,name,fmt,settlementRowsByBill,canViewGroup,switchSpace}=ctx;
+    return list.map((b) => {
+      const c = billCalc(b);
+      const linkedPayment = e!.payments
+        .filter((p) => !p.deleted)
+        .flatMap((p) => p.allocations || [])
+        .filter((a) => a.expense === b.id)
+        .reduce((sum, a) => sum + a.amount, 0);
+      const requestEdit=()=>linkedPayment?setConfirm({title:"Reopen this settled expense?",description:"You can edit it safely. Its recorded repayment stays linked to this expense and will never reduce newer expenses.",run:()=>edit(b)}):edit(b);
+      const consumers = Array.from(new Set(b.items.flatMap((item) => item.people)));
+      const shownAmount = personalOnly ? c.consumed[me] || 0 : c.cashTotal;
+      const actions = (<div className="checks expense-record-actions">
+            {!shared&&billCalc(b).effectivePaymentStatus==='postpaid'&&allowed(rec.permissions,"expense",user,b)&&<button className="primary" disabled={busy} onClick={()=>{closePreview?.();openSupplierPayment(b)}}>Record business payment</button>}
+            {b.paidOn&&<small>Business paid · {b.paidOn}</small>}
+            {!shared && allowed(rec.permissions, "expense", user, b) && (
+              <button className="secondary" onClick={()=>{closePreview?.();requestEdit()}}>
+                {linkedPayment ? "Reopen to edit" : c.effectivePaymentStatus==='prepaid' ? "Edit business timing" : "Edit"}
+              </button>
+            )}
+            {!shared && allowed(rec.permissions, "deleteExpense", user, b) && (
+              <button
+                className="text-button danger-text"
+                onClick={() => {
+                  closePreview?.();
+                  removeExpenseFromList(b);
+                }}
+              >
+                Delete
+              </button>
+            )}
+            {!shared && can("addExpense") && (
+              <><button className="text-button" onClick={() => {closePreview?.();duplicateExpense(b)}}><Copy size={15}/> Duplicate</button><button className="text-button" onClick={()=>{closePreview?.();setTemplateSource(b);edit(b)}}>Save to Quick Picks</button></>
+            )}
+          </div>);
+      return (
+        <details open={expanded||undefined} className="bill-detail expense-card" key={b.id}>
+          <summary onClick={event=>{if(expanded)event.preventDefault()}}>
+            <span className="expense-summary-main">
+              <span className="expense-icon" data-category={b.category}><Receipt size={18} /></span>
+              <span className="expense-card-copy">
+                <b>{b.merchant}</b>
+                <span className="expense-meta">
+                  <span className="category-chip">{b.category}</span>
+                  <span>{b.cancellation?`Cancelled · refund pending ${money(c.refundDue,b.currency)}`:c.effectivePaymentStatus === "postpaid" ? `Supplier balance ${money(c.supplierRemaining,b.currency)}` : c.effectivePaymentStatus === "prepaid" ? "Paid in advance · not used yet" : b.treat ? `Treat by ${name(b.treat)}` : `Paid by ${[...new Set((b.supplierPayments||b.payers).map((p) => name(p.person)))].join(", ")}`}</span>
+                  <span><Users size={14} /> {consumers.length} {consumers.length === 1 ? "person" : "people"}</span>
+                </span>
+              </span>
+            </span>
+            <span className="expense-amount">
+              <b>{personalOnly ? fmt(shownAmount) : money(shownAmount, b.currency)}</b>
+              {personalOnly && <small className="my-share-label">My share</small>}
+              {!personalOnly && linkedPayment > 0 && <small className="settled-label"><CheckIcon size={13} /> Repayment linked</small>}
+              {!personalOnly && !linkedPayment && <small>View details</small>}
+            </span>
+          </summary>
+          <div className="expense-detail-body">
+          {closePreview&&actions}
+          <ExpenseSettlementHint bill={b} result={c} rows={settlementRowsByBill.get(b.id)||[]} onReview={!shared&&allowed(rec.permissions,"expense",user,b)?()=>{closePreview?.();requestEdit()}:undefined}/>
+          {b.activity&&canViewGroup&&e!.activities.some(a=>a.id===b.activity)&&<button className="linked-activity-button" onClick={()=>{closePreview?.();switchSpace('trip',b.activity)}}><MapPinned size={16}/> View linked plan · {e!.activities.find(a=>a.id===b.activity)?.name}<ArrowRight size={15}/></button>}
+          <p>{personalOnly ? "My final consumption" : "Settlement value"} <b>{fmt(personalOnly ? c.consumed[me] || 0 : c.total)}</b></p>
+          {b.currency !== e!.settlement && (
+            <p className="muted">
+              Saved rate: 1 {b.currency} = {formatRate(b.rate)} {e!.settlement}
+              {b.actual !== null ? " · Actual card charge used" : ""}
+            </p>
+          )}
+          <h3>{personalOnly ? "My items" : "Items"}</h3>
+          {b.items.map((it, i) => ({it,i})).filter(({it})=>!personalOnly || it.people.includes(me)).map(({it,i}) => (
+            <p key={it.id}>
+              <span>
+                {it.name || b.merchant}
+                <small>{personalOnly ? "My item share" : it.people.map(name).join(", ")}</small>
+              </span>
+              <b>{money(personalOnly ? c.lines[i].values[it.people.indexOf(me)] || 0 : c.lines[i].total, b.currency)}</b>
+            </p>
+          ))}
+          {!personalOnly && <><h3>Final consumption after charges & voucher</h3>
+          {Object.entries(c.consumed).map(([p, v]) => (
+            <p key={p}>
+              <span>{name(p)}</span>
+              <b>{fmt(v)}</b>
+            </p>
+          ))}</>}
+          {!personalOnly && <><h3>Cash paid</h3>
+          {Object.entries(c.paid).map(([p, v]) => (
+            <p key={p}>
+              <span>{name(p)}</span>
+              <b>{fmt(v)}</b>
+            </p>
+          ))}</>}
+          {!personalOnly && c.contribution > 0 && (
+            <p>
+              Voucher contributed by {name(b.voucherOwner)}{" "}
+              <b>{fmt(c.contribution)}</b>
+            </p>
+          )}
+          {!closePreview&&actions}
+
+          </div>
+        </details>
+      );
+    });
+}
+
+export type ExpenseFiltersProps={
+  e:TripEvent;showSearch:boolean;start:string;setStart:Setter<string>;end:string;setEnd:Setter<string>;cat:string;setCat:Setter<string>;
+  payerFilter:string;setPayerFilter:Setter<string>;statusFilter:string;setStatusFilter:Setter<string>;activityFilter:string;setActivityFilter:Setter<string>;
+  merchant:string;setMerchant:Setter<string>;setExpenseMine:Setter<boolean>;setPlannerSelection:Setter<{day:string;type:string;mode?:'day'|'bookings'}>;
+};
+
+export function ExpenseFilters({e,showSearch,start,setStart,end,setEnd,cat,setCat,payerFilter,setPayerFilter,statusFilter,setStatusFilter,activityFilter,setActivityFilter,merchant,setMerchant,setExpenseMine,setPlannerSelection}:ExpenseFiltersProps){
+  return (<section className="filters expense-filters">
+                      <span className="filter-label"><SlidersHorizontal size={17} /> Filter</span>
+                      <Field label="From">
+                        <input
+                          type="date"
+                          value={start}
+                          onChange={(v) => setStart(v.target.value)}
+                        />
+                      </Field>
+                      <Field label="To">
+                        <input
+                          type="date"
+                          value={end}
+                          onChange={(v) => setEnd(v.target.value)}
+                        />
+                      </Field>
+                      <Field label="Category">
+                        <Pick
+                          label="Category"
+                          value={cat}
+                          options={["All", ...categories]}
+                          onChange={setCat}
+                        />
+                      </Field>
+                      <Field label="Paid by"><Pick label="Paid by" value={payerFilter} options={[{id:'',name:'Anyone'},...e.people]} onChange={setPayerFilter}/></Field><Field label="Payment timing"><Pick label="Payment timing" value={statusFilter} options={[{id:'All',name:'All statuses'},{id:'paid',name:'Paid'},{id:'postpaid',name:"Business unpaid"},{id:'prepaid',name:"Business paid in advance"}]} onChange={setStatusFilter}/></Field>
+                      {e.kind==='trip'&&<Field label="Trip activity"><Pick label="Trip activity" value={activityFilter} options={[{id:'',name:'All activities'},...e.activities.map(a=>({id:a.id,name:a.name}))]} onChange={setActivityFilter}/></Field>}
+                      {showSearch&&<Field label="Merchant"><input value={merchant} onChange={event=>setMerchant(event.target.value)} placeholder="Search merchants"/></Field>}
+                      <button
+                        className="text-button"
+                        onClick={() => {
+                          setExpenseMine(false);setPayerFilter("");setStatusFilter("All");setPlannerSelection({day:"",type:"All"});setActivityFilter("");
+                          setStart("");
+                          setEnd("");
+                          setCat("All");
+                          setMerchant("");
+                        }}
+                      >
+                        Reset
+                      </button>
+                    </section>);
+}
