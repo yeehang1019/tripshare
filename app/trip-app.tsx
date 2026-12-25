@@ -86,7 +86,7 @@ import {
   allowed,
 } from "@/lib/ledger";
 import { Pick, Field, Amount, Check, People, RateInput } from "./trip-controls";
-import { usableRate, formatRate, chartSlices, OTHER_CATEGORIES } from "@/lib/amount-expression";
+import { usableRate, formatRate } from "@/lib/amount-expression";
 import { validZone } from "@/lib/plan-time";
 import {GroupCheckpoints} from "./group-checkpoints";
 import SettlementCalculation from "./settlement-calculation";
@@ -111,58 +111,9 @@ import {AppearancePanel,ShellHeader,WorkspaceChrome,QuickNavigator,completeTheme
 import {useWorkspace,TemplateShelf,PersonalHub,PayoutDetails,TravelFunding,feedback} from "./experience";
 import SimpleItinerary from './simple-itinerary';
 import PersonalMoney from './personal-money';
-import type {personalView} from '@/lib/personal';
-export type RecordT = {
-  directoryOnly?:boolean;
-  memberKeys?: Record<string,string>;
-  id: string;
-  data: TripEvent;
-  planning?:TripEvent;
-  entryContext?:TripEvent;
-  ownEntries?:Expense[];
-  owner: boolean;
-  permissions: Permission[];
-  person: string;
-  revision: number;
-  personal?:ReturnType<typeof personalView>;
-};
-type InstallPrompt = globalThis.Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-};
-type PaletteName = "cyberpunk" | "cozy" | "plum" | "abyss" | "sahara" | "northern" | "kodak" | "amazon" | "interstellar" | "kyoto";
-type ThemeMode = "system" | "light" | "night";
-type MotionMode = "full" | "smooth" | "battery";
-const paletteLabels: Record<PaletteName, string> = {
-  cyberpunk: "Cyberpunk", cozy: "Cozy Cabin", plum: "Mount Hua Plum",
-  abyss: "Abyss", sahara: "Sahara Dusk", northern: "Northern Lights",
-  kodak: "Kodak Moment", amazon: "Amazon", interstellar: "Interstellar",
-  kyoto: "Kyoto Spring",
-};
-const previousPalette: Record<string, PaletteName> = {
-  neon: "cyberpunk", sky: "abyss", mono: "interstellar",
-  warm: "cozy", emerald: "amazon", crimson: "kyoto",
-};
-const resolvePalette = (value: string | null): PaletteName | null =>
-  value && Object.prototype.hasOwnProperty.call(paletteLabels, value) ? value as PaletteName :
-    value && previousPalette[value] ? previousPalette[value] : null;
-const newEvent = (): TripEvent => ({
-  schema: 2,
-  name: "",
-  kind: "trip",
-  start: "",
-  end: "",
-  currency: "MYR",
-  settlement: "MYR",
-  rates: { MYR: 1 },
-  people: [],
-  expenses: [],
-  payments: [],
-  groups: [],
-  activities: [],
-  audit: [],
-  budget: 0,
-});
+import {newEvent,paletteLabels,resolvePalette,type RecordT,type InstallPrompt,type PaletteName,type ThemeMode,type MotionMode} from './trip-types';
+export type {RecordT} from './trip-types';
+import {SpendingBars,SpendingDonut} from './spending-charts';
 export default function TripApp({ shared = false, authenticatedEmail = "", authenticatedAccount = "", authenticatedSession = "" }: { shared?: boolean; authenticatedEmail?: string; authenticatedAccount?:string; authenticatedSession?: string }) {
   const [records, setRecords] = useState<RecordT[]>([]),
     [id, setId] = useState(""),
@@ -730,70 +681,15 @@ setPlannerDirty(false);setTemplateDirty(false);
     ) || [];
   // Home charts pass all bills; Expenses/My spending views pass their filtered list.
   function bars(key: "category" | "merchant" | "date", personal = false, source = filtered) {
-    const data: Record<string, number> = {};
-    source.forEach((b) => {
-      const c = billCalc(b);
-      data[b[key]] =
-        (data[b[key]] || 0) + (personal ? c.consumed[me] || 0 : c.total);
-    });
-    const sorted = Object.entries(data).sort((a, b) => b[1] - a[1]),
-      max = Math.max(1, ...Object.values(data));
-    return (
-      <div className="bars">
-        {sorted.map(([k, v], i) => (
-          <button
-            className="bar-row"
-            key={k}
-            onClick={() => {
-              if (key === "category") setCat(k);
-              if (key === "merchant") setMerchant(k);
-              if (key === "date") {
-                setStart(k);
-                setEnd(k);
-              }
-              setTab(personal ? "My spending" : "Expenses");
-            }}
-          >
-            <span>{k}</span>
-            <b>{fmt(v)}</b>
-            <div>
-              <i
-                style={{
-                  width: Math.max((v / max) * 100, 1) + "%",
-                  background: ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)"][
-                    i % 4
-                  ],
-                }}
-              />
-            </div>
-          </button>
-        ))}
-        {!sorted.length && <p className="muted">No expenses yet. Add one with the + button.</p>}
-      </div>
-    );
+    return <SpendingBars bills={source} me={me} billCalc={billCalc} fmt={fmt} personal={personal} field={key} onPick={(field, value) => {
+      if (field === "category") setCat(value);
+      if (field === "merchant") setMerchant(value);
+      if (field === "date") { setStart(value); setEnd(value); }
+      setTab(personal ? "My spending" : "Expenses");
+    }} />;
   }
   function donut(personalOnly = false, source = filtered) {
-    const colors = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
-    const data: Record<string, number> = {};
-    source.forEach((bill) => {
-      const result = billCalc(bill);
-      const value = personalOnly ? result.consumed[me] || 0 : result.total;
-      data[bill.category] = (data[bill.category] || 0) + value;
-    });
-    const entries = chartSlices(data);
-    const total = entries.reduce((sum, [, value]) => sum + value, 0);
-    let cursor = 0;
-    const gradient = entries.map(([, value], index) => {
-      const start = cursor;
-      cursor += total ? value / total * 100 : 0;
-      return `${colors[index % colors.length]} ${start}% ${cursor}%`;
-    }).join(", ");
-    return <div className="donut-chart-wrap">
-      <div className="donut-chart" style={{ background: total ? `conic-gradient(${gradient})` : "var(--muted)" }}>
-        <div><b>{fmt(total)}</b><small>Total</small></div>
-      </div>
-      <div className="donut-legend">{entries.map(([label,value],index)=><button key={label} onClick={()=>{setCat(label===OTHER_CATEGORIES?"All":label);setTab(personalOnly?"My spending":"Expenses")}}><i style={{background:colors[index%colors.length]}}/><span>{label}</span><b>{fmt(value)}</b></button>)}</div>
-    </div>;
+    return <SpendingDonut bills={source} me={me} billCalc={billCalc} fmt={fmt} personal={personalOnly} onPick={category => { setCat(category); setTab(personalOnly ? "My spending" : "Expenses"); }} />;
   }
   const ask = (
     title: string,
