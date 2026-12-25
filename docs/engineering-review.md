@@ -1,3 +1,13 @@
+# One glass design: legacy visual styles and palettes removed (branch refactor/trim-to-core)
+
+Scope: presentation only. Removed the Glass-alternative `cosmic` and `glass` visual styles and the nine non-default palettes (kodak, cozy, amazon, plum, sahara, northern, interstellar, abyss and the per-palette overrides) from globals.css: 73 rules and 75 selector branches, about 30 KB. The remaining design is the single glass look in Light and Dark (data-visual=arcade, palette cyberpunk), which is what the Appearance dialog already offered. The document style is now always `arcade` regardless of any stored legacy style ID; stored preferences and the style validation list in the workspace API are untouched, so no data migration is needed and old values stay valid.
+
+Browser check (local dev server behind a synthetic test-user header, disposable seeded spaces "QA Test Trip" and "QA Test Money", no real data): Expenses and Settle up in Light and Dark at desktop width; Expenses and Settle up in Dark at 375x812 with a 45-character member name wrapping correctly. Not repeated: Light at 375, Trip pages, modals. No ledger, API, schema or permission change.
+
+Tests: types clean, build complete, full suite 316/316 after updating the theme-mode contrast test from six modes to the two that remain.
+
+Verdict: KEEP. IMPROVE LATER: dedupe globals.css/overrides.css glass rules and check Light at 375 and the Trip pages.
+
 # Dead-code cleanup after the feature cut (branch refactor/trim-to-core)
 
 Scope: removed routes and code that no screen reaches any more: /api/payout, /api/trip-preferences, /api/member-portal with the /member page, its component and lib; server actions planBulk, planBatch, travelKit and notificationsRead; PayoutDetails; Cmd/Ctrl K navigator with its lib/workspace-search and jump/pending-jump code; unused imports (38) and unused settings/group state; about 14 KB of CSS for classes no component renders (member portal, payout, recovery, quick navigator/launch, itinerary modes, supplier installments, treat toggle, quick picks, presets, PayLater fields, print frame, Trip tools menu). Tests for the removed routes and actions were deleted (portal, payout, trip preferences, travel kit, template batch, competing batches, bulk shift, notification read, search); the flight timezone test now seeds plans through the normal `activity` action.

@@ -27,7 +27,7 @@ export function useWorkspace(session:string,enabled:boolean){
     revision.current=result.revision;setData(result.data);setReady(true);
   }
   useEffect(()=>{if(enabled)load().catch(e=>setError(e.message));},[session,enabled]);
-  useEffect(()=>{document.documentElement.dataset.visual=data.style;},[data.style]);
+  useEffect(()=>{document.documentElement.dataset.visual='arcade';},[data.style]);
   async function save(body:object){
     if(saving.current||!ready)return null;saving.current=true;setBusy(true);setError('');
     try{
