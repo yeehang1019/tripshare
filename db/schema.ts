@@ -48,3 +48,17 @@ export const tripCheckpoints=sqliteTable('trip_checkpoints',{
 export const tripAuditArchive=sqliteTable('trip_audit_archive',{trip:text('trip').notNull(),id:text('id').notNull(),entry:text('entry').notNull()},t=>[primaryKey({columns:[t.trip,t.id]})]);
 export const syncMeta=sqliteTable('sync_meta',{key:text('key').primaryKey(),value:integer('value').notNull().default(0)});
 export const payableDelivery=sqliteTable('payable_delivery',{id:text('id').primaryKey(),revision:integer('revision').notNull().default(0),delivered:integer('delivered').notNull().default(0),attempts:integer('attempts').notNull().default(0),error:text('error').notNull().default(''),lease:text('lease').notNull().default(''),lockUntil:integer('lock_until').notNull().default(0),nextAttempt:integer('next_attempt').notNull().default(0)});
+
+// Personal ledger ("Me"). Amounts are integer minor units. Every row is scoped by owner.
+export const meTransactions=sqliteTable('me_transactions',{
+  id:text('id').primaryKey(),owner:text('owner').notNull(),title:text('title').notNull(),amount:integer('amount').notNull(),currency:text('currency').notNull(),kind:text('kind').notNull(),category:text('category').notNull(),date:text('date').notNull(),note:text('note').notNull().default(''),ruleId:text('rule_id'),occurrence:text('occurrence'),deleted:integer('deleted').notNull().default(0),createdAt:text('created_at').notNull(),
+},t=>[index('me_tx_owner_date').on(t.owner,t.date)]);
+export const meRules=sqliteTable('me_rules',{
+  id:text('id').primaryKey(),owner:text('owner').notNull(),title:text('title').notNull(),amount:integer('amount').notNull(),currency:text('currency').notNull(),kind:text('kind').notNull(),category:text('category').notNull(),start:text('start').notNull(),frequency:text('frequency').notNull(),monthDays:text('month_days').notNull().default(''),revision:integer('revision').notNull().default(0),mode:text('mode').notNull(),status:text('status').notNull().default('active'),processedThrough:text('processed_through').notNull().default(''),createdAt:text('created_at').notNull(),
+},t=>[index('me_rule_owner').on(t.owner)]);
+export const meOccurrences=sqliteTable('me_occurrences',{
+  id:text('id').primaryKey(),owner:text('owner').notNull(),ruleId:text('rule_id').notNull(),due:text('due').notNull(),status:text('status').notNull(),title:text('title').notNull(),amount:integer('amount').notNull(),currency:text('currency').notNull(),kind:text('kind').notNull(),category:text('category').notNull(),
+},t=>[index('me_occ_owner_due').on(t.owner,t.due)]);
+export const meBudgets=sqliteTable('me_budgets',{
+  owner:text('owner').notNull(),month:text('month').notNull(),currency:text('currency').notNull(),category:text('category').notNull(),amount:integer('amount').notNull(),
+},t=>[primaryKey({columns:[t.owner,t.month,t.currency,t.category]})]);
