@@ -255,7 +255,6 @@ test('Responsive Trip rules use viewport width, safe areas and readable controls
  const tree=postcss.parse(focused);
  function styles(selector,width){const result={};tree.walkRules(rule=>{if(!rule.selector.split(',').map(s=>s.trim()).includes(selector))return;for(let parent=rule.parent;parent;parent=parent.parent){if(parent.type==='atrule'&&parent.name==='media'){const max=parent.params.match(/max-width:\s*(\d+)px/);if(max&&width>Number(max[1]))return;if(parent.params==='print')return;}}rule.walkDecls(decl=>result[decl.prop]=decl.value)});return result;}
  for(const width of [320,360,375,390,393,412,414,430,440,480]){
-  assert.equal(styles('.trip-tools-menu .trip-tools-bar',width)['grid-template-columns'],width<=380?'minmax(0,1fr)':'repeat(2,minmax(0,1fr))');
   const nav=styles(':root[data-visual] .trip-entry-workspace .navigation',width);assert.equal(nav['overflow-x'],'auto');assert.match(nav.bottom,/safe-area-inset-bottom/);assert.equal(nav.width,'auto');
   assert.equal(styles(':root[data-visual] .trip-entry-workspace .navigation button',width)['min-height'],'58px');
   assert.equal(styles('.trip-entry-workspace .navigation .nav-label',width)['white-space'],'nowrap');

@@ -6,20 +6,8 @@ import {CopyError} from "./copy-feedback";
 import {userError} from '@/lib/ui-copy';
 import { useState,useMemo,useEffect,useId,useRef,useCallback } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Event,
-  Expense,
-  Item,
-  blankItem,
-  blankExpense,
-  calculate,
-  duplicateFingerprint,
-  categories,
-  currencies,
-  money,
-  unit,
-} from "@/lib/ledger";
-import {repeatExpense,outstandingClaims} from '@/lib/ledger';
+import {Event,Expense,Item,blankItem,calculate,duplicateFingerprint,categories,currencies,money} from "@/lib/ledger";
+import {outstandingClaims} from '@/lib/ledger';
 import {formatRate,evenPercents,usableRate} from '@/lib/amount-expression';
 import { Pick, Field, Amount, Check, People, AmountIssues, RateInput } from "./trip-controls";
 import { X, UsersRound, Sparkles, ArrowRight, Utensils, Car, Ticket, ShoppingBag, ShoppingBasket, BedDouble, Receipt } from "lucide-react";

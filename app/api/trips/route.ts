@@ -7,7 +7,7 @@ import {checksum,restoredGroup,checkpointDiff} from '@/lib/checkpoints';
 import {InputError,validateInput,trackedRequest,RequestTimings,timedDatabase,type RequestContext} from '@/lib/request-observability';
 import {readJSON,RequestTooLarge} from '@/lib/http-body';
 import { database } from "@/db/raw";
-import { memberRecord,collaboratorRecord,travellerContext,auditVisible,personalAuditValue } from "@/lib/personal";
+import {collaboratorRecord,travellerContext,auditVisible,personalAuditValue} from "@/lib/personal";
 import {
   normalize,
   validateEvent,
@@ -20,7 +20,7 @@ import {
   Expense,
   Permission,
 } from "@/lib/ledger";
-import { linkedPeople,linkedPeopleBatch,identitySeed } from "@/lib/workspace-store";
+import {identitySeed} from "@/lib/workspace-store";
 export const dynamic = "force-dynamic";
 const response = (data: unknown, status = 200) =>
   timedJSON(data, {

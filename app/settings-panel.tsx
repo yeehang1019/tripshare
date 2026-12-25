@@ -1,6 +1,6 @@
 'use client';
-import {roles,unit,allowed,Event as TripEvent,Expense,Activity} from '@/lib/ledger';
-import {Field,People} from './trip-controls';
+import {roles,Event as TripEvent,Expense,Activity} from '@/lib/ledger';
+import {Field} from './trip-controls';
 import {checksum} from '@/lib/checkpoints';
 import {Dispatch,SetStateAction} from 'react';
 import {RecordT} from './trip-types';
@@ -19,10 +19,6 @@ export type SettingsContext={
   memberName:string;
   setMemberName:Dispatch<SetStateAction<string>>;
   setNotice:Dispatch<SetStateAction<string>>;
-  groupName:string;
-  setGroupName:Dispatch<SetStateAction<string>>;
-  groupPeople:string[];
-  setGroupPeople:Dispatch<SetStateAction<string[]>>;
   name:(p: string) => string;
   ask:(title: string, description: string, action: string, entityId: string) => void;
   rec:RecordT;
@@ -37,7 +33,6 @@ export type SettingsContext={
   setTemplateDirty:Dispatch<SetStateAction<boolean>>;
   setCreating:Dispatch<SetStateAction<boolean>>;
   setTemplateSource:Dispatch<SetStateAction<Expense | null>>;
-  download:(text: string, type: string, filename: string) => void;
   billCalc:(b: Expense) => { cashTotal: number; cashSettle: number; supplierPaid: number; supplierRemaining: number; supplierGrossPaid: number; refunded: number; refundDue: number; netCashTotal: number; effectivePaymentStatus: "paid" | "postpaid" | "prepaid"; settlementReady: boolean; total: number; unpaid: { [k: string]: number; }; prepaid: { [k: string]: number; }; cost: number; consumed: { [k: string]: number; }; paid: { [k: string]: number; }; funding: { [k: string]: number; }; responsible: { [x: string]: number; }; shares: Record<string, number>; benefits: Record<string, number>; lines: { name: string; total: number; discount: number; people: string[]; values: number[]; }[]; tax: number; service: number; contribution: number; };
   fmt:(n: number) => string;
   setError:Dispatch<SetStateAction<string>>;
@@ -54,7 +49,7 @@ export type SettingsContext={
 };
 
 export function renderSettings(ctx:SettingsContext){
-  const {e,accessInfo,can,setTarget,setTargetPerson,setRole,setPermissions,busy,send,memberName,setMemberName,setNotice,groupName,setGroupName,groupPeople,setGroupPeople,name,ask,rec,setConfirm,setId,setTab,setBill,setActivity,setPayment,setSettings,setPlannerDirty,setTemplateDirty,setCreating,setTemplateSource,download,billCalc,fmt,setError,settings,bill,payment,activity,plannerDirty,templateDirty,authenticatedSession,setToolsDirty,navigate,user}=ctx;
+  const {e,accessInfo,can,setTarget,setTargetPerson,setRole,setPermissions,busy,send,memberName,setMemberName,setNotice,name,ask,rec,setConfirm,setId,setTab,setBill,setActivity,setPayment,setSettings,setPlannerDirty,setTemplateDirty,setCreating,setTemplateSource,billCalc,fmt,setError,settings,bill,payment,activity,plannerDirty,templateDirty,authenticatedSession,setToolsDirty,navigate,user}=ctx;
   return (
                   <>
                     <section className="two-col">

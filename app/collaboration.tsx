@@ -2,9 +2,8 @@
 import {CopyError} from "./copy-feedback";
 import {userError} from '@/lib/ui-copy';
 import {useEffect,useState} from 'react';
-import {Users,ShieldCheck,Plus,History,Download,Check,UserPlus,FileText} from 'lucide-react';
-import {permissionKeys,roles,ledger,money,unit,calculate,type Event,type Permission,type PairCalculation} from '@/lib/ledger';
-import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
+import {Users,ShieldCheck,UserPlus,FileText} from 'lucide-react';
+import {permissionKeys,roles,ledger,money,type Event,type Permission,type PairCalculation} from '@/lib/ledger';
 import {Field,Pick,Check as Toggle} from './trip-controls';
 import type {RecordT} from './trip-app';
 import type {useWorkspace} from './experience';

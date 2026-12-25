@@ -1,12 +1,11 @@
 "use client";
-import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import {CopyError} from "./copy-feedback";
 import {userError} from '@/lib/ui-copy';
 import {useEffect,useRef,useState,useMemo} from 'react';
 import AnimatedAmount from './animated-amount';
-import {Sparkles,Bookmark,Plus,ArrowRight,Wallet,Users,Settings2,Volume2,Vibrate,Check,Download,Search} from 'lucide-react';
+import {Sparkles,Bookmark,Plus,ArrowRight,Users,Settings2,Volume2,Vibrate,Check,Download,Search} from 'lucide-react';
 import {usableRate} from '@/lib/amount-expression';
-import {blankExpense,calculate,duplicateFingerprint,categories,currencies,digits,ledger,money,today,unit,type Event,type Expense} from '@/lib/ledger';
+import {calculate,categories,currencies,digits,ledger,money,today,unit,type Event,type Expense} from '@/lib/ledger';
 import {templateExpense,type ExpenseTemplate} from '@/lib/expense-template';
 import {settlementPlan} from '@/lib/settlement-plan';
 import {tripFinance} from '@/lib/trip-finance';

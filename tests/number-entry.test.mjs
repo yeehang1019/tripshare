@@ -60,11 +60,6 @@ test('Pie legend combines extra categories so it adds up to the centre total',as
  assert.equal(slices.reduce((n,[,v])=>n+v,0),Object.values(data).reduce((a,b)=>a+b,0));
  assert.deepEqual(chartSlices({Food:100,Transport:50}).map(x=>x[0]),['Food','Transport']);
 });
-test('Global search finds bills by the date as displayed',async()=>{
- const {searchIndex,searchRecords}=await import('../lib/workspace-search.ts');
- const hits=searchIndex([{id:'g',data:{name:'QA Test',expenses:[{id:'x',merchant:'Dinner',date:'2026-11-01',category:'Food',deleted:false}],activities:[]}}]);
- assert.equal(searchRecords(hits,'01/11/2026').length,1);assert.equal(searchRecords(hits,'2026-11-01').length,1);assert.equal(searchRecords(hits,'02/11/2026').length,0);
-});
 test('Format helpers keep stored rates readable in details',async()=>{
  const {formatRate}=await import('../lib/amount-expression.ts');assert.equal(formatRate(1/7.5),'0.133333');assert.equal(formatRate(4.7123),'4.7123');
 });

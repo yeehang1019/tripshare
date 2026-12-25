@@ -3,7 +3,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {type Event,type Activity} from '@/lib/ledger';
 import {nextTravelPlans,tripLocalDate} from '@/lib/planner-workflow';
 import {FlightSummary} from './plan-fields';
-import {Field,Pick} from './trip-controls';
+import {Field} from './trip-controls';
 import PlanRemarks from './plan-remarks';
 export function TripOnTheGo({event,mode='today'}:{event:Event;mode?:'today'|'tickets'}){
  const [now,setNow]=useState(Date.now()),[date,setDate]=useState(()=>tripLocalDate(event)),[follow,setFollow]=useState(true),[query,setQuery]=useState(''),[page,setPage]=useState(0),[notice,setNotice]=useState('');

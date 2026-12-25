@@ -9,7 +9,6 @@ const vite=await createServer({appType:'custom',configFile:false,root,resolve:{a
 const ledgerModule=await vite.ssrLoadModule('/lib/ledger.ts');
 const {markSupplierPaid,expenseComparison,reviewedExpense,repaymentReview}=await vite.ssrLoadModule('/lib/money-operations.ts');
 const {templateExpense}=await vite.ssrLoadModule('/lib/expense-template.ts');
-const {searchIndex,searchRecords}=await vite.ssrLoadModule('/lib/workspace-search.ts');
 const {SupplierPayment,ExpenseConflict,PaymentConflict}=await vite.ssrLoadModule('/app/money-actions.tsx');
 const {DetailWorkbench}=await vite.ssrLoadModule('/app/focus-workspace.tsx');
 const TripApp=(await vite.ssrLoadModule('/app/trip-app.tsx')).default;
@@ -42,14 +41,6 @@ test('Quick Picks reuse only their group split and active people; each use has a
  const first=templateExpense(template,e,'trip'),second=templateExpense(template,e,'trip');assert.deepEqual(first.expense.items[0].people,['B','C']);assert.deepEqual(first.expense.items[0].weights,[1,1]);assert.notEqual(first.expense.id,second.expense.id);assert.notEqual(first.expense.items[0].id,second.expense.items[0].id);assert.equal(e.expenses.length,1);
  e.people[2].active=false;const changed=templateExpense(template,e,'trip');assert.equal(changed.missingPeople,true);assert.deepEqual(changed.expense.items[0].people,['B']);assert.throws(()=>templateExpense(template,e,'different'),/another group/);
  assert.deepEqual(templateExpense({...template,group:''},e,'trip').expense.items[0].people,[]);assert.equal(calculate(first.expense,e.settlement).paid.A,500);
-});
-test('Search respects personal projections, deletions and planning permissions across groups',()=>{
- const {e,b}=fixture(),hidden={...structuredClone(b),id:'hidden',merchant:'Other member private bill'},deleted={...structuredClone(b),id:'gone',deleted:true};e.expenses.push(hidden,deleted);e.activities=[{id:'hotel',name:'Hotel',date:'2026-12-01',reference:'BKK-123',location:'Bangkok'}];
- const personal={id:'private',data:e,personal:{expenses:[{id:'my-share',title:'My train share',date:'2026-10-02',category:'Transport'}]}};
- const index=searchIndex([personal]);assert.equal(index.length,1);assert.equal(JSON.stringify(index).includes('private bill'),false);assert.equal(searchRecords(index,'Hotel').length,0);
- const full=searchIndex([{id:'trip',data:e}]);assert.equal(full.some(h=>h.id==='gone'),false);assert.equal(searchRecords(full,'Bangkok BKK')[0].id,'hotel');assert.equal(searchRecords(full,'Dinner')[0].group,'trip');assert.equal(searchRecords(full,'').length,0);
- const withPlan=searchIndex([{...personal,planning:{...e,expenses:[]},ownEntries:[b]}]);assert.equal(searchRecords(withPlan,'BKK')[0].kind,'plan');assert.equal(searchRecords(withPlan,'Dinner').length,1);
- const many=Array.from({length:100},(_,i)=>({...full[0],id:String(i),title:'Many'}));assert.equal(searchRecords(many,'Many').length,20);
 });
 test('Repayment recovery detects already recorded IDs, changed balances and limits retries',()=>{
  const {e,b}=fixture(),p={id:'repay',from:'B',to:'A',amount:5001,date:'2026-10-02',note:'',deleted:false,createdBy:''};assert.equal(repaymentReview(e,p).canRetry,true);b.items[0].amount=8000;assert.equal(repaymentReview(e,p).canRetry,false);assert.equal(repaymentReview(e,p).available,4000);

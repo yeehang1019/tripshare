@@ -1,5 +1,5 @@
 'use client';
-import {ListFilter,Wallet,ChevronDown,ChevronLeft,ChevronRight} from 'lucide-react';
+import {ListFilter,ChevronDown,ChevronLeft,ChevronRight} from 'lucide-react';
 import AnimatedAmount from './animated-amount';
 import PaymentSourcePicker from './payment-source-picker';
 import {createPortal} from 'react-dom';
@@ -8,9 +8,9 @@ import {confirmedPairsAreSettled} from '@/lib/ui-settlement-feedback';
 import {successFeedback} from '@/lib/ui-interactions';
 import {MemberAvatar} from './member-avatar';
 import {CopyError} from "./copy-feedback";
-import {billStatus, userError} from '@/lib/ui-copy';
+import {userError} from '@/lib/ui-copy';
 import {outstandingSummary,outstandingText} from '@/lib/settlement-outstanding';
-import {selectedFinalDue,finalDueLines} from '@/lib/settlement-display';
+import {selectedFinalDue} from '@/lib/settlement-display';
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {money,type Event,type DebtClaim,type PairCalculation} from '@/lib/ledger';
 import {payableSourceIndex,type PaymentBatch} from '@/lib/settlement-recording';

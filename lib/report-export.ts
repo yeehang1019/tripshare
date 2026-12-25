@@ -1,4 +1,4 @@
-import {Event,ledger,calculate,money,unit} from './ledger';
+import {Event,ledger,calculate,unit} from './ledger';
 // Excel SpreadsheetML: a genuine multi-sheet workbook, without formulas/macros.
 export function exportExcel(e:Event){const name=(id:string)=>e.people.find(p=>p.id===id)?.name||id,s=ledger(e);const sheets:Record<string,unknown[][]>={
  'Dashboard':[['Event',e.name],['Type',e.kind],['Settlement currency',e.settlement],['Total spending',s.total/unit(e.settlement)],['Budget',e.budget/unit(e.settlement)]],
