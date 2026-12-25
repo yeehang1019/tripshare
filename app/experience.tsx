@@ -17,7 +17,7 @@ import type {RecordT} from './trip-app';
 function ToggleDuplicate({checked,onChange}:{checked:boolean;onChange:(v:boolean)=>void}){return <label className="duplicate-warning"><input type="checkbox" checked={checked} onChange={e=>onChange(e.target.checked)}/> A matching bill exists. This is a separate expense.</label>}
 export type VisualStyle='arcade'|'cosmic'|'glass';
 export type {ExpenseTemplate} from '@/lib/expense-template';
-type Workspace={notificationReadAt?:string;style:VisualStyle;sound:boolean;haptics:boolean;templates:ExpenseTemplate[];fx:Record<string,number>};
+export type Workspace={notificationReadAt?:string;style:VisualStyle;sound:boolean;haptics:boolean;templates:ExpenseTemplate[];fx:Record<string,number>};
 const empty:Workspace={style:'arcade',sound:false,haptics:false,templates:[],fx:{MYR:1}};
 export function useWorkspace(session:string,enabled:boolean){
   const [data,setData]=useState<Workspace>(empty),[ready,setReady]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);
