@@ -12,7 +12,6 @@ after(()=>vite.close());
 const experience=await vite.ssrLoadModule('/app/experience.tsx');
 const design=await vite.ssrLoadModule('/app/workspace-design.tsx');
 const spaces=await vite.ssrLoadModule('/app/space-navigation.tsx');
-const travel=await vite.ssrLoadModule('/app/travel-kit.tsx');
 const exportsModule=await vite.ssrLoadModule('/lib/exports.ts');
 const collaboration=await vite.ssrLoadModule('/app/collaboration.tsx');
 const focusWorkspace=await vite.ssrLoadModule('/app/focus-workspace.tsx');
@@ -89,11 +88,6 @@ test('Owner has a dedicated People & Access workspace; collaborators never see i
 test('Duplicate bill hint compares a real amount and requires explicit acknowledgment',()=>{
  const e=normalize({name:'House',people:['A'],bills:[],payments:[]}),first=blankExpense(e,'A');first.merchant='Coffee';first.items[0].amount=800;e.expenses=[first];const copy={...first,id:'new-entry',merchant:' coffee '};
  const html=renderToStaticMarkup(React.createElement(ExpenseEditor,{event:e,initial:copy,busy:false,onSave:async()=>true,onCancel(){}}));assert.match(html,/Possible duplicate/);assert.match(html,/This is a separate expense/);assert.match(html,/class="primary save" disabled/);assert.equal(e.expenses.length,1);
-});
-test('Travel kit and handbook keep planning separate from the ledger and escape text',()=>{
- const e=normalize({name:'Trip <script>alert(1)</script>',people:['A'],bills:[],payments:[]});e.travel={favorites:[{id:'f',name:'Cafe',url:'https://example.com',notes:'Breakfast'}],meeting:{place:'Hotel lobby',time:'09:00 local',notes:'Bring ID',url:''},packing:[{id:'p',name:'Passport',person:'A',done:false}]};
- const html=renderToStaticMarkup(React.createElement(travel.TravelKit,{event:e,canEdit:true,busy:false,onSave:async()=>true,onDirty(){},onAddActivity:async()=>true}));assert.match(html,/Save a place/);assert.match(html,/Travel handbook/);assert.equal(e.expenses.length,0);
- const handbook=exportsModule.handbookHTML(e);assert.match(handbook,/Hotel lobby/);assert.match(handbook,/Passport/);assert.match(handbook,/&lt;script&gt;/);assert.doesNotMatch(handbook,/<script>/);assert.doesNotMatch(handbook,/trips\/.*token=/);
 });
 test('Settlement exports offer current outstanding CSV and printable statements',()=>{
  const e=normalize({name:'Trip',people:['A','B'],bills:[],payments:[]});const html=renderToStaticMarkup(React.createElement(collaboration.SettlementExport,{event:e,transfers:[{from:'B',to:'A',amount:250}]}));assert.match(html,/View summary/);assert.doesNotMatch(html,/Printable statement|Settlement CSV/);assert.equal(e.payments.length,0);
@@ -251,16 +245,16 @@ test('Trip tools are collapsed with task descriptions and preserve authorization
  const {TripTools}=await vite.ssrLoadModule('/app/trip-tools.tsx');const e=normalize({name:'Trip',people:['A'],bills:[],payments:[]});
  const props={group:'g',event:e,revision:0,session:'',canPlan:true,canPreferences:true,busy:false,disabled:false,onApply:async()=>true,onDirty(){},onBegin(){},onBulk:async()=>true};
  const html=renderToStaticMarkup(React.createElement(TripTools,props));assert.match(html,/<details class="trip-tools-menu"><summary>/);assert.doesNotMatch(html,/<details open|mobile-trip-dock|Travel shortcuts|\+ Plan/);
- for(const name of ['Shift plans','Calendar','Plan library','Private preferences','Offline pack'])assert.ok(html.includes(name),name);
+ for(const name of ['Calendar','Private preferences'])assert.ok(html.includes(name),name);for(const name of ['Shift plans','Plan library','Offline pack','Trip album','Booking files'])assert.ok(!html.includes(name),name);
  assert.doesNotMatch(html,/Today &amp; next stop|Booking references/);
- const limited=renderToStaticMarkup(React.createElement(TripTools,{...props,canPreferences:false,canPlan:false}));assert.doesNotMatch(limited,/Private preferences|Shift plans/);
- const locked=renderToStaticMarkup(React.createElement(TripTools,{...props,disabled:true}));assert.equal((locked.match(/class="trip-tool-launch" disabled=""/g)||[]).length,5);
+ const limited=renderToStaticMarkup(React.createElement(TripTools,{...props,canPreferences:false,canPlan:false}));assert.doesNotMatch(limited,/Private preferences/);
+ const locked=renderToStaticMarkup(React.createElement(TripTools,{...props,disabled:true}));assert.equal((locked.match(/class="trip-tool-launch" disabled=""/g)||[]).length,2);
  const page=renderToStaticMarkup(React.createElement(TripTools,{...props,onBack(){}}));
  assert.match(page,/Back to More/);
  assert.doesNotMatch(page,/<details class="trip-tools-menu"/);
  assert.match(page,/aria-label="Available trip tools"/);
- assert.match(page,/Booking files/);
- assert.match(page,/Trip album/);
+ assert.doesNotMatch(page,/Booking files/);
+ assert.doesNotMatch(page,/Trip album/);
  assert.doesNotMatch(renderToStaticMarkup(React.createElement(TripTools,{...props,canPlan:false,onBack(){}})),/Booking files|Trip album/);
 });
 
