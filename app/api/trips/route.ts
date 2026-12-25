@@ -10,7 +10,6 @@ import { database } from "@/db/raw";
 import { memberRecord,collaboratorRecord,travellerContext,auditVisible,personalAuditValue } from "@/lib/personal";
 import {
   normalize,
-  shiftPlans,
   validateEvent,
   permissionKeys,
   allowed,
@@ -346,13 +345,6 @@ async function postTrip(r: Request,context:RequestContext) {
     }
     if (b.action === 'deleteEvent' && !a.owner)
       return response({error:'Only the owner can delete this event'},403);
-    if(b.action==='planBatch'){
-      if(data.kind!=='trip'||!a.owner&&!a.permissions.includes('plan'))return response({error:'Trip planning permission required'},403);
-      const plans=b.entity?.activities;
-      if(!Array.isArray(plans)||!plans.length||plans.length>100||new Set(plans.map((p:any)=>p.id)).size!==plans.length)throw new InputError('Add 1–100 unique plans at a time');
-      if(plans.every((p:any)=>data.activities.some(saved=>saved.id===p.id&&JSON.stringify(saved)===JSON.stringify(p))))return response({ok:true,alreadyApplied:true});
-      if(plans.some((p:any)=>data.activities.some(saved=>saved.id===p.id)))throw new InputError('Some plan IDs already exist. Reload and review the itinerary.');
-    }
     if(b.action==='restoreCheckpoint'){
       if(!a.owner)return response({error:'Only the owner can restore a checkpoint'},403);
       if(typeof b.operationId!=='string'||!b.operationId||b.operationId.length>150)throw new InputError('Check the recovery operation identity');
@@ -408,7 +400,6 @@ async function postTrip(r: Request,context:RequestContext) {
       if(kind==='deleteExpense'){b.action='restoreExpense';b.entityId=(log.before as any).id;}else if(kind==='restoreExpense'){b.action='deleteExpense';b.entityId=(log.before as any).id;}else if(['expense','restoreAudit'].includes(kind)&&typeof (log.before as any)?.items!=='undefined'){
         b.action='expense';b.entity=log.before;
       }else if(['activity','deleteActivity'].includes(kind)){b.action='activity';b.entity=log.before;}
-      else if(kind==='travelKit'){b.action='travelKit';b.entity=log.before;}
       else if(kind==='planChecklist'){b.action='planChecklist';b.entity={tasks:log.before};}
       else return response({error:'Use the dedicated repayment or settings controls for this change'},400);
     }
@@ -464,11 +455,6 @@ async function postTrip(r: Request,context:RequestContext) {
         const payments=validateInput(()=>preparePaymentBatch(data,b.entity,actor));data.payments.push(...payments);after=payments;
       }else if(b.action==='undoPaymentBatch'){
         const batch=validateInput(()=>undoBatch(data,b.entity?.batchId));before=structuredClone(batch.payments);for(const p of batch.payments)p.deleted=true;after=structuredClone(batch.payments);
-      }else if(b.action==='planBulk'){
-        if(data.kind!=='trip')throw new InputError('Choose a trip');
-        const next=validateInput(()=>shiftPlans(data,b.entity?.ids,b.entity?.days,b.entity?.minutes));
-        before=data.activities.filter(a=>b.entity.ids.includes(a.id));after=next;
-        const byId=new Map(next.map(a=>[a.id,a]));data.activities=data.activities.map(a=>byId.get(a.id)||a);
       }else if(b.action==='planAlternative'){
         const next=validateInput(()=>alternativePlan(data,b.entity?.sourceId,b.entity?.alternativeId,b.entity?.newId));before=data.activities.find(p=>p.id===b.entity.sourceId);data.activities=data.activities.map(p=>p.id===b.entity.sourceId?{...p,status:'Cancelled'}:p);data.activities.push(next);after=next;
       }else if(b.action==='expenseBatch'){
@@ -520,8 +506,6 @@ async function postTrip(r: Request,context:RequestContext) {
         before = { ...p };
         p.deleted = true;
         after = { ...p };
-      } else if (b.action === "travelKit") {
-        before=data.travel||{favorites:[],meeting:{place:'',time:'',notes:'',url:''},packing:[]};data.travel=b.entity;after=data.travel;
       } else if (b.action === "planBasics") {
         before={destination:data.destination,start:data.start,end:data.end};
         const x=b.entity;
@@ -535,9 +519,6 @@ async function postTrip(r: Request,context:RequestContext) {
         if(!Array.isArray(ids)||new Set(ids).size!==ids.length||ids.some((id:string)=>!data.activities.some(a=>a.id===id)))throw new InputError('Invalid itinerary order');
         before=data.activities.map(a=>({id:a.id,order:a.order}));
         data.activities=data.activities.map(a=>ids.includes(a.id)?{...a,order:ids.indexOf(a.id)}:a);after=data.activities.map(a=>({id:a.id,order:a.order}));
-      } else if(b.action==='planBatch'){
-        before=null;after={activities:b.entity.activities};
-        data.activities=[...data.activities,...b.entity.activities];
       } else if (b.action === "activity") {
         before = data.activities.find((x) => x.id === entity) || null;
         data.activities = before
