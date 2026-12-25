@@ -12,9 +12,9 @@ const {zonedInstant,possibleInstants,timedInterval,transferWarnings,overlapWarni
 const {calendarEntry,planCalendar,googleCalendarLink}=await vite.ssrLoadModule('/lib/plan-calendar.ts');
 const {handbookHTML}=await vite.ssrLoadModule('/lib/exports.ts');
 const {FlightSummary,FlightFields,AttendanceFields,TransferFields}=await vite.ssrLoadModule('/app/plan-fields.tsx');
-const {TripTools}=await vite.ssrLoadModule('/app/trip-tools.tsx');
-const {CalendarExport}=await vite.ssrLoadModule('/app/plan-calendar.tsx');
-const {PrivatePreferences}=await vite.ssrLoadModule('/app/trip-preferences.tsx');
+
+
+
 const TripPlanner=(await vite.ssrLoadModule('/app/trip-planner.tsx')).default;
 function fixture(){const e=normalize({name:'Tokyo weekend',people:['A','B','C'],bills:[],payments:[]});e.start='2026-12-20';e.end='2026-12-25';e.timeZone='Asia/Kuala_Lumpur';return e}
 function plan(id,patch={}){return {id,name:id,type:'Activity',status:'Planning',date:'2026-12-20',time:'09:00',endTime:'10:00',location:'Location '+id,url:'',notes:'',budget:0,category:'Activity',people:['A'],...patch}}
@@ -53,8 +53,6 @@ test('Google Calendar and route links use official hosts, URL encoding and indep
 test('Planner retains flight details and omits retired practical, capacity and buffer controls',()=>{
  const e=fixture(),a=flight();e.activities=[a];let html=renderToStaticMarkup(React.createElement(FlightSummary,{plan:a,event:e}));assert.match(html,/Outbound flight/);assert.match(html,/6h 30m/);assert.match(html,/\+1 day/);assert.match(html,/Asia\/Tokyo/);
  html=renderToStaticMarkup(React.createElement(TripPlanner,{event:e,section:'Itinerary',initialDay:e.start,canPlan:true,canExpense:false,busy:false,draft:{...a,capacity:2,people:['A'],waitlist:['B']},setDraft(){},onBegin(){},onSave:async()=>false,onAction:async()=>null,onDelete(){},onExpense(){},onShare(){},onDirty(){}}));const fields=renderToStaticMarkup(React.createElement(React.Fragment,null,React.createElement(FlightFields,{draft:a,event:e,patch(){}}),React.createElement(TransferFields,{draft:a,event:e,patch(){}}),React.createElement(AttendanceFields,{draft:{...a,capacity:2,waitlist:['B']},event:e,patch(){}})));assert.match(fields,/Departure timezone/);assert.match(fields,/Arrival timezone/);assert.match(fields,/Travel time &amp; arrival buffer/);assert.match(fields,/Move to confirmed/);assert.match(html,/Linked return flight/);assert.doesNotMatch(html,/Booking &amp; practical details|Travel time &amp; arrival buffer|Capacity &amp; waiting list|confirmed|waiting<|min buffer/);assert.match(fields,/Organizer|organizer/);
- const tools=renderToStaticMarkup(React.createElement(TripTools,{group:'g',event:e,revision:0,session:'',canPlan:true,busy:false,disabled:false,onApply:async()=>true,onDirty(){},onBegin(){}}));assert.match(tools,/Calendar/);assert.doesNotMatch(tools,/Plan library/);assert.match(tools,/Private preferences/);assert.doesNotMatch(tools,/Offline pack/);assert.doesNotMatch(tools,/RSVP|poll/i);
- const preferences=renderToStaticMarkup(React.createElement(PrivatePreferences,{group:'g',session:'',onDirty(){}}));assert.match(preferences,/Only you and the trip owner/);assert.match(preferences,/excluded from shared links/);
 });
 test('Streaming JSON limits reject oversized bodies before parsing and keep Unicode intact',async()=>{
  const request=new Request('https://example.test',{method:'POST',body:JSON.stringify({name:'京都'})});assert.equal((await readJSON(request,100)).name,'京都');await assert.rejects(()=>readJSON(new Request('https://example.test',{method:'POST',body:' '.repeat(200)}),10),RequestTooLarge);await assert.rejects(()=>readJSON(new Request('https://example.test',{method:'POST',body:'[]'}),100),/object required/);

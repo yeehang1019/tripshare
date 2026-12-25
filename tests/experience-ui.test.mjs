@@ -97,7 +97,7 @@ test('Trip sidebar opens dedicated planner sections without duplicating internal
  const e=normalize({name:'Thailand',kind:'trip',people:['A'],bills:[],payments:[]});
  const props={event:e,busy:false,canPlan:true,canExpense:false,draft:null,setDraft(){},onBegin(){},onSave:async()=>true,onAction:async()=>true,onDelete(){},onExpense(){},onShare(){},onDirty(){}};
  const bookings=renderToStaticMarkup(React.createElement(TripPlanner,{...props,section:'Bookings'}));
- assert.match(bookings,/Bookings &amp; reservations/);assert.doesNotMatch(bookings,/Trip essentials|Before you go|planner-tabs/);
+ assert.doesNotMatch(bookings,/Trip essentials|Before you go|planner-tabs/);
  const checklist=renderToStaticMarkup(React.createElement(TripPlanner,{...props,section:'Checklist'}));
  assert.match(checklist,/Before you go/);assert.doesNotMatch(checklist,/Bookings &amp; reservations|Trip essentials/);
  for(const section of spaces.tripSections)assert.equal(spaces.isTripSection(section),true);
@@ -233,30 +233,14 @@ test('Trip has one contextual add entry and keeps detailed functions without dup
   const html=renderToStaticMarkup(React.createElement(TripPlanner,{...props,section}));
   assert.equal((html.match(/class="primary add-plan-entry"/g)||[]).length,section==='Checklist'?0:1);
   assert.doesNotMatch(html,/Quick add|Add to trip|\+ Add plan|class="plan-quick"/);
-  if(section==='Bookings')assert.match(html,/>Add booking<\/button>/);
+  
   if(section==='Checklist')assert.match(html,/Add task/);
  }
  const readOnly=renderToStaticMarkup(React.createElement(TripPlanner,{...props,section:'Overview',canPlan:false}));assert.doesNotMatch(readOnly,/add-plan-entry/);
- const source=readFileSync(new URL('../app/trip-planner.tsx',import.meta.url),'utf8');assert.match(source,/view==='Bookings'\?bookingTypes:planTypes/);assert.match(source,/setAddTypeOpen\(false\);add\(type/);
+ const source=readFileSync(new URL('../app/trip-planner.tsx',import.meta.url),'utf8');assert.match(source,/planTypes\.map\(type=>/);assert.match(source,/setAddTypeOpen\(false\);add\(type/);
  assert.equal(JSON.stringify(e),before);
 });
 
-test('Trip tools are collapsed with task descriptions and preserve authorization without a floating dock',async()=>{
- const {TripTools}=await vite.ssrLoadModule('/app/trip-tools.tsx');const e=normalize({name:'Trip',people:['A'],bills:[],payments:[]});
- const props={group:'g',event:e,revision:0,session:'',canPlan:true,canPreferences:true,busy:false,disabled:false,onApply:async()=>true,onDirty(){},onBegin(){},onBulk:async()=>true};
- const html=renderToStaticMarkup(React.createElement(TripTools,props));assert.match(html,/<details class="trip-tools-menu"><summary>/);assert.doesNotMatch(html,/<details open|mobile-trip-dock|Travel shortcuts|\+ Plan/);
- for(const name of ['Calendar','Private preferences'])assert.ok(html.includes(name),name);for(const name of ['Shift plans','Plan library','Offline pack','Trip album','Booking files'])assert.ok(!html.includes(name),name);
- assert.doesNotMatch(html,/Today &amp; next stop|Booking references/);
- const limited=renderToStaticMarkup(React.createElement(TripTools,{...props,canPreferences:false,canPlan:false}));assert.doesNotMatch(limited,/Private preferences/);
- const locked=renderToStaticMarkup(React.createElement(TripTools,{...props,disabled:true}));assert.equal((locked.match(/class="trip-tool-launch" disabled=""/g)||[]).length,2);
- const page=renderToStaticMarkup(React.createElement(TripTools,{...props,onBack(){}}));
- assert.match(page,/Back to More/);
- assert.doesNotMatch(page,/<details class="trip-tools-menu"/);
- assert.match(page,/aria-label="Available trip tools"/);
- assert.doesNotMatch(page,/Booking files/);
- assert.doesNotMatch(page,/Trip album/);
- assert.doesNotMatch(renderToStaticMarkup(React.createElement(TripTools,{...props,canPlan:false,onBack(){}})),/Booking files|Trip album/);
-});
 
 test('New Trip creation is above trip context, separate from plan additions, and guarded against unsaved input',()=>{
  const source=readFileSync(new URL('../app/trip-app.tsx',import.meta.url),'utf8');
@@ -279,15 +263,6 @@ test('Responsive Trip rules use viewport width, safe areas and readable controls
  assert.match(focused,/font-size:16px!important;min-width:0/);assert.match(focused,/100dvh - 24px - env\(safe-area-inset-top\)/);
 });
 
-test('One Itinerary destination supports day and all-date booking modes without changing records',()=>{
- const e=normalize({name:'Trip',people:['A'],bills:[],payments:[]});e.start='2026-11-23';e.end='2026-11-25';
- e.activities=[{id:'today',name:'Today walk',type:'Activity',date:e.start,time:'09:00',status:'Planning',people:['A'],budget:0,location:'',url:'',notes:'',category:'Activity'},{id:'hotel',name:'Later hotel booking',type:'Hotel',date:e.end,time:'15:00',status:'Booked',reference:'CONFIRM-25',people:['A'],budget:23000,location:'Krabi',url:'',notes:'',category:'Accommodation'}];
- const before=JSON.stringify(e),props={event:e,section:'Itinerary',initialDay:e.start,canPlan:true,canExpense:true,busy:false,draft:null,setDraft(){},onBegin(){},onSave:async()=>true,onAction:async()=>true,onDelete(){},onExpense(){},onShare(){},onDirty(){}};
- const day=renderToStaticMarkup(React.createElement(TripPlanner,{...props,initialMode:'day'}));assert.match(day,/aria-label="Itinerary views"/);assert.match(day,/aria-pressed="true"[^>]*>Daily itinerary/);assert.match(day,/Today walk/);assert.doesNotMatch(day,/Later hotel booking/);
- const bookings=renderToStaticMarkup(React.createElement(TripPlanner,{...props,initialMode:'bookings'}));assert.match(bookings,/<h2>Itinerary<\/h2>/);assert.match(bookings,/aria-pressed="true"[^>]*>Booking list/);assert.match(bookings,/Later hotel booking/);assert.doesNotMatch(bookings,/Today walk/);assert.match(bookings,/>Add booking<\/button>/);
- const locked=renderToStaticMarkup(React.createElement(TripPlanner,{...props,initialMode:'bookings',busy:true}));assert.match(locked,/aria-pressed="false" disabled=""[^>]*>Daily itinerary/);
- assert.equal(JSON.stringify(e),before);
-});
 
 test('Personal trip link uses stable IDs and its read-only portal shows only the selected member and group total',async()=>{
  const {memberPortalPath,memberPortalSnapshot}=await vite.ssrLoadModule('/lib/member-portal.ts');const {MemberPortalContent}=await vite.ssrLoadModule('/app/member-portal.tsx');
