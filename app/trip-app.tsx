@@ -37,7 +37,7 @@ import type {SearchHit} from "@/lib/workspace-search";
 import TripPlanner from "./trip-planner";
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from "@/components/ui/dialog";
 import MotionLayer from "./motion-layer";
-import {PeopleAccess, ChangeHistory} from "./collaboration";
+import {PeopleAccess} from "./collaboration";
 import {SpaceSwitch,SpaceBridge,TripLanding,isTripSection,spaceDestinations,tripRecords,resolveSpaceRoute,destinationLabel,type Space} from "./space-navigation";
 import {PanelRight} from "lucide-react";
 import {AppearancePanel,ShellHeader,WorkspaceChrome,QuickNavigator,completeThemes,monthBounds} from "./workspace-design";
@@ -762,8 +762,7 @@ setPlannerDirty(false);setTemplateDirty(false);
             {space==="trip"&&(e?.kind!=="trip"||rec?.personal&&!rec.planning)&&<TripLanding records={records} onChoose={choose}/>}
             {space==="money"&&tab!=="Dashboard"&&e?.kind==="trip"&&canViewGroup&&!creating&&!settings&&<SpaceBridge event={e} space="money" onOpen={()=>switchSpace('trip')}/>}
             {space==="money"&&["More","Tools"].includes(tab)&&<MoneyMore allowed={destinations} onNavigate={navigate}/>}{tab==="People & Access"&&rec?.owner&&<PeopleAccess key={rec.id} record={rec} onAction={send} onMemberPreview={e?.kind==='trip'&&allowedTrip(rec).includes('Simple itinerary')?()=>navigate('Simple itinerary'):undefined}/>}
-            {tab==="History"&&rec&&<ChangeHistory key={rec.id} record={rec} onAction={send} user={user} initialOpen/>}
-
+            
             {tab === "My spending" && <details className="focus-analytics"><summary>Across all spaces</summary>{spendingOverview()}</details>}
 
             {!shared && ((canCreateEvents && (!e || creating)) || (rec?.owner && !!settings)) && (

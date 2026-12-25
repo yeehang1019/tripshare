@@ -12,7 +12,7 @@ export function spaceDestinations(record:RecordT|undefined,space:Space,shared=fa
   if(space==='trip')return record&&(record.owner||record.permissions.includes('plan'))?tripSections:['Simple itinerary'];
   if(!record)return [];
   if(record.personal)return ['My spending'];
-  return ['Dashboard','Expenses','Settlement',...(record.owner||(!shared&&record.data.people.some(p=>p.id===record.person))?['My spending']:[]),...(record.owner&&!shared?['People & Access','Settings']:[]),...(!shared?['History']:[])];
+  return ['Dashboard','Expenses','Settlement',...(record.owner||(!shared&&record.data.people.some(p=>p.id===record.person))?['My spending']:[]),...(record.owner&&!shared?['People & Access','Settings']:[])];
 }
 export function resolveSpaceRoute(records:RecordT[],requested:string|null,group:string|null){
   const space:Space=requested==='trip'?'trip':'money';

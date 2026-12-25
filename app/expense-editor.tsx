@@ -414,7 +414,7 @@ export default function ExpenseEditor({
         )}
         <section className="editor-category-section"><h3>Category</h3><div className="editor-category-chips" role="group" aria-label="Expense category">{categories.map(category=>{const Icon=({Food:Utensils,Transport:Car,Activity:Ticket,Shopping:ShoppingBag,Grocery:ShoppingBasket,Accommodation:BedDouble} as Record<string,typeof Receipt>)[category]||Receipt;return <button type="button" className="secondary" key={category} aria-pressed={b.category===category} onClick={()=>update({category})}><Icon size={20}/><span>{category}</span></button>})}</div></section>
         <details className="advanced-options" open={(b.paymentStatus || 'paid') !== 'paid' || rateNeedsConfirm || undefined}>
-          <summary>More options <small>Currency, advance payments and refunds</small></summary><div className="fields">          <Field label="Currency">
+          <summary>More options <small>Currency and exchange rate</small></summary><div className="fields">          <Field label="Currency">
             <Pick
               label="Currency"
               value={b.currency}

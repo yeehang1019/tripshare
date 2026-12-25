@@ -14,7 +14,6 @@ const tripMoreGroups=[
   {label:'Spending and space',destinations:[
     {id:'My spending',label:'My spending',icon:UserRound},
     {id:'People & Access',label:'People & Access',icon:Users},
-    {id:'History',label:'History',icon:History},
     {id:'Settings',label:'Settings',icon:Settings2},
   ]},
 ];

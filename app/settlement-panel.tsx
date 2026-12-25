@@ -1,7 +1,6 @@
 'use client';
 import SettlementCalculation from './settlement-calculation';
 import SettlementPayments from './settlement-payments';
-import {PayoutDetails} from './experience';
 import {Bell,Wallet} from 'lucide-react';
 import {SettlementExport} from './collaboration';
 import {money,Expense,Event as TripEvent,PairCalculation,DebtClaim,Payment} from '@/lib/ledger';
@@ -68,8 +67,7 @@ export function renderSettlement(ctx:SettlementContext){
                     {sum!.calculations.some(c=>(settlementScope==='everyone'||c.from===me||c.to===me)&&(c.unappliedForward||c.unappliedReverse))&&<section className="panel"><h3>Payments to check</h3><p>A recorded payment no longer matches its original bill. It hasn't reduced a newer bill. Check it before paying again.</p>{sum!.calculations.filter(c=>(settlementScope==='everyone'||c.from===me||c.to===me)&&(c.unappliedForward||c.unappliedReverse)).map(c=><SettlementCalculation key={JSON.stringify([c.from,c.to])} calculation={c} currency={e.settlement}/>)}</section>}
 <div className="settlement-layout">
                     <div className="settlement-current">
-                      <SettlementPayments billFilter={settlementBillFilter} onBillFilter={setSettlementBillFilter} selfPerson={rec.person} tools={<>{rec.person&&!visibleTransfers.some(t=>t.to===rec.person)&&<PayoutDetails group={rec.id} person={rec.person} event={e} session={authenticatedSession} editable/>}
-                      <button className="secondary" aria-label="Prepare WhatsApp summary" onClick={() => whatsapp(shareText())}><Bell size={17}/><span className="settlement-share-desktop">Prepare WhatsApp summary</span><span className="settlement-share-mobile">Share</span></button>
+                      <SettlementPayments billFilter={settlementBillFilter} onBillFilter={setSettlementBillFilter} selfPerson={rec.person} tools={<>                      <button className="secondary" aria-label="Prepare WhatsApp summary" onClick={() => whatsapp(shareText())}><Bell size={17}/><span className="settlement-share-desktop">Prepare WhatsApp summary</span><span className="settlement-share-mobile">Share</span></button>
                     
                     {(rec.owner||can('export'))&&<SettlementExport billId={settlementBillFilter} event={e} transfers={visibleTransfers} reviewPairs={sum!.calculations} person={settlementScope==="mine"?me:undefined}/>}
                     {!shared && <details className="panel cross-group-summary cross-group-compact" aria-label="Payments across Trip and Money" onToggle={event=>{if(event.currentTarget.open&&!allGroupsLoaded)loadAcrossGroups()}}>
@@ -80,7 +78,7 @@ export function renderSettlement(ctx:SettlementContext){
                       </> : <p className="muted">Choose your name in each Trip or Money space to see your totals.</p>}
                       {allGroupsLoaded&&unselectedOwnerGroups>0&&<details className="cross-space-warning"><summary>Incomplete total · {unselectedOwnerGroups} spaces excluded</summary><p>Confirm your own member in Profile for: {records.filter(r=>!r.person).map(r=>r.data.name).join(', ')}.</p></details>}</div>
                     </details>}
-                    </>} person={settlementScope==='mine'?me:undefined} onSelect={t=>setSelectedSettlement(JSON.stringify([t.from,t.to]))} owner={rec.owner} key={rec.id+settlementScope+settlementDirection} event={e} group={rec.id} revision={rec.revision} session={authenticatedSession} transfers={visibleTransfers} claims={sum!.claims} calculations={sum!.calculations} canRecord={can('settle')} disabled={busy} onRemind={(t,b)=>whatsapp(`${e.name}${b?' · '+b.title:''}\n${finalDueLines([t],name,fmt)}\nPlease check the shared event for the current balance.`)} onRefresh={async()=>{const ok=await load(true);return ok?groupMemory.current.get(rec.id)?.record||false:false}} payout={to=>!shared?<PayoutDetails group={rec.id} person={to} event={e} session={authenticatedSession} editable={to===rec.person}/>:null}/>
+                    </>} person={settlementScope==='mine'?me:undefined} onSelect={t=>setSelectedSettlement(JSON.stringify([t.from,t.to]))} owner={rec.owner} key={rec.id+settlementScope+settlementDirection} event={e} group={rec.id} revision={rec.revision} session={authenticatedSession} transfers={visibleTransfers} claims={sum!.claims} calculations={sum!.calculations} canRecord={can('settle')} disabled={busy} onRemind={(t,b)=>whatsapp(`${e.name}${b?' · '+b.title:''}\n${finalDueLines([t],name,fmt)}\nPlease check the shared event for the current balance.`)} onRefresh={async()=>{const ok=await load(true);return ok?groupMemory.current.get(rec.id)?.record||false:false}}/>
 
                     </div>
                     <div className="panel settlement-side">

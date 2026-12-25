@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {BedDouble,MapPin} from 'lucide-react';
-import MemberLinkPicker from './member-link-picker';
+
 import PlanRemarks from './plan-remarks';
 import {type Event,type Activity} from '@/lib/ledger';
 import {tripDays,onDay} from '@/lib/trip-plan';
@@ -29,7 +29,7 @@ export default function SimpleItinerary({event,initialDay='',onDayChange,canCopy
  const stays=active.filter(a=>a.type==='Hotel'&&a.date<=date&&!!a.endDate&&a.endDate>date);
  function select(value:string){setChosen(value);onDayChange?.(value)}
  return <section className="simple-itinerary" aria-label="Simple itinerary">
-  <div className="simple-trip-heading"><div><p className="eyebrow">YOUR JOURNEY</p><h1>{event.destination||event.name}</h1><p>{itineraryDate(event.start)} – {itineraryDate(event.end)}</p></div>{canCopyLink&&<MemberLinkPicker group={group} people={event.people}/>}</div>
+  <div className="simple-trip-heading"><div><p className="eyebrow">YOUR JOURNEY</p><h1>{event.destination||event.name}</h1><p>{itineraryDate(event.start)} – {itineraryDate(event.end)}</p></div></div>
   <nav className={"simple-date-strip"+(dates.length<=7?" simple-dates-fit":"")} aria-label="Choose itinerary date">{dates.map((d,index)=><button key={d} aria-pressed={date===d} onClick={()=>select(d)}><b>{d.slice(8)}</b><span>{new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',timeZone:'UTC'})}</span></button>)}</nav>
   {stays.map(a=><aside key={a.id} className="simple-tonight"><BedDouble size={25}/><div><span>Tonight we stay</span><strong>{a.name}</strong>{a.status!=='Booked'&&<small>{a.status||'Planning'} · to confirm</small>}</div></aside>)}
   <div className="simple-timeline">{plans.slice(0,limit).map(a=>{const phase=itineraryPhase(a,date);return <article key={a.id} className="simple-timeline-item"><div className="simple-clock"><b>{phase.time||'Stay'}</b><span>{phase.label}</span></div><div className="simple-plan"><h3>{a.name}</h3>{a.status!=='Booked'&&['Hotel','Flight','Transport','Insurance'].includes(a.type||'')&&<small>{a.status||'Planning'} · to confirm</small>}{a.location&&a.location.length<=65&&<p className="simple-location"><MapPin size={16}/>{a.location}</p>}{a.notes&&<PlanRemarks text={a.notes}/>}{a.type==='Hotel'&&a.endDate&&a.endDate!==date&&<small>Check-out {itineraryDate(a.endDate)} · {a.endTime||'time to confirm'}</small>}{a.type==='Flight'&&<small>Local timezone: {a.endDate===date&&a.date!==date?a.arrivalTimeZone||'not set':a.timeZone||'not set'}</small>}</div></article>})}{!plans.length&&<p className="muted">No plans for this day yet.</p>}</div>

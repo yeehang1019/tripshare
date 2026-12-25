@@ -12,7 +12,6 @@ const moneyMoreGroups=[
   ]},
   {label:'Space',destinations:[
     {id:'People & Access',label:'People & Access',icon:Users},
-    {id:'History',label:'History',icon:History},
     {id:'Settings',label:'Settings',icon:Settings2},
   ]},
 ];
