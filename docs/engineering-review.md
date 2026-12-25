@@ -1,3 +1,11 @@
+# CSS dedupe and extra glass checks (branch refactor/trim-to-core)
+
+Scope: presentation only. Dropped 465 CSS declarations that a later rule with the identical selector, media context and importance overrides, and the 72 rules left empty (globals.css 230,473 to 223,894 bytes; overrides.css 140,553 to 134,160). Vendor-prefixed declarations were never touched. No selector was merged or reordered, so the cascade result is unchanged by construction.
+
+Verification: computed-style fingerprints (colour, background, border, radius, padding, margin, font, shadow, backdrop filter, opacity, display, size of every element) taken before and after on Expenses, Settle up and Trip Itinerary at desktop width in the current lighting: 0 differences. Also checked Light at 375 (Expenses), Trip Overview and Itinerary at 375 (no horizontal overflow, 0 controls under 44px on Overview), and the Add a plan dialog at 375. Types clean, build complete, full suite 316/316. Not checked: Dark at 375 after the dedupe, other dialogs, real devices.
+
+Verdict: KEEP. IMPROVE LATER: merging globals.css and overrides.css into one ordered file needs a cascade-preserving tool and a visual diff of every page.
+
 # One glass design: legacy visual styles and palettes removed (branch refactor/trim-to-core)
 
 Scope: presentation only. Removed the Glass-alternative `cosmic` and `glass` visual styles and the nine non-default palettes (kodak, cozy, amazon, plum, sahara, northern, interstellar, abyss and the per-palette overrides) from globals.css: 73 rules and 75 selector branches, about 30 KB. The remaining design is the single glass look in Light and Dark (data-visual=arcade, palette cyberpunk), which is what the Appearance dialog already offered. The document style is now always `arcade` regardless of any stored legacy style ID; stored preferences and the style validation list in the workspace API are untouched, so no data migration is needed and old values stay valid.
