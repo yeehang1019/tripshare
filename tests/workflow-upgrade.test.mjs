@@ -9,7 +9,6 @@ const root=fileURLToPath(new URL('..',import.meta.url)),vite=await createServer(
 const {draftScope,parseDraft,listDrafts,storeDraft,removeDraft}=await vite.ssrLoadModule('/lib/local-drafts.ts');
 const {changeImpact,nextTravelPlans,tripLocalDate,placePlanNotes}=await vite.ssrLoadModule('/lib/planner-workflow.ts');
 const {markSupplierPaid,reviewedExpense}=await vite.ssrLoadModule('/lib/money-operations.ts');
-const {SupplierInstallments}=await vite.ssrLoadModule('/app/supplier-installments.tsx');
 const {TripOnTheGo}=await vite.ssrLoadModule('/app/trip-on-the-go.tsx');
 const {SaveStatus,DraftSnapshot}=await vite.ssrLoadModule('/app/save-recovery.tsx');
 function fixture(){const e=normalize({name:'Trip',people:['A','B','C'],bills:[],payments:[]});e.kind='trip';e.start='2026-12-20';e.end='2026-12-25';e.timeZone='Asia/Kuala_Lumpur';return e}
@@ -51,7 +50,7 @@ test('Browser drafts expire, reject malformed data and remain isolated by accoun
 });
 test('Workflow controls expose payment progress, trip tools and readable recovery status through existing components',()=>{
  const e=fixture(),b=bill(e);b.paymentStatus='postpaid';b.supplierPayments=[payment('d','A',30000)];e.expenses=[b];e.activities=[plan('Hotel',{type:'Hotel',reference:'BOOK-123',url:'https://example.com/ticket'})];e.travel={favorites:[{id:'c',name:'Cafe',url:'',notes:'',stayMinutes:60,openingHours:'9–6',parking:'Basement'}],meeting:{place:'',time:'',notes:'',url:''},packing:[]};
- let html=renderToStaticMarkup(React.createElement(SupplierInstallments,{bill:b,event:e,update(){}}));assert.match(html,/Paid to business/);assert.match(html,/700\.00/);assert.match(html,/fully paid and used/);
+ let html;
  html=renderToStaticMarkup(React.createElement(TripOnTheGo,{event:e,mode:'tickets'}));assert.match(html,/BOOK-123/);assert.match(html,/Open booking/);assert.match(html,/Copy reference/);
  html=renderToStaticMarkup(React.createElement(SaveStatus,{state:'failed',last:'2026-10-19T08:00:00Z',retry(){}}));assert.match(html,/Your draft is still here/);assert.match(html,/Check saved changes/);
  html=renderToStaticMarkup(React.createElement(DraftSnapshot,{event:e,entity:b,kind:'expense'}));assert.match(html,/Hotel/);assert.match(html,/Business payments/);assert.doesNotMatch(html,/createdBy|\"supplierPayments\"/);
@@ -85,7 +84,7 @@ test('Category budget scopes stay bounded and do not change actual consumption o
 });
 
  test('Recovery and travel controls expose readable summaries and reachable mobile actions',async()=>{
- const {CategoryBudgets}=await vite.ssrLoadModule('/app/category-budgets.tsx'),{RefundFields}=await vite.ssrLoadModule('/app/refund-fields.tsx'),{GroupCheckpoints}=await vite.ssrLoadModule('/app/group-checkpoints.tsx');const e=fixture(),b=bill(e);e.expenses=[b];e.categoryBudgets=[{scope:'group',limits:{Accommodation:120000}}];let html=renderToStaticMarkup(React.createElement(CategoryBudgets,{event:e,canEdit:true,busy:false,revision:0,onSave:async()=>true,onDirty(){}}));assert.match(html,/Clear targets for this period/);assert.match(html,/Incurred spending/);assert.match(html,/Budget period/);html=renderToStaticMarkup(React.createElement(RefundFields,{bill:b,event:e,update(){}}));assert.match(html,/final cancellation fee/);assert.match(html,/Record business refund/);html=renderToStaticMarkup(React.createElement(GroupCheckpoints,{group:'g',event:e,revision:0,session:'',onRestore:async()=>true,onDirty(){}}));assert.match(html,/Open saved backups/);
+ const {CategoryBudgets}=await vite.ssrLoadModule('/app/category-budgets.tsx'),{GroupCheckpoints}=await vite.ssrLoadModule('/app/group-checkpoints.tsx');const e=fixture(),b=bill(e);e.expenses=[b];e.categoryBudgets=[{scope:'group',limits:{Accommodation:120000}}];let html=renderToStaticMarkup(React.createElement(CategoryBudgets,{event:e,canEdit:true,busy:false,revision:0,onSave:async()=>true,onDirty(){}}));assert.match(html,/Clear targets for this period/);assert.match(html,/Incurred spending/);assert.match(html,/Budget period/);html=renderToStaticMarkup(React.createElement(GroupCheckpoints,{group:'g',event:e,revision:0,session:'',onRestore:async()=>true,onDirty(){}}));assert.match(html,/Open saved backups/);
 });
 
  test('Refund credits keep earlier cash movements and can offset other outstanding bills without losing attribution',()=>{

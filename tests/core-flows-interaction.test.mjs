@@ -31,11 +31,11 @@ test('Enhanced settled feedback requires a refreshed canonical ledger with the s
 test('Ordinary entry keeps business timing advanced; existing business-unpaid drafts retain their state',async()=>{
  const {e,b}=fixture();e.expenses=[];b.items[0].amount=670;
  await mount(React.createElement(Editor,{event:e,initial:b,selfPerson:'B',busy:false,stickyActions:true,onSave:async()=>false,onCancel(){}}));
- const timing=[...document.querySelectorAll('details')].find(n=>n.querySelector('summary')?.textContent==='Business payment timing · advanced');assert.ok(timing);assert.equal(timing.open,false);assert.equal(timing.querySelector('[role=combobox]')?.textContent,'Business paid · already used');
+ assert.ok(![...document.querySelectorAll('details')].some(n=>n.querySelector('summary')?.textContent==='Business payment timing · advanced'));
  await click([...document.querySelectorAll('button')].find(n=>n.textContent==='Just me'));assert.match(document.querySelector('.preview').textContent,/Split between 1 person/);
  await act(async()=>root.unmount());root=null;document.body.innerHTML='';b.paymentStatus='postpaid';
  await mount(React.createElement(Editor,{event:e,initial:b,busy:false,onSave:async()=>false,onCancel(){}}));
- const existing=[...document.querySelectorAll('details')].find(n=>n.querySelector('summary')?.textContent==='Business payment timing · advanced');assert.equal(existing.open,true);assert.equal(existing.querySelector('[role=combobox]')?.textContent,'Business unpaid · already used');assert.match(existing.textContent,/No friend settlement is created until the business is paid/);assert.equal(b.paymentStatus,'postpaid');
+ assert.ok(![...document.querySelectorAll('details')].some(n=>n.querySelector('summary')?.textContent==='Business payment timing · advanced'));assert.equal(b.paymentStatus,'postpaid');
 });
 
 

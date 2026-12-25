@@ -22,9 +22,6 @@ import {
 import {repeatExpense,outstandingClaims} from '@/lib/ledger';
 import {formatRate,evenPercents,usableRate} from '@/lib/amount-expression';
 import {useDraftSave} from "./save-recovery";
-import {RefundFields} from "./refund-fields";
-import {PayLaterFields} from "./paylater-fields";
-import {SupplierInstallments} from "./supplier-installments";
 import { Pick, Field, Amount, Check, People, AmountIssues, RateInput } from "./trip-controls";
 import { X, UsersRound, Sparkles, ArrowRight, Utensils, Car, Ticket, ShoppingBag, ShoppingBasket, BedDouble, Receipt } from "lucide-react";
 export default function ExpenseEditor({
@@ -188,9 +185,7 @@ export default function ExpenseEditor({
         <div className="hero-amount" data-save-target="receipt"><Field label={b.mode==='simple'?`Amount (${b.currency})`:`Receipt total (${b.currency})`}><Amount primary value={b.mode==='simple'?b.items[0].amount:b.receipt} currency={b.currency} onChange={amount=>b.mode==='simple'?item(0,{amount:amount||0}):update({receipt:amount})}/></Field>{b.currency!==e.settlement&&<p className="converted-hint" role="status">{rateNeedsConfirm?<>Enter the exchange rate under More options to see the {e.settlement} value.</>:c?<>≈ {money(c.total,e.settlement)} · 1 {b.currency} = {formatRate(b.rate)} {e.settlement}</>:null}</p>}</div></div>
         {localStatus&&<p className="muted" role="status">{localStatus}</p>}
 
-        <details className="editor-quick-picks"><summary>Quick picks</summary>        {quickPicks}
-        {!edit&&onPreset&&<div className="checks expense-presets">{[['Toll','Transport'],['Petrol','Transport'],['Ticket','Activity'],['Meal','Food']].map(([name,category])=><button type="button" className="secondary" key={name} onClick={()=>{const next=blankExpense(e,b.payers[0]?.person||'');next.merchant=name;next.category=category;onPreset(next)}}>{name}</button>)}{e.expenses.some(x=>!x.deleted)&&<button type="button" className="secondary" onClick={()=>onPreset(repeatExpense(e.expenses.filter(x=>!x.deleted).at(-1)!))}>Repeat last</button>}</div>}
-</details>
+        
         <div className="entry-step-heading">
           <span>1</span>
           <div><b>Expense details</b><small>What was paid, and when?</small></div>
@@ -455,38 +450,10 @@ export default function ExpenseEditor({
           </div>
         )}
         <div className="fields">
-          {b.paidOn!==undefined&&<Field label="Date you paid the business"><input type="date" min={b.date} value={b.paidOn} onChange={v=>update({paidOn:v.target.value})}/><small>Expense date stays the date the cost was incurred.</small></Field>}
-          <details className="business-payment-timing" open={(b.paymentStatus || 'paid') !== 'paid' || undefined}>
-          <summary>Business payment timing · advanced</summary>
-          <Field label="Payment to the business">
-            {b.payLater?<p className="muted">The merchant is covered by PayLater. Confirm platform repayments in Pocket Ledger; friends still repay through Settlement.</p>:b.cancellation?<p className="muted">Cancelled booking: the final fee is incurred; actual business payments determine the remaining balance and refund due.</p>:<Pick label="Payment to the business" value={b.paymentStatus || 'paid'} options={[
-              {id:'paid',name:"Business paid · already used"},
-              {id:'postpaid',name:"Business unpaid · already used"},
-              {id:'prepaid',name:"Business paid · use later"},
-            ]} onChange={(paymentStatus) => update({paymentStatus:paymentStatus as Expense['paymentStatus']})}/>}
-            <small>{b.paymentStatus === 'postpaid' ? "Not yet paid to the business. No friend settlement is created until the business is paid." : b.paymentStatus === 'prepaid' ? 'Paid to the business before use. Update this same record after use; do not add a second expense.' : 'Counts as spending and payment to the business. Record payments between friends in Settle up.'}</small>
-          </Field>
-          </details>
-          <PayLaterFields bill={b} event={e} update={update}/>
-          {!b.payLater&&<SupplierInstallments bill={b} event={e} update={update}/>}<RefundFields bill={b} event={e} update={update}/>
-          <div className="treat-toggle">
-            <Check
-              label="This expense is a treat"
-              checked={!!b.treat}
-              onChange={(checked) => update({ treat: checked ? b.payers[0].person : "" })}
-            />
-            <small>Leave off to share the cost.</small>
-          </div>
-          {b.treat && (
-            <Field label="Treat by">
-              <Pick
-                label="Treat by"
-                value={b.treat}
-                options={e.people}
-                onChange={(treat) => update({ treat })}
-              />
-            </Field>
-          )}
+          
+          
+          
+          
         </div>
 
         <details>
