@@ -10,7 +10,7 @@ const {draftScope,parseDraft,listDrafts,storeDraft,removeDraft}=await vite.ssrLo
 const {changeImpact,nextTravelPlans,tripLocalDate,placePlanNotes}=await vite.ssrLoadModule('/lib/planner-workflow.ts');
 const {markSupplierPaid,reviewedExpense}=await vite.ssrLoadModule('/lib/money-operations.ts');
 const {TripOnTheGo}=await vite.ssrLoadModule('/app/trip-on-the-go.tsx');
-const {SaveStatus,DraftSnapshot}=await vite.ssrLoadModule('/app/save-recovery.tsx');
+const {SaveStatus}=await vite.ssrLoadModule('/app/save-recovery.tsx');
 function fixture(){const e=normalize({name:'Trip',people:['A','B','C'],bills:[],payments:[]});e.kind='trip';e.start='2026-12-20';e.end='2026-12-25';e.timeZone='Asia/Kuala_Lumpur';return e}
 function bill(e){const b=blankExpense(e,'A');b.merchant='Hotel';b.date='2026-12-20';b.items[0].amount=100000;b.items[0].people=['A','B'];b.items[0].weights=[1,1];return b}
 function plan(id,patch={}){return {id,name:id,type:'Activity',date:'2026-12-20',time:'09:00',endTime:'10:00',location:'Place',url:'',notes:'',budget:0,category:'Activity',people:['A','B'],...patch}}
@@ -53,7 +53,7 @@ test('Workflow controls expose payment progress, trip tools and readable recover
  let html;
  html=renderToStaticMarkup(React.createElement(TripOnTheGo,{event:e,mode:'tickets'}));assert.match(html,/BOOK-123/);assert.match(html,/Open booking/);assert.match(html,/Copy reference/);
  html=renderToStaticMarkup(React.createElement(SaveStatus,{state:'failed',last:'2026-10-19T08:00:00Z',retry(){}}));assert.match(html,/Your draft is still here/);assert.match(html,/Check saved changes/);
- html=renderToStaticMarkup(React.createElement(DraftSnapshot,{event:e,entity:b,kind:'expense'}));assert.match(html,/Hotel/);assert.match(html,/Business payments/);assert.doesNotMatch(html,/createdBy|\"supplierPayments\"/);
+
 });
 
 test('Supplier refunds reduce the same bill and actual payer funding without creating repayments',()=>{

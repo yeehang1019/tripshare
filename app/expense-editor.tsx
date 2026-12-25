@@ -21,7 +21,6 @@ import {
 } from "@/lib/ledger";
 import {repeatExpense,outstandingClaims} from '@/lib/ledger';
 import {formatRate,evenPercents,usableRate} from '@/lib/amount-expression';
-import {useDraftSave} from "./save-recovery";
 import { Pick, Field, Amount, Check, People, AmountIssues, RateInput } from "./trip-controls";
 import { X, UsersRound, Sparkles, ArrowRight, Utensils, Car, Ticket, ShoppingBag, ShoppingBasket, BedDouble, Receipt } from "lucide-react";
 export default function ExpenseEditor({
@@ -60,7 +59,6 @@ export default function ExpenseEditor({
   // A foreign currency without a saved space rate must not silently use 1:1.
   const savedRate = (currency: string) => currency === e.settlement ? 1 : usableRate(e.rates[currency]);
   const [rateConfirmed, setRateConfirmed] = useState(() => initial.currency === e.settlement || !!savedRate(initial.currency) || initial.actual !== null || (initial.rate > 0 && initial.rate !== 1) || e.expenses.some(x => x.id === initial.id));
-  const localStatus=useDraftSave(draftScope,'expense',b,draftRevision,e.expenses.find(x=>x.id===initial.id)||null);
   useEffect(()=>{onDirty?.(JSON.stringify(b)!==JSON.stringify(initial));return()=>onDirty?.(false)},[b,initial]);
   const edit = e.expenses.some((x) => x.id === b.id);
   const update = (patch: Partial<Expense>) => {
@@ -183,7 +181,6 @@ export default function ExpenseEditor({
           </TabsList>
         </Tabs>
         <div className="hero-amount" data-save-target="receipt"><Field label={b.mode==='simple'?`Amount (${b.currency})`:`Receipt total (${b.currency})`}><Amount primary value={b.mode==='simple'?b.items[0].amount:b.receipt} currency={b.currency} onChange={amount=>b.mode==='simple'?item(0,{amount:amount||0}):update({receipt:amount})}/></Field>{b.currency!==e.settlement&&<p className="converted-hint" role="status">{rateNeedsConfirm?<>Enter the exchange rate under More options to see the {e.settlement} value.</>:c?<>≈ {money(c.total,e.settlement)} · 1 {b.currency} = {formatRate(b.rate)} {e.settlement}</>:null}</p>}</div></div>
-        {localStatus&&<p className="muted" role="status">{localStatus}</p>}
 
         
         <div className="entry-step-heading">
