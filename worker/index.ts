@@ -1,11 +1,12 @@
 import {deliverPayables} from '../lib/payable-delivery';
+import {withAccessIdentity,type AccessEnv} from '../lib/access-identity';
 import {compressJSON} from '../lib/response-compression';
 import {measuredResponse} from '../lib/response-metrics';
 /** Cloudflare Worker entry point for the vinext-starter template. */
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
 
-interface Env {
+interface Env extends AccessEnv {
   ASSETS: Fetcher;
   DB: D1Database;
   IMAGES: {
@@ -29,7 +30,9 @@ interface ExecutionContext {
 // const imageConfig: ImageConfig = { dangerouslyAllowSVG: true };
 
 const worker = {
-  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  async fetch(incoming: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    // With Cloudflare Access configured, identity comes only from the verified token.
+    const request = await withAccessIdentity(incoming, env);
     const url = new URL(request.url);
 
     if (url.pathname === "/_vinext/image") {

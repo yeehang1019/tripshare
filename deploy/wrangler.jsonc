@@ -1,0 +1,28 @@
+{
+  // Deployment to YOUR Cloudflare account. Fill in database_id (step 3 in deploy/README.md).
+  // Run from the project root:  npx wrangler deploy --config deploy/wrangler.jsonc
+  "name": "tripshare",
+  "main": "../dist/server/index.js",
+  "no_bundle": true,
+  "compatibility_date": "2026-05-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "rules": [{ "type": "ESModule", "globs": ["**/*.js", "**/*.mjs"] }],
+  "assets": { "directory": "../dist/client" },
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tripshare",
+      "database_id": "PASTE-DATABASE-ID-HERE",
+      "migrations_dir": "../drizzle"
+    }
+  ],
+  "vars": {
+    // Fail closed: identity is only ever taken from a verified Cloudflare Access token.
+    "REQUIRE_ACCESS": "1",
+    // From Zero Trust → Settings → Custom pages / Team domain, e.g. "yourteam.cloudflareaccess.com"
+    "ACCESS_TEAM_DOMAIN": "",
+    // From Zero Trust → Access → Applications → your app → "Application Audience (AUD) Tag"
+    "ACCESS_AUD": ""
+  }
+}
