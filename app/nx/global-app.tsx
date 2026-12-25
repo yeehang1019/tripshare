@@ -1,0 +1,82 @@
+'use client';
+import {useCallback,useEffect,useMemo,useState} from 'react';
+import {House,LayoutGrid,Plus,ArrowLeftRight,UserRound} from 'lucide-react';
+import {spaceBalances} from '@/lib/space-balances';
+import type {OccurrenceRow,RuleRow,TransactionRow} from '@/lib/personal-ledger';
+import {languages,type MessageKey} from '@/lib/i18n';
+import {call,ApiError,type MeData} from './api';
+import {LangProvider,useT} from './i18n';
+import {BudgetSheet,EntrySheet,RuleSheet,SettleSheet} from './forms';
+import {HomePage,MePage,SettlePage,SpacesPage} from './pages';
+import {Toast,initials,useErrorText} from './ui';
+import {Sheet} from './ui';
+import './nx.css';
+
+type Section='home'|'spaces'|'settle'|'me';
+const sections:Section[]=['home','spaces','settle','me'];
+const icons={home:House,spaces:LayoutGrid,settle:ArrowLeftRight,me:UserRound};
+const MODE_KEY='tripshare_nx_mode';
+type Mode='system'|'light'|'dark';
+
+export default function GlobalApp(props:{email:string;session:string}){return <LangProvider><Shell {...props}/></LangProvider>}
+
+function Shell({email,session}:{email:string;session:string}){
+  const {t,lang,setLang}=useT(),errorText=useErrorText();
+  const [section,setSection]=useState<Section>('home'),[mode,setMode]=useState<Mode>('system');
+  const [spaces,setSpaces]=useState<{records:any[];balances:ReturnType<typeof spaceBalances>}|null>(null),[me,setMe]=useState<MeData|null>(null);
+  const [problem,setProblem]=useState(''),[toast,setToast]=useState('');
+  const [entry,setEntry]=useState<{open:boolean;row?:TransactionRow}>({open:false}),[rule,setRule]=useState<{open:boolean;row?:RuleRow}>({open:false});
+  const [settle,setSettle]=useState<OccurrenceRow|null>(null),[budget,setBudget]=useState<{category:string;currency:string}|null>(null),[menu,setMenu]=useState(false);
+
+  useEffect(()=>{const stored=localStorage.getItem(MODE_KEY);if(stored==='light'||stored==='dark')setMode(stored);
+    const read=()=>{const s=new URLSearchParams(location.search).get('section');setSection(sections.includes(s as Section)?s as Section:'home')};read();
+    addEventListener('popstate',read);return()=>removeEventListener('popstate',read)},[]);
+  const go=useCallback((next:string)=>{const s=next as Section;setSection(s);const url=new URL(location.href);url.searchParams.set('section',s);history.pushState(null,'',url);window.scrollTo({top:0})},[]);
+
+  const loadSpaces=useCallback(async()=>{try{const r=await call<{trips:any[]}>('/api/trips',session);setSpaces({records:r.trips,balances:spaceBalances(r.trips)})}catch(e){if(!(e instanceof ApiError&&e.status===401))setProblem(errorText(e));else setProblem(t('err.sign_in'))}},[session]);
+  const loadMe=useCallback(async()=>{try{setMe(await call<MeData>('/api/me',session))}catch(e){setProblem(errorText(e))}},[session]);
+  useEffect(()=>{void loadSpaces();void loadMe()},[loadSpaces,loadMe]);
+
+  const saved=useCallback((message:MessageKey)=>{setToast(t(message));void loadMe()},[loadMe,t]);
+  const perform=useCallback(async(body:unknown,message:MessageKey)=>{try{await call('/api/me',session,body);saved(message)}catch(e){setToast(errorText(e));void loadMe()}},[session,saved,loadMe]);
+  const theme=mode;
+  const today=me?.today||new Date().toISOString().slice(0,10);
+  const common={theme,session,today,onSaved:saved};
+  const currencyGuess=useMemo(()=>me?.transactions[0]?.currency||'MYR',[me]);
+  const title=t(('nav.'+section) as MessageKey);
+
+  return <div className="nx-root" data-mode={mode}>
+    <div className="nx-layout">
+      <nav className="nx-side" aria-label={t('nav.label')}><div className="nx-brand">TripShare</div>
+        {sections.map(s=>{const Icon=icons[s];return <button key={s} aria-current={section===s?'page':undefined} onClick={()=>go(s)}><Icon/>{t(('nav.'+s) as MessageKey)}</button>})}
+        <button className="nx-add" onClick={()=>setEntry({open:true})}><Plus/>{t('entry.add')}</button></nav>
+      <main className="nx-main" id="main">
+        <div className="nx-top" role="banner"><h1>{title}</h1><button className="nx-avatar" onClick={()=>setMenu(true)} aria-label={t('profile.open')}>{initials(email)}</button></div>
+        {problem&&<p className="nx-note nx-bad" role="alert">{problem} <button className="nx-link" onClick={()=>{setProblem('');void loadSpaces();void loadMe()}}>{t('common.retry')}</button></p>}
+        {section==='home'&&<HomePage spaces={spaces} me={me} go={go} onSettle={()=>go('settle')} onOpenDue={setSettle} onEdit={row=>setEntry({open:true,row})}/>}
+        {section==='spaces'&&<SpacesPage spaces={spaces} go={go}/>}
+        {section==='settle'&&<SettlePage spaces={spaces}/>}
+        {section==='me'&&<MePage me={me} csvHref="/api/me?format=csv" onEdit={row=>setEntry({open:true,row})} onOpenDue={setSettle} onRule={row=>setRule({open:true,row})} onNewRule={()=>setRule({open:true})}
+          onBudget={(category,currency)=>setBudget({category,currency})} onSkip={o=>void perform({action:'skip',id:o.id},'done.skipped')} onRestore={o=>void perform({action:'restore',id:o.id},'done.restored')}
+          onRuleStatus={(r,status)=>{if(status==='ended'&&!confirm(t('rule.endConfirm',{title:r.title})))return;void perform({action:'rule_status',id:r.id,status,revision:r.revision},'done.saved')}}/>}
+      </main>
+    </div>
+    <nav className="nx-bar-nav" aria-label={t('nav.label')}>
+      {sections.slice(0,2).map(s=>{const Icon=icons[s];return <button key={s} aria-current={section===s?'page':undefined} onClick={()=>go(s)}><Icon/>{t(('nav.'+s) as MessageKey)}</button>})}
+      <button className="nx-plus" aria-label={t('entry.add')} onClick={()=>setEntry({open:true})}><Plus/></button>
+      {sections.slice(2).map(s=>{const Icon=icons[s];return <button key={s} aria-current={section===s?'page':undefined} onClick={()=>go(s)}><Icon/>{t(('nav.'+s) as MessageKey)}</button>})}
+    </nav>
+    <EntrySheet {...common} open={entry.open} initial={entry.row} defaultCurrency={currencyGuess} onClose={()=>setEntry({open:false})}/>
+    <RuleSheet {...common} open={rule.open} initial={rule.row} onClose={()=>setRule({open:false})}/>
+    <SettleSheet {...common} open={!!settle} occurrence={settle} onClose={()=>setSettle(null)}/>
+    <BudgetSheet theme={theme} session={session} onSaved={saved} open={!!budget} month={today.slice(0,7)} currency={budget?.currency||'MYR'} category={budget?.category||'all'}
+      current={me?.budgets.find(b=>b.month===today.slice(0,7)&&b.currency===budget?.currency&&b.category===budget?.category)?.amount||0} onClose={()=>setBudget(null)}/>
+    <Sheet open={menu} onClose={()=>setMenu(false)} theme={theme} title={t('profile.title')}>
+      <p className="nx-note">{email}</p>
+      <div className="nx-field"><label>{t('profile.language')}</label><div className="nx-seg" role="group">{languages.map(l=><button key={l.id} aria-pressed={lang===l.id} onClick={()=>setLang(l.id)}>{l.label}</button>)}</div></div>
+      <div className="nx-field"><label>{t('profile.appearance')}</label><div className="nx-seg" role="group">{(['system','light','dark'] as Mode[]).map(m=><button key={m} aria-pressed={mode===m} onClick={()=>{setMode(m);if(m==='system')localStorage.removeItem(MODE_KEY);else localStorage.setItem(MODE_KEY,m)}}>{t(('profile.'+m) as MessageKey)}</button>)}</div></div>
+      <div className="nx-sheet-foot"><button className="nx-btn" onClick={()=>setMenu(false)}>{t('common.close')}</button></div>
+    </Sheet>
+    <Toast message={toast} onDone={()=>setToast('')}/>
+  </div>;
+}

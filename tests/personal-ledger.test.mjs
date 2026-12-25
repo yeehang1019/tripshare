@@ -117,3 +117,9 @@ test('CSV export escapes quotes, commas and spreadsheet formulas',()=>{
  const csv=P.transactionsCsv([{date:'2026-12-01',kind:'expense',title:'=HYPERLINK("x")',category:'餐饮',amount:1250,currency:'MYR',note:'a,"b"\nc'}]);
  assert.ok(csv.startsWith('\ufeffdate,type'));assert.match(csv,/'=HYPERLINK\(""x""\)/);assert.match(csv,/12\.50,MYR/);assert.match(csv,/"a,""b""\nc"/);
 });
+test('Same-days comparison only counts last month up to today\'s day number; primary currency follows spending',()=>{
+ const row=(date,amount,currency='MYR')=>({kind:'expense',amount,currency,category:'餐饮',date});
+ const rows=[row('2026-12-03',100),row('2026-12-20',50),row('2026-11-05',200),row('2026-11-19',300),row('2026-11-28',9000),row('2026-12-10',999,'THB')];
+ assert.deepEqual(P.spentSameDays(rows,'2026-12-20','MYR'),{current:150,previous:500});
+ assert.equal(P.primaryCurrency(rows,'2026-12'),'THB');assert.equal(P.primaryCurrency([],'2026-12'),'MYR');
+});

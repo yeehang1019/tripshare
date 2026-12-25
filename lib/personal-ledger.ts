@@ -347,3 +347,17 @@ async function budget(db: Db, owner: string, b: Record<string, any>) {
     .bind(owner, b.month, b.currency, b.category, toMinor(b.amount, b.currency)).run();
   return { ok: true };
 }
+
+/** Spending so far this month against the same calendar days of last month. */
+export function spentSameDays(rows: SummaryRow[], now: string, currency: string) {
+  const month = now.slice(0, 7), day = now.slice(8, 10), previous = previousMonth(month);
+  const upTo = (m: string, limit: string) => monthSummary(rows.filter((r) => r.date.slice(8, 10) <= limit || !r.date.startsWith(m)), m, currency).spent;
+  return { current: upTo(month, day), previous: upTo(previous, day) };
+}
+
+/** The currency the user spent most in this month; falls back to MYR. */
+export function primaryCurrency(rows: SummaryRow[], month: string): string {
+  const spent = new Map<string, number>();
+  for (const r of rows) if (r.kind !== 'income' && r.date.startsWith(month)) spent.set(r.currency, (spent.get(r.currency) || 0) + (r.kind === 'refund' ? -r.amount : r.amount));
+  return [...spent].sort((a, b) => b[1] - a[1])[0]?.[0] || 'MYR';
+}

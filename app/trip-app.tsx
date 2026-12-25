@@ -520,6 +520,9 @@ setPlannerDirty(false);setTemplateDirty(false);
     const run=()=>{clearUnsavedInput();setCreating(true);setSettings({...newEvent(),kind});setTab('Settings')};
     if(editing.current)setConfirm({title:'Create a new space?',description:'Your current input will be discarded. Saved trips and bills will stay unchanged.',run});else run();
   }
+  // `?new=trip|group` (from the Spaces page) opens the create-space form once, then clears the parameter.
+  const newRequested=useRef(false);
+  useEffect(()=>{if(newRequested.current||shared||!loaded||!canCreateEvents)return;const want=new URLSearchParams(window.location.search).get('new');if(want!=='trip'&&want!=='group')return;newRequested.current=true;const url=new URL(window.location.href);url.searchParams.delete('new');history.replaceState(history.state,'',url);startNewEvent(want==='trip'?'trip':'daily')},[loaded,canCreateEvents,shared]);
   // Opens the itinerary or the expenses of the current space, optionally focused on one plan.
   function switchSpace(next:Space,activityId=''){
     const target=next==='trip'?(activityId?'Itinerary':'Dashboard'):rec?.personal?'My spending':activityId?'Expenses':'Dashboard';
