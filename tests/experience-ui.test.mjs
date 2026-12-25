@@ -55,28 +55,23 @@ test('Both complete theme modes keep text and primary buttons readable',()=>{
  for(const [,style,mode,body] of modes){const tokens=Object.fromEntries([...body.matchAll(/--([\w-]+):(#[A-Fa-f0-9]{6})/g)].map(m=>[m[1],m[2]]));for(const [a,b] of [['text','surface'],['muted','surface'],['primary','primary-foreground']])assert.ok(contrast(tokens[a],tokens[b])>=4.5,style+' '+mode+' '+a);}
 });
 
-test('Trip and Money have distinct navigation and personal members keep personal scope',()=>{
- const e=normalize({name:'Trip',people:['A'],bills:[],payments:[]});const r={id:'trip',data:e,owner:true,permissions:[],person:'A'};
- assert.deepEqual(spaces.spaceDestinations(r,'trip'),['Simple itinerary','Trip Plan','Itinerary','Checklist']);
+test('One navigation per space: trips add Itinerary, Checklist and Preview; personal members keep personal scope',()=>{
+ const e=normalize({name:'Trip',people:['A'],bills:[],payments:[]});const r={id:'trip',data:{...e,kind:'trip'},owner:true,permissions:[],person:'A'};
+ assert.deepEqual(spaces.spaceDestinations(r,'trip'),['Simple itinerary','Itinerary','Checklist']);
  assert.deepEqual(spaces.spaceDestinations(r,'money'),['Dashboard','Expenses','Settlement','My spending','People & Access','Settings']);
- assert.deepEqual(spaces.spaceDestinations({...r,owner:false,personal:{expenses:[]}},'money'),['My spending']);
- assert.doesNotMatch(spaces.spaceDestinations(r,'money').join(','),/Trip Plan/);
+ assert.deepEqual(spaces.workspaceDestinations(r),['Dashboard','Itinerary','Expenses','Settlement','Checklist','Simple itinerary','My spending','Tools','People & Access','Settings','More']);
+ assert.deepEqual(spaces.workspaceDestinations({...r,data:{...e,kind:'daily'}}),['Dashboard','Expenses','Settlement','My spending','Tools','People & Access','Settings','More']);
+ assert.deepEqual(spaces.workspaceDestinations({...r,owner:false,personal:{expenses:[]},data:{...e,kind:'daily'}}),['My spending','More']);
+ assert.deepEqual(spaces.workspaceDestinations(r,true),['Dashboard','Expenses','Settlement','My spending']);
+ assert.doesNotMatch(spaces.workspaceDestinations(r).join(','),/Trip Plan|Trip More/);
 });
 test('Trip picker excludes daily groups and personal-only snapshots',()=>{
  const e=normalize({name:'Trip',people:['A'],bills:[],payments:[]});const records=[{id:'trip',data:{...e,kind:'trip'},owner:true,permissions:[]},{id:'daily',data:{...e,kind:'daily'},owner:true,permissions:[]},{id:'personal',data:{...e,kind:'trip'},owner:false,permissions:[],personal:{expenses:[]}}];
  assert.deepEqual(spaces.tripRecords(records).map(r=>r.id),['trip']);
- assert.equal(spaces.resolveSpaceRoute(records,'trip','daily').record.id,'trip');
+ assert.equal(spaces.resolveSpaceRoute(records,'trip','daily').record.id,'daily');
  assert.equal(spaces.resolveSpaceRoute(records,'money','daily').record.id,'daily');
  assert.equal(spaces.resolveSpaceRoute(records,'trip','forged-id').record.id,'trip');
  assert.equal(spaces.resolveSpaceRoute([records[1]],'trip',null).record,undefined);
-});
-test('Linked Trip consumption excludes estimates, deposits, deleted bills and repayments',()=>{
- const e=normalize({name:'Hotel',people:['A'],bills:[],payments:[]});e.activities=[{id:'hotel',name:'Hotel',date:today(),budget:90000,people:['A']}];
- const paid=blankExpense(e,'A');paid.items[0].amount=10000;paid.activity='hotel';const deposit=blankExpense(e,'A');deposit.paymentStatus='prepaid';deposit.items[0].amount=2000;const deleted=blankExpense(e,'A');deleted.deleted=true;deleted.items[0].amount=50000;e.expenses=[paid,deposit,deleted];e.payments=[{id:'p',from:'A',to:'B',amount:5000,date:today(),deleted:false}];
- const before=JSON.stringify(e),html=renderToStaticMarkup(React.createElement(spaces.SpaceBridge,{event:e,space:'trip',onOpen(){}}));assert.match(html,/RM\s*100\.00 recorded consumption/);assert.match(html,/Open Money/);assert.equal(JSON.stringify(e),before);
-});
-test('Trip landing never displays daily or restricted group content',()=>{
- const e=normalize({name:'House secret',people:['A'],bills:[],payments:[]});const html=renderToStaticMarkup(React.createElement(spaces.TripLanding,{records:[{id:'daily',data:{...e,kind:'daily'},owner:true,permissions:[]},{id:'restricted',data:{...e,kind:'trip'},owner:false,permissions:[],personal:{expenses:[]}}],onChoose(){}}));assert.doesNotMatch(html,/House secret/);assert.match(html,/No trip planning spaces available/);
 });
 
 test('Owner has a dedicated People & Access workspace; collaborators never see it',()=>{
@@ -200,20 +195,23 @@ test('Member itinerary shows remarks directly without redundant headings, routes
  assert.equal((middle.match(/Krabi stay/g)||[]).length,1);assert.match(middle,/Tonight we stay/);assert.doesNotMatch(middle,/simple-timeline-item/);
 });
 
-test('Restored full Admin sidebar exposes every allowed destination without a More-only gateway',()=>{
- const e=normalize({name:'Trip',people:['A'],bills:[],payments:[]}),record={id:'trip',data:e,owner:true,permissions:[],person:'A'};
- for(const space of ['trip','money']){
-  const destinations=spaces.spaceDestinations(record,space);
-  const html=renderToStaticMarkup(React.createElement(design.WorkspaceChrome,{records:[record],selected:'trip',onGroup(){},onAppearance(){},style:'arcade',palette:'Cyberpunk',event:e,member:false,space,destinations,tab:destinations[1],onNavigate(){}}));
+test('Sidebar exposes every allowed destination in one list, trips add planning pages, no Trip/Money switch',()=>{
+ const e=normalize({name:'Trip',people:['A'],bills:[],payments:[]});
+ for(const kind of ['trip','daily']){
+  const record={id:'g',data:{...e,kind},owner:true,permissions:[],person:'A'};
+  const destinations=spaces.workspaceDestinations(record);
+  const html=renderToStaticMarkup(React.createElement(design.WorkspaceChrome,{records:[record],selected:'g',onGroup(){},onAppearance(){},style:'arcade',palette:'Cyberpunk',event:e,member:false,space:kind==='trip'?'trip':'money',destinations,tab:'Expenses',onNavigate(){}}));
   const nav=html.match(/<nav class="sidebar-navigation"[\s\S]*?<\/nav>/)[0];
   assert.equal((nav.match(/<button\b/g)||[]).length,destinations.length);
-  for(const destination of destinations){const label=destination==='Trip Plan'?'Overview':destination==='Simple itinerary'&&space==='trip'?'Preview member view':destination;assert.ok(nav.includes(label.replaceAll('&','&amp;')),label);}
-  if(space==='trip'){assert.match(nav,/>Overview<\/button>/);assert.match(nav,/>Preview member view<\/button>/);assert.doesNotMatch(nav,/>Trip Plan<\/button>/);}
-  assert.doesNotMatch(nav,/>More</);assert.match(nav,/aria-current="page"/);
+  const labels={Dashboard:'Home',Settlement:'Settle up',Tools:'Money tools','Simple itinerary':'Preview member view'};
+  for(const destination of destinations)assert.ok(nav.includes((labels[destination]||destination).replaceAll('&','&amp;')),destination);
+  assert.equal(/>Itinerary<\/button>/.test(nav),kind==='trip');assert.equal(/>Checklist<\/button>/.test(nav),kind==='trip');
+  assert.doesNotMatch(nav,/Trip Plan|Overview/);assert.match(nav,/aria-current="page"/);
+  assert.doesNotMatch(html,/space-switch|Trip and Money workspaces/);
  }
  const app=readFileSync(new URL('../app/trip-app.tsx',import.meta.url),'utf8');
  assert.match(app,/<TabsList className="navigation"[\s\S]*?destinations\.map/);
- assert.doesNotMatch(app,/MoneyWorkspaceTools|WorkspaceNavigation|calm-trip-workspace/);
+ assert.doesNotMatch(app,/MoneyWorkspaceTools|WorkspaceNavigation|calm-trip-workspace|SpaceSwitch|SpaceBridge|TripLanding/);
 });
 
 test('Restored detailed plan dialog retains busy locking and never retries a failed commit implicitly',()=>{
@@ -244,9 +242,9 @@ test('Trip has one contextual add entry and keeps detailed functions without dup
 
 test('New Trip creation is above trip context, separate from plan additions, and guarded against unsaved input',()=>{
  const source=readFileSync(new URL('../app/trip-app.tsx',import.meta.url),'utf8');
- const creation=source.indexOf('className={"workspace-create-bar"');assert.ok(creation>0);assert.ok(creation<source.indexOf('className="mobile-space-switch"',creation));assert.ok(creation<source.indexOf('className="topline"',creation));
+ const creation=source.indexOf('className={"workspace-create-bar"');assert.ok(creation>0);assert.ok(creation<source.indexOf('className="mobile-context-row"',creation));assert.ok(creation<source.indexOf('className="topline"',creation));
  assert.equal((source.match(/onClick=\{\(\)=>startNewEvent\('trip'\)\}/g)||[]).length,1);
- const picker=source.slice(source.indexOf('<div className="event-switch">'),source.indexOf('{e && destinations.length>1'));assert.doesNotMatch(picker,/New Trip|startNewEvent|New Daily/);
+ assert.doesNotMatch(source,/className="event-switch"/);
  assert.match(source,/if\(editing.current\)setConfirm\(\{title:'Create a new space\?'/);assert.match(source,/!shared&&loaded&&canCreateEvents&&<div className=\{\"workspace-create-bar\"/);
 });
 

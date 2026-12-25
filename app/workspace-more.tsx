@@ -5,7 +5,7 @@ type Destination = {id:string; label:string; icon:LucideIcon; description?:strin
 type Group = {label:string; destinations:Destination[]};
 
 export function WorkspaceMore({space, groups, allowed, onNavigate}:{
-  space:'Trip'|'Money';
+  space:string;
   groups:Group[];
   allowed:string[];
   onNavigate:(destination:string)=>void;

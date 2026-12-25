@@ -6,10 +6,8 @@ import MoneyHome,{HomeSkeleton} from "./money-home";
 import {CopyAudience,CopyError} from "./copy-feedback";
 import {watchLighting} from '@/lib/appearance';
 import {directoryEvent} from '@/lib/group-directory';
-import {TripBottomNav,TripMore} from './trip-navigation';
-import {tripDestinations,readTripRoute,writeTripRoute,workspaceForTab} from '@/lib/trip-navigation';
-import {MoneyBottomNav,MoneyMore} from './money-navigation';
-import {moneyDestinations,readMoneyRoute,writeMoneyRoute} from '@/lib/money-navigation';
+import {BottomNav,MoreMenu} from './workspace-navigation';
+import {readRoute,writeRoute,navLabel} from '@/lib/navigation';
 import {groupCache} from '@/lib/group-cache';
 import {outstandingSummary,outstandingText} from '@/lib/settlement-outstanding';
 import { useEffect, useState, useRef, useMemo } from "react";
@@ -37,7 +35,7 @@ import TripPlanner from "./trip-planner";
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from "@/components/ui/dialog";
 import MotionLayer from "./motion-layer";
 import {PeopleAccess} from "./collaboration";
-import {SpaceSwitch,SpaceBridge,TripLanding,isTripSection,spaceDestinations,tripRecords,resolveSpaceRoute,destinationLabel,type Space} from "./space-navigation";
+import {isTripSection,workspaceDestinations,resolveSpaceRoute,type Space} from "./space-navigation";
 import {PanelRight} from "lucide-react";
 import {AppearancePanel,ShellHeader,WorkspaceChrome,completeThemes,monthBounds} from "./workspace-design";
 import {useWorkspace, TemplateShelf, PersonalHub, TravelFunding, feedback} from "./experience";
@@ -106,10 +104,7 @@ export default function TripApp({ shared = false, authenticatedEmail = "", authe
   const transport=<T,>(work:Promise<T>)=>work.catch(error=>{throw Object.assign(error instanceof Error?error:Error(String(error)),{transport:true})});
   const [problemId,setProblemId]=useState("");
   const [syncState,setSyncState]=useState("loaded"),[lastSync,setLastSync]=useState("");
-  const [space,setSpace]=useState<Space>("money");
-  const spaceIntent=useRef<Space>("money");
-  function selectSpace(next:Space){spaceIntent.current=next;setSpace(next)}
-  function setTab(next:string){selectSpace(workspaceForTab(spaceIntent.current,next));setTabState(next)}
+  function setTab(next:string){setTabState(next)}
   const [focusActivity,setFocusActivity]=useState("");
   const [expenseMine,setExpenseMine]=useState(false);
   const [selectedSettlement,setSelectedSettlement]=useState('');
@@ -131,10 +126,8 @@ export default function TripApp({ shared = false, authenticatedEmail = "", authe
   const [routeReady,setRouteReady]=useState(false);
   const navigationCursor=useRef({url:'',index:0,ready:false}),restoringPop=useRef(false),approvedPop=useRef(false),applyingPop=useRef(false),routeLoading=useRef(false);
   const popHandler=useRef<(event:PopStateEvent)=>void>(()=>{});
-  const allowedMoney=(record:RecordT|undefined)=>moneyDestinations(spaceDestinations(record,'money',shared),!!record&&(!record.personal||!!record.ownEntries?.length));
-  const allowedTrip=(record:RecordT|undefined)=>tripDestinations(spaceDestinations(record,'trip',shared),allowedMoney(record));
+  const allowedFor=(record:RecordT|undefined)=>workspaceDestinations(record,shared);
   const [activityFilter,setActivityFilter]=useState("");
-  useEffect(()=>{spaceIntent.current=space},[space]);
   const [plannerDirty,setPlannerDirty]=useState(false);
   const [toolsDirty,setToolsDirty]=useState(false),[toolsEpoch,setToolsEpoch]=useState(0);
   const [plannerSelection,setPlannerSelection]=useState<{day:string;type:string;mode?:'day'|'bookings'}>({day:"",type:"All"});
@@ -159,6 +152,7 @@ export default function TripApp({ shared = false, authenticatedEmail = "", authe
   function celebrateSave(message='Expense saved.',kind:SuccessKind='expense',rowId?:string){feedback(workspace.data.sound,false);successFeedback(message,kind,rowId)}
  const rec = records.find((x) => x.id === id&&!x.directoryOnly) || records.filter(x=>!x.directoryOnly)[0],
     e = (isTripSection(tab)?rec?.planning:undefined)||rec?.data;
+  const space:Space=e?.kind==='trip'&&rec&&(shared||!rec.personal||!!rec.planning)?'trip':'money';
   const localScope=!shared&&user&&rec?.id?makeDraftScope(user,rec.id):undefined;
   const can = (p: Permission) => !shared && !!rec?.permissions.includes(p);
   const isMember = !!rec && !shared && !rec.owner && rec.permissions.length === 0 && !!rec.person;
@@ -266,7 +260,7 @@ export default function TripApp({ shared = false, authenticatedEmail = "", authe
     setMerchant("");
     setSettlementBillFilter('');setSettlementDirection('all');
     setSettlementScope(rec.owner?"everyone":(!shared&&!!rec.person)?"mine":"everyone");
-    if(!routeReady&&!applyingPop.current){const params=new URLSearchParams(window.location.search);setTab(spaceIntent.current==='trip'&&e.kind==='trip'&&(!rec.personal||!!rec.planning)?readTripRoute(params,allowedTrip(rec)):readMoneyRoute(params,allowedMoney(rec)))}
+    if(!routeReady&&!applyingPop.current){const params=new URLSearchParams(window.location.search);setTab(readRoute(params,allowedFor(rec)))}
     setBill(null);
     setActivity(null);
 setPlannerDirty(false);setTemplateDirty(false);
@@ -281,29 +275,29 @@ setPlannerDirty(false);setTemplateDirty(false);
     if(!loaded||routeReady||shared)return;
     const params=new URLSearchParams(window.location.search);
     const route=resolveSpaceRoute(records,params.get('space'),params.get('group'));
-    selectSpace(route.space);if(route.record)setId(route.record.id);
-    setTab(route.space==='trip'?readTripRoute(params,allowedTrip(route.record)):readMoneyRoute(params,allowedMoney(route.record)));
+    if(route.record)setId(route.record.id);
+    setTab(readRoute(params,allowedFor(route.record)));
     setFocusActivity(params.get('activity')||'');setRouteReady(true);
   },[loaded,routeReady,shared]);
   useEffect(()=>{
     if(!routeReady||!loaded||shared)return;
-    const url=new URL(window.location.href);url.searchParams.set('space',space);
+    const url=new URL(window.location.href);
     if(rec?.id)url.searchParams.set('group',rec.id);else url.searchParams.delete('group');
-    if(space==='trip'&&focusActivity)url.searchParams.set('activity',focusActivity);else url.searchParams.delete('activity');
+    if((tab==='Itinerary'||tab==='Dashboard')&&focusActivity)url.searchParams.set('activity',focusActivity);else url.searchParams.delete('activity');
     if(tab==='Simple itinerary')url.searchParams.set('simple','1');else url.searchParams.delete('simple');
     if(routeLoading.current)return;
-    if(space==='money')writeMoneyRoute(url,tab);else writeTripRoute(url,tab)
+    writeRoute(url,tab);
     const path=url.pathname+url.search+url.hash,cursor=navigationCursor.current;
     if(!cursor.ready||applyingPop.current){const index=applyingPop.current?(history.state?.tripshareIndex??cursor.index):0;history.replaceState({...history.state,tripshareIndex:index},'',path);navigationCursor.current={url:window.location.href,index,ready:true};applyingPop.current=false}
     else if(window.location.href!==url.href){const index=cursor.index+1;history.pushState({...history.state,tripshareIndex:index},'',path);navigationCursor.current={url:window.location.href,index,ready:true}}
 
-  },[space,tab,rec?.id,focusActivity,routeReady,loaded,shared]);
+  },[tab,rec?.id,focusActivity,routeReady,loaded,shared]);
   popHandler.current=(event:PopStateEvent)=>{
     if(restoringPop.current){restoringPop.current=false;return}
     const target=window.location.href,cursor=navigationCursor.current,targetIndex=event.state?.tripshareIndex??0,delta=cursor.index-targetIndex;
     if(editing.current&&!approvedPop.current&&delta){restoringPop.current=true;history.go(delta);setConfirm({title:'Leave unsaved input?',description:'Open editors will close. Expense and plan drafts remain recoverable on this browser.',run:()=>{if(sending.current)return;clearUnsavedInput();approvedPop.current=true;history.go(-delta)}});return}
     approvedPop.current=false;
-    void (async()=>{routeLoading.current=true;try{const params=new URL(target).searchParams,group=params.get('group');let targetRecord=records.find(r=>r.id===group);if(group&&(!targetRecord||targetRecord.directoryOnly)){const result=await load(true,group);if(!result)return;targetRecord=groupMemory.current.get(group)?.record}const route=resolveSpaceRoute(targetRecord?[targetRecord,...records.filter(r=>r.id!==targetRecord.id)]:records,params.get('space'),group);clearUnsavedInput();selectSpace(route.space);applyingPop.current=true;if(route.record)setId(route.record.id);setFocusActivity(params.get('activity')||'');setTab(route.space==='trip'?readTripRoute(params,allowedTrip(route.record)):readMoneyRoute(params,allowedMoney(route.record)));navigationCursor.current={url:target,index:targetIndex,ready:true}}finally{routeLoading.current=false}})();
+    void (async()=>{routeLoading.current=true;try{const params=new URL(target).searchParams,group=params.get('group');let targetRecord=records.find(r=>r.id===group);if(group&&(!targetRecord||targetRecord.directoryOnly)){const result=await load(true,group);if(!result)return;targetRecord=groupMemory.current.get(group)?.record}const route=resolveSpaceRoute(targetRecord?[targetRecord,...records.filter(r=>r.id!==targetRecord.id)]:records,params.get('space'),group);clearUnsavedInput();applyingPop.current=true;if(route.record)setId(route.record.id);setFocusActivity(params.get('activity')||'');setTab(readRoute(params,allowedFor(route.record)));navigationCursor.current={url:target,index:targetIndex,ready:true}}finally{routeLoading.current=false}})();
   };
   useEffect(()=>{if(shared)return;const pop=(event:PopStateEvent)=>popHandler.current(event),leave=(event:BeforeUnloadEvent)=>{if(editing.current){event.preventDefault();event.returnValue=''}};window.addEventListener('popstate',pop);window.addEventListener('beforeunload',leave);return()=>{window.removeEventListener('popstate',pop);window.removeEventListener('beforeunload',leave)}},[shared]);
   useEffect(()=>{if(focusExpense){setStart("");setEnd("");setCat("All");setMerchant("");return;}if(tab==="My spending"){const [a,b]=monthBounds();setStart(a);setEnd(b);setCat("All");setMerchant("");}else if(tab==="Expenses"){setStart("");setEnd("");}},[tab,rec?.id,jumpEpoch]);
@@ -352,7 +346,6 @@ setPlannerDirty(false);setTemplateDirty(false);
     baselineBill.current=null;
     setBill(b);
     setDraftRevision(rec.revision);
-    if(!inTrip&&space!=="trip")selectSpace("money");
   }
   function edit(b: Expense) {
     baselineBill.current=structuredClone(b);
@@ -387,7 +380,7 @@ setPlannerDirty(false);setTemplateDirty(false);
   }
   function choose(id:string){
     const target=records.find(r=>r.id===id);
-    const next=spaceIntent.current==='trip'&&target?.data.kind==='trip'&&(!target.personal||target.planning)?'Trip Plan':target?.personal?'My spending':'Dashboard';
+    const next=target?.personal?'My spending':'Dashboard';
     const run=async()=>{clearUnsavedInput();if(target?.directoryOnly){const result=await load(true,id);if(!result)return}setFocusExpense('');setFocusActivity('');setId(id);setTab(next)};
     if(editing.current)setConfirm({title:'Leave unsaved input?',description:'Open editors will close. Expense and plan drafts remain recoverable on this browser.',run});else run();
   }
@@ -500,7 +493,7 @@ setPlannerDirty(false);setTemplateDirty(false);
   function expenseRows(list: Expense[], personalOnly = false, expanded=false, closePreview?:()=>void) {return renderExpenseRows(expenseRowsContext,list,personalOnly,expanded,closePreview)}
   function expenseFilters(showSearch:boolean){if(!e)return null;return <ExpenseFilters e={e} showSearch={showSearch} start={start} setStart={setStart} end={end} setEnd={setEnd} cat={cat} setCat={setCat} payerFilter={payerFilter} setPayerFilter={setPayerFilter} statusFilter={statusFilter} setStatusFilter={setStatusFilter} activityFilter={activityFilter} setActivityFilter={setActivityFilter} merchant={merchant} setMerchant={setMerchant} setExpenseMine={setExpenseMine} setPlannerSelection={setPlannerSelection}/>}
   function navigate(next:string,direction:'all'|'owe'|'owed'='all'){
-    if(!(space==='trip'||isTripSection(next)?allowedTrip(rec):allowedMoney(rec)).includes(next))return;
+    if(!allowedFor(rec).includes(next))return;
     const run=()=>{
       if(next==='Settlement'){
         const personalDirection=hasPersonalAccess&&me?direction:'all';
@@ -527,19 +520,15 @@ setPlannerDirty(false);setTemplateDirty(false);
     const run=()=>{clearUnsavedInput();setCreating(true);setSettings({...newEvent(),kind});setTab('Settings')};
     if(editing.current)setConfirm({title:'Create a new space?',description:'Your current input will be discarded. Saved trips and bills will stay unchanged.',run});else run();
   }
+  // Opens the itinerary or the expenses of the current space, optionally focused on one plan.
   function switchSpace(next:Space,activityId=''){
-    const run=()=>{
-      clearUnsavedInput();setFocusExpense('');selectSpace(next);setFocusActivity(next==="trip"?activityId:"");setActivityFilter(next==="money"?activityId:"");
-      if(next==='trip'){
-        if(e?.kind!=='trip'||rec?.personal&&!rec?.planning){const first=tripRecords(records)[0];if(first){if(first.directoryOnly)load(true,first.id).then(result=>{if(result)setId(first.id)});else setId(first.id)}}
-        setTab(activityId?'Itinerary':'Trip Plan');
-      }else setTab(rec?.personal?'My spending':activityId?'Expenses':'Dashboard');
-    };
-    if(editing.current)setConfirm({title:'Switch workspace?',description:'Open editors will close. Expense and plan drafts remain recoverable on this browser.',run});else run();
+    const target=next==='trip'?(activityId?'Itinerary':'Dashboard'):rec?.personal?'My spending':activityId?'Expenses':'Dashboard';
+    if(!allowedFor(rec).includes(target))return;
+    const run=()=>{clearUnsavedInput();setFocusExpense('');setFocusActivity(next==='trip'?activityId:'');setActivityFilter(next==='money'?activityId:'');setTab(target)};
+    if(editing.current)setConfirm({title:'Leave unsaved input?',description:'Open editors will close. Expense and plan drafts remain recoverable on this browser.',run});else run();
   }
-  const destinations=!shared?(space==='money'?allowedMoney(rec):allowedTrip(rec)):spaceDestinations(rec,space,shared);
-  const spaceRecords=space==='trip'?(shared?records.filter(r=>r.data.kind==='trip'):tripRecords(records)):records;
-  const switcher=<SpaceSwitch space={space} onChange={switchSpace}/>;
+  const destinations=!shared?allowedFor(rec):workspaceDestinations(rec,true);
+  const spaceRecords=records;
   const confirmationDialog=(<AlertDialog
         open={!!confirm}
         onOpenChange={(v) => {
@@ -584,8 +573,8 @@ setPlannerDirty(false);setTemplateDirty(false);
             </button>
           </section>
         )}</div>;
-  const shellHeader=<ShellHeader name={e?.name||'TripShare'} records={spaceRecords} selected={rec?.id||''} onGroup={choose} spaceSwitch={switcher} onCreateTrip={!shared&&loaded&&canCreateEvents?()=>startNewEvent('trip'):undefined} onCreateMoney={!shared&&loaded&&canCreateEvents?()=>startNewEvent('daily'):undefined} spaceDetails={tab==='Expenses'&&focusExpense&&<button type="button" className="icon-button space-details-toggle" onClick={()=>setDetailsOpen(!railOpen)} aria-label="Space details" aria-expanded={railOpen} aria-controls="workspace-context-rail"><PanelRight size={18} aria-hidden="true"/></button>} profile={<><div className="profile-identity"><UserRound size={28}/><div><b>{user||'Read-only'}</b><p>{rec?.owner?'Owner':rec?.personal?'Member':'Admin'}</p></div></div>{e&&rec?.owner&&<Field label="Viewing"><Pick label="Viewing member" value={me} options={e.people} onChange={person=>{setMe(person);localStorage.setItem('tripshare-person-'+rec.id,person)}}/>{me&&me!==rec.person&&<button className="secondary" disabled={workspace.busy} onClick={async()=>{if(await workspace.save({action:'selfMember',group:rec.id,person:me}))await load(true)}}>Confirm this member is me</button>}{!rec.person&&<small>Your identity is unconfirmed. Choose your own name and confirm.</small>}</Field>}<button className="secondary" onClick={()=>setAppearanceOpen(true)}><Palette size={18}/>Appearance</button></>}/>;
-  const chrome=<WorkspaceChrome records={spaceRecords} selected={rec?.id||""} onGroup={choose} onAppearance={()=>setAppearanceOpen(true)} onNavigate={navigate} destinations={rec?.owner?destinations.filter(item=>item!=="Simple itinerary"):destinations} tab={tab} style={workspace.data.style} palette={paletteLabels[palette]} event={e} member={!!rec?.personal} railOpen={railOpen} onRailClose={()=>setDetailsOpen(false)} space={space} spaceSwitch={undefined} selectedDetail={tab==='Expenses'&&focusExpense&&e&&filtered.some(b=>b.id===focusExpense)?<><button className="text-button" onClick={()=>{const id=focusExpense;setFocusExpense('');requestAnimationFrame(()=>document.querySelector<HTMLElement>('[data-expense-id="'+CSS.escape(id)+'"]')?.focus()||document.querySelector<HTMLElement>('.expense-stream')?.focus())}}>Close details</button>{expenseRows(filtered.filter(b=>b.id===focusExpense),false,true)}</>:undefined}/>;
+  const shellHeader=<ShellHeader name={e?.name||'TripShare'} records={spaceRecords} selected={rec?.id||''} onGroup={choose} onCreateTrip={!shared&&loaded&&canCreateEvents?()=>startNewEvent('trip'):undefined} onCreateMoney={!shared&&loaded&&canCreateEvents?()=>startNewEvent('daily'):undefined} spaceDetails={tab==='Expenses'&&focusExpense&&<button type="button" className="icon-button space-details-toggle" onClick={()=>setDetailsOpen(!railOpen)} aria-label="Space details" aria-expanded={railOpen} aria-controls="workspace-context-rail"><PanelRight size={18} aria-hidden="true"/></button>} profile={<><div className="profile-identity"><UserRound size={28}/><div><b>{user||'Read-only'}</b><p>{rec?.owner?'Owner':rec?.personal?'Member':'Admin'}</p></div></div>{e&&rec?.owner&&<Field label="Viewing"><Pick label="Viewing member" value={me} options={e.people} onChange={person=>{setMe(person);localStorage.setItem('tripshare-person-'+rec.id,person)}}/>{me&&me!==rec.person&&<button className="secondary" disabled={workspace.busy} onClick={async()=>{if(await workspace.save({action:'selfMember',group:rec.id,person:me}))await load(true)}}>Confirm this member is me</button>}{!rec.person&&<small>Your identity is unconfirmed. Choose your own name and confirm.</small>}</Field>}<button className="secondary" onClick={()=>setAppearanceOpen(true)}><Palette size={18}/>Appearance</button></>}/>;
+  const chrome=<WorkspaceChrome records={spaceRecords} selected={rec?.id||""} onGroup={choose} onAppearance={()=>setAppearanceOpen(true)} onNavigate={navigate} destinations={rec?.owner?destinations.filter(item=>item!=="Simple itinerary"):destinations} tab={tab} style={workspace.data.style} palette={paletteLabels[palette]} event={e} member={!!rec?.personal} railOpen={railOpen} onRailClose={()=>setDetailsOpen(false)} space={space} selectedDetail={tab==='Expenses'&&focusExpense&&e&&filtered.some(b=>b.id===focusExpense)?<><button className="text-button" onClick={()=>{const id=focusExpense;setFocusExpense('');requestAnimationFrame(()=>document.querySelector<HTMLElement>('[data-expense-id="'+CSS.escape(id)+'"]')?.focus()||document.querySelector<HTMLElement>('.expense-stream')?.focus())}}>Close details</button>{expenseRows(filtered.filter(b=>b.id===focusExpense),false,true)}</>:undefined}/>;
   const appearance=<AppearancePanel open={appearanceOpen} onOpenChange={setAppearanceOpen} workspace={workspace} palette={palette} labels={paletteLabels} mode={theme} motion={motionMode} onChange={(p,m,v,changed)=>saveAppearance(p as PaletteName,m as ThemeMode,v as MotionMode,changed)} shared={shared}/>;
   const moneyReviews=<>
     {supplierBill&&<SupplierPayment key={supplierBill.expense.id} expense={supplierBill.expense} event={rec.entryContext||e!} busy={busy} onCancel={()=>setSupplierBill(null)} onSave={async entity=>{if(await send('expense',{entity,revision:supplierBill.revision})){setNotice('Payment saved.');celebrateSave('Payment saved.','payment');return true}return false}}/>}
@@ -596,7 +585,7 @@ setPlannerDirty(false);setTemplateDirty(false);
     {paymentConflict&&<PaymentConflict payment={paymentConflict.payment} before={paymentConflict.before} event={paymentConflict.record.data} busy={busy} onCancel={()=>{const latest=paymentConflict.record;setRecords(rows=>rows.map(row=>row.id===latest.id?latest:row));setDraftRevision(latest.revision);setPaymentConflict(null)}} onRecorded={()=>{const latest=paymentConflict.record;setRecords(rows=>rows.map(row=>row.id===latest.id?latest:row));setPayment(null);setPaymentConflict(null);setNotice('Balances updated.')}} onRetry={async()=>{const conflict=paymentConflict;if(await send('payment',{entity:conflict.payment,revision:conflict.record.revision})){setPayment(null);setPaymentConflict(null);setNotice('Payment recorded.');celebrateSave('Payment recorded.','payment')}}}/ >}
   </>;
   const syncStatusUI=!shared&&loaded&&rec&&localScope?<SaveStatus reference={problemId} state={syncState} last={lastSync} retry={()=>{if(!busy){setSyncState('refreshing');load()}}}/ >:null;
-  const recoveryUI=!shared&&loaded&&rec&&localScope?<>{space==='money'&&(canViewGroup||!!rec.ownEntries?.length)&&<MoneyTools key={rec.id+':money:'+toolsEpoch} controlledOpen={tab==='Tools'} hideLauncher onOpenChange={open=>{if(!open)setTab('More')}} event={rec.personal?{...(rec.entryContext||rec.planning||rec.data),expenses:rec.ownEntries||[]}:rec.data} canBatch={can('editAll')} busy={busy} revision={rec.revision} canBudget={rec.owner} onBudget={(entity,revision)=>send('categoryBudgets',{entity,revision}).then(Boolean)} onRefresh={()=>load(true).then(Boolean)} disabled={editing.current} onDirty={setToolsDirty} saveError={error} onEdit={b=>{if(allowed(rec.permissions,'expense',user,b))edit(b);else{setTab("Expenses");setFocusExpense(b.id);setJumpEpoch(v=>v+1);setStart("");setEnd("");setCat("All");setMerchant("")}}} onApply={(entity,revision)=>send('expenseBatch',{entity,revision:revision??rec.revision}).then(Boolean)}/ >}</>:null;
+  const recoveryUI=!shared&&loaded&&rec&&localScope?<>{(canViewGroup||!!rec.ownEntries?.length)&&<MoneyTools key={rec.id+':money:'+toolsEpoch} controlledOpen={tab==='Tools'} hideLauncher onOpenChange={open=>{if(!open)setTab('More')}} event={rec.personal?{...(rec.entryContext||rec.planning||rec.data),expenses:rec.ownEntries||[]}:rec.data} canBatch={can('editAll')} busy={busy} revision={rec.revision} canBudget={rec.owner} onBudget={(entity,revision)=>send('categoryBudgets',{entity,revision}).then(Boolean)} onRefresh={()=>load(true).then(Boolean)} disabled={editing.current} onDirty={setToolsDirty} saveError={error} onEdit={b=>{if(allowed(rec.permissions,'expense',user,b))edit(b);else{setTab("Expenses");setFocusExpense(b.id);setJumpEpoch(v=>v+1);setStart("");setEnd("");setCat("All");setMerchant("")}}} onApply={(entity,revision)=>send('expenseBatch',{entity,revision:revision??rec.revision}).then(Boolean)}/ >}</>:null;
   async function loadAcrossGroups(){if(allGroupsBusy)return;setAllGroupsBusy(true);requestEpoch.current++;try{const r=await fetch('/api/trips',{signal:AbortSignal.timeout(20000),headers:authenticatedSession?{'X-TripShare-Session':authenticatedSession}:{}});const j:any=await r.json();if(!r.ok)throw Error(j.error||'Could not load across groups');
       // This response can arrive after a newer current-space refresh. A strictly newer copy in
       // memory wins (its ETag stays valid); an equal revision is replaced, because permissions can
@@ -609,9 +598,9 @@ setPlannerDirty(false);setTemplateDirty(false);
   useEffect(()=>{if(loaded&&!shared&&tab==='Dashboard'&&canViewGroup&&!allGroupsLoaded&&!allGroupsBusy){const timer=setTimeout(()=>{if(!editing.current)loadAcrossGroups()},250);return()=>clearTimeout(timer)}},[loaded,tab,space,allGroupsLoaded]);
   function spendingOverview() { return !shared ? allGroupsLoaded?<PersonalHub records={records} workspace={workspace} onGroup={choose} viewerKey={me}/>:<section className="panel"><h2>Across all spaces</h2><p>Load your spending across all spaces.</p><button className="primary" disabled={allGroupsBusy} onClick={loadAcrossGroups}>{allGroupsBusy?'Loading…':'Load my overview'}</button></section> : null; }
   if(rec?.personal&&!rec.permissions.length){return renderMemberItinerary({rec,space,appearance,setAppearanceOpen,choose,records,switchSpace,error,plannerSelection,setPlannerSelection,busy,load})}
-  if(rec?.personal&&!isTripSection(tab)){return renderPersonalMoney({rec,start,end,cat,statusFilter,merchant,payerFilter,activityFilter,e,space,railOpen,chrome,appearance,moneyReviews,confirmationDialog,shared,editing,load,motionMode,workspace,shellHeader,switcher,notice,undoExpense,busy,send,setUndoExpense,setNotice,syncStatusUI,loaded,authenticatedSession,recoveryUI,invitationFlow,error,can,bill,requestAdd,requestCloseBill,billDirty,localScope,draftRevision,editorEpoch,openPreparedExpense,templateSource,setTemplateDirty,setTemplateSource,saveExpense,tab,destinations,navigate,templateDirty,jumpEpoch,focusExpense,spendingOverview,choose,records,fmt,setStart,setEnd,setMerchant,setCat,setStatusFilter,setPayerFilter,id,setFocusExpense,openSupplierPayment,setConfirm,clearUnsavedInput,edit,user})}
+  if(rec?.personal&&!isTripSection(tab)){return renderPersonalMoney({rec,start,end,cat,statusFilter,merchant,payerFilter,activityFilter,e,space,railOpen,chrome,appearance,moneyReviews,confirmationDialog,shared,editing,load,motionMode,workspace,shellHeader,notice,undoExpense,busy,send,setUndoExpense,setNotice,syncStatusUI,loaded,authenticatedSession,recoveryUI,invitationFlow,error,can,bill,requestAdd,requestCloseBill,billDirty,localScope,draftRevision,editorEpoch,openPreparedExpense,templateSource,setTemplateDirty,setTemplateSource,saveExpense,tab,destinations,navigate,templateDirty,jumpEpoch,focusExpense,spendingOverview,choose,records,fmt,setStart,setEnd,setMerchant,setCat,setStatusFilter,setPayerFilter,id,setFocusExpense,openSupplierPayment,setConfirm,clearUnsavedInput,edit,user})}
   const railActive=tab==='Expenses'&&!!focusExpense&&!!e&&filtered.some(b=>b.id===focusExpense);
-  return <CopyAudience owner={!!rec?.owner}><div data-space={space} data-rail={railActive?'on':'off'} className={"app workspace-app phase3c"+(tab==='Expenses'?' expenses-wide':tab==='Settlement'?' settlement-view':'')+(!shared?" money-nav-shell":"")+(space==='trip'?' trip-entry-workspace':'')+(railOpen?" rail-open":"")}>
+  return <CopyAudience owner={!!rec?.owner}><div data-space={space} data-rail={railActive?'on':'off'} className={"app workspace-app phase3c"+(tab==='Expenses'?' expenses-wide':tab==='Settlement'?' settlement-view':'')+(!shared?" money-nav-shell":"")+(space==='trip'&&['Dashboard','Itinerary','Checklist','Simple itinerary'].includes(tab)?' trip-entry-workspace':'')+(railOpen?" rail-open":"")}>
       <MotionLayer onRefresh={!shared?()=>editing.current?Promise.resolve(false):load(true):undefined} scene={`${rec?.id || "empty"}-${tab}-${workspace.data.style}-${palette}`} mode={motionMode} style={workspace.data.style} palette={completeThemes.find(t=>t.style===workspace.data.style)!.palette} />
       {chrome}{appearance}{moneyReviews}
       {shellHeader}
@@ -629,8 +618,8 @@ setPlannerDirty(false);setTemplateDirty(false);
         </AlertDialogContent>
       </AlertDialog>
       <main>
-        {!shared&&loaded&&canCreateEvents&&<div className={"workspace-create-bar"+(["More","Trip More","Settings"].includes(tab)?" workspace-create-visible":"")} aria-label="Create a new workspace"><span>Workspace</span><div><button className="secondary" disabled={busy} onClick={()=>startNewEvent('trip')}><Plus size={16}/> New Trip</button>{space==='money'&&<button className="secondary" disabled={busy} onClick={()=>startNewEvent('daily')}><Plus size={16}/> Money</button>}</div></div>}
-        <div className="mobile-context-row"><div className="mobile-space-switch">{switcher}</div>
+        {!shared&&loaded&&canCreateEvents&&<div className={"workspace-create-bar"+(["More","Settings"].includes(tab)?" workspace-create-visible":"")} aria-label="Create a new workspace"><span>Workspace</span><div><button className="secondary" disabled={busy} onClick={()=>startNewEvent('trip')}><Plus size={16}/> New Trip</button>{space==='money'&&<button className="secondary" disabled={busy} onClick={()=>startNewEvent('daily')}><Plus size={16}/> Money</button>}</div></div>}
+        <div className="mobile-context-row">
         {e&&rec.owner&&<div className="mobile-viewing"><label htmlFor="mobile-viewing-member">Viewing</label><Pick id="mobile-viewing-member" label="Viewing member" value={me} onChange={person=>{setMe(person);localStorage.setItem("tripshare-person-"+rec.id,person)}} options={e.people}/></div>}</div>
         {recoveryUI}
 
@@ -679,26 +668,6 @@ setPlannerDirty(false);setTemplateDirty(false);
                 )}
               </div>
             </div>
-            {!shared && space!=="money" && (
-              <div className="event-switch">
-                {spaceRecords.length > 0 && (
-                  <Pick
-                    label="Event"
-                    value={rec.id}
-                    options={spaceRecords.map((r) => ({
-                      id: r.id,
-                      name:
-                        r.data.name +
-                        (r.data.kind === "daily"
-                          ? " · Money"
-                          : " · Trip"),
-                    }))}
-                    onChange={choose}
-                  />
-                )}
-                {space!=="trip"&&<span className="pill">{e?.kind === "daily" ? "Money" : "Trip"}</span>}
-              </div>
-            )}
             {e && destinations.length>1 && shared && (
               <Tabs
                 value={tab}
@@ -709,8 +678,6 @@ setPlannerDirty(false);setTemplateDirty(false);
                     const Icon =
                       t === "Dashboard"
                         ? LayoutDashboard
-                        : t === "Trip Plan"
-                          ? MapPinned
                           : t === "Expenses"
                             ? ReceiptText
                             : t === "Settlement"
@@ -719,18 +686,16 @@ setPlannerDirty(false);setTemplateDirty(false);
                                 ? UserRound
                                 : Settings2;
                     return (
-                      <TabsTrigger key={t} value={t} title={destinationLabel(t,destinations.includes('Trip Plan'))}>
+                      <TabsTrigger key={t} value={t} title={navLabel(t)}>
                         <Icon className="nav-icon" size={17} />
-                        <span className="nav-label">{destinationLabel(t,destinations.includes('Trip Plan'))}</span>
+                        <span className="nav-label">{navLabel(t)}</span>
                       </TabsTrigger>
                     );
                   })}
                 </TabsList>
               </Tabs>
             )}
-            {space==="trip"&&(e?.kind!=="trip"||rec?.personal&&!rec.planning)&&<TripLanding records={records} onChoose={choose}/>}
-            {space==="money"&&tab!=="Dashboard"&&e?.kind==="trip"&&canViewGroup&&!creating&&!settings&&<SpaceBridge event={e} space="money" onOpen={()=>switchSpace('trip')}/>}
-            {space==="money"&&["More","Tools"].includes(tab)&&<MoneyMore allowed={destinations} onNavigate={navigate}/>}{tab==="People & Access"&&rec?.owner&&<PeopleAccess key={rec.id} record={rec} onAction={send} onMemberPreview={e?.kind==='trip'&&allowedTrip(rec).includes('Simple itinerary')?()=>navigate('Simple itinerary'):undefined}/>}
+            {!shared&&["More","Tools"].includes(tab)&&<MoreMenu allowed={rec?.owner?destinations.filter(t=>t!=="Simple itinerary"):destinations} onNavigate={navigate}/>}{tab==="People & Access"&&rec?.owner&&<PeopleAccess key={rec.id} record={rec} onAction={send} onMemberPreview={e?.kind==='trip'&&destinations.includes('Simple itinerary')?()=>navigate('Simple itinerary'):undefined}/>}
             
             {tab === "My spending" && <details className="focus-analytics"><summary>Across all spaces</summary>{spendingOverview()}</details>}
 
@@ -892,8 +857,7 @@ setPlannerDirty(false);setTemplateDirty(false);
                             ) {
                               setSettings(null);
                               setCreating(false);setTemplateSource(null);
-                              selectSpace(isNew&&data.kind==='trip'?'trip':'money');
-                              setTab(isNew&&data.kind==='trip'?'Trip Plan':'Dashboard');
+                              setTab('Dashboard');
                               setNotice("Space saved.");
                             }
                           }}
@@ -926,8 +890,7 @@ setPlannerDirty(false);setTemplateDirty(false);
             )}
             {e && !creating && !settings && (
               <>
-                {tab === "Dashboard" && canViewGroup && <MoneyHome key={rec.id} onSettle={direction=>navigate('Settlement',direction)} trips={records.filter(r=>!r.directoryOnly&&r.data.kind==='trip').map(r=>({id:r.id,name:r.data.name,start:r.data.start}))} onTrip={id=>{selectSpace('trip');choose(id)}} event={e} person={hasPersonalAccess?me:undefined} onNavigate={navigate} onExpense={expense=>{setFocusExpense(expense);navigate('Expenses')}} charts={homeCharts()}/>}
-                {tab==='Dashboard'&&canViewGroup&&e.kind==='trip'&&<SpaceBridge event={e} space="money" onOpen={()=>switchSpace('trip')}/>}
+                {tab === "Dashboard" && canViewGroup && !(space==="trip"&&can("plan")) && <MoneyHome key={rec.id} onSettle={direction=>navigate('Settlement',direction)} trips={records.filter(r=>!r.directoryOnly&&r.data.kind==='trip').map(r=>({id:r.id,name:r.data.name,start:r.data.start}))} onTrip={id=>choose(id)} event={e} person={hasPersonalAccess?me:undefined} onNavigate={navigate} onExpense={expense=>{setFocusExpense(expense);navigate('Expenses')}} charts={homeCharts()}/>}
                 {tab==='Dashboard'&&canViewGroup&&e.kind==='trip'&&<details className="money-funding-summary"><summary>Trip funding · linked plan estimates</summary><TravelFunding event={e}/></details>}
                 {bill && (
                   <Dialog open onOpenChange={v=>{if(!v)requestCloseBill()}}><DialogContent className="workspace-editor-sheet" showCloseButton={false} onCloseAutoFocus={event=>{event.preventDefault();requestAnimationFrame(()=>{const control=[...document.querySelectorAll<HTMLButtonElement>('.mobile-quick-add,.desktop-add-expense')].find(node=>node.getClientRects().length>0);control?.focus()})}} onEscapeKeyDown={event=>{event.preventDefault();requestCloseBill()}} onOpenAutoFocus={event=>{event.preventDefault();requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('.expense-editor [data-primary-amount]')?.focus())}} onInteractOutside={v=>v.preventDefault()}><DialogTitle className="sr-only">Expense editor</DialogTitle><DialogDescription className="sr-only">Record or edit one expense, then return to your selected record.</DialogDescription>{error&&<p role="alert" className="message error"><CopyError value={error} owner={!!rec?.owner}/></p>}{bill.activity&&<div className="space-link-note editor-origin"><MapPinned size={18}/><div><b>{space==='trip'?"Record trip expense":"Money · linked to your trip"}</b><p>{e.activities.find(a=>a.id===bill.activity)?.name||'Trip plan'} · {bill.date}. {e.expenses.some(b=>b.id===bill.id)?"Update this bill; it will not create a second expense.":"Saved once and shared with Money."}</p></div>{space==='money'&&<button className="text-button" onClick={()=>switchSpace('trip',bill.activity)}>Return to Trip</button>}</div>}<ExpenseEditor selfPerson={rec.person} onDirty={dirty=>{billDirty.current=dirty}} stickyActions draftScope={localScope} draftRevision={draftRevision}
@@ -939,8 +902,8 @@ setPlannerDirty(false);setTemplateDirty(false);
                     onSave={saveExpense}
                   /></DialogContent></Dialog>
                 )}
-                {isTripSection(tab) && canViewTrip && e.kind === "trip" && (
-                  <>{tab==='Simple itinerary'&&<SimpleItinerary key={rec.id} group={rec.id} event={e} initialDay={plannerSelection.day} onDayChange={day=>setPlannerSelection(s=>({...s,day}))} canCopyLink={rec.owner||can('plan')}/ >}{tab==='Trip More'&&!shared&&<TripMore allowed={rec.owner?destinations.filter(tab=>tab!=="Simple itinerary"):destinations} onNavigate={navigate}/ >}{['Trip Plan','Itinerary','Checklist'].includes(tab)&&can('plan')&&<TripPlanner section={tab==='Trip Plan'?'Overview':tab} onDayChange={day=>setPlannerSelection(s=>({...s,day}))} initialDay={plannerSelection.day} initialType={plannerSelection.type} initialMode={plannerSelection.mode} onSectionChange={(v,day,type)=>{setPlannerSelection({day:day||'',type:type||'All',mode:v==='Bookings'?'bookings':'day'});navigate(v==='Overview'?'Trip Plan':v==='Bookings'?'Itinerary':v)}} key={rec.id+tab+jumpEpoch} event={e} busy={busy} canPlan={can("plan")} canExpense={can("addExpense")} draft={activity} setDraft={value=>{if(!value&&localScope&&activity)removeDraft(localScope,"plan",activity.id);setActivity(value)}} onDirty={setPlannerDirty}
+                {(isTripSection(tab)||tab==="Dashboard"&&can("plan")) && canViewTrip && e.kind === "trip" && (
+                  <>{tab==='Simple itinerary'&&<SimpleItinerary key={rec.id} group={rec.id} event={e} initialDay={plannerSelection.day} onDayChange={day=>setPlannerSelection(s=>({...s,day}))} canCopyLink={rec.owner||can('plan')}/ >}{['Dashboard','Itinerary','Checklist'].includes(tab)&&can('plan')&&<TripPlanner section={tab==='Dashboard'?'Overview':tab} onDayChange={day=>setPlannerSelection(s=>({...s,day}))} initialDay={plannerSelection.day} initialType={plannerSelection.type} initialMode={plannerSelection.mode} onSectionChange={(v,day,type)=>{setPlannerSelection({day:day||'',type:type||'All',mode:v==='Bookings'?'bookings':'day'});navigate(v==='Overview'?'Dashboard':v==='Bookings'?'Itinerary':v)}} key={rec.id+tab+jumpEpoch} event={e} busy={busy} canPlan={can("plan")} canExpense={can("addExpense")} draft={activity} setDraft={value=>{if(!value&&localScope&&activity)removeDraft(localScope,"plan",activity.id);setActivity(value)}} onDirty={setPlannerDirty}
                     saveError={error} onReviewLatest={reviewLatestPlan} overviewPerson={hasPersonalAccess?me:undefined} overviewCharts={rec.personal?undefined:homeCharts()} onOverviewNavigate={navigate} onOverviewExpense={expense=>{setFocusExpense(expense);navigate("Expenses")}} showFinancial={!rec.personal} onOverviewSettle={direction=>navigate("Settlement",direction)} onBegin={()=>{setError("");setDraftRevision(rec.revision)}}
                     onSave={async entity=>!!(await send("activity",{entity,revision:draftRevision}))}
                     onAction={(action,entity)=>send(action,{entity})}
@@ -963,8 +926,7 @@ setPlannerDirty(false);setTemplateDirty(false);
           </p>
         </footer>
       </main>
-      {!shared&&space==='trip'&&<TripBottomNav loading={!loaded||!rec||!!rec.directoryOnly} tab={tab} allowed={destinations} onNavigate={navigate}/ >}
-      {!shared&&space==='money'&&<MoneyBottomNav loading={!loaded||!rec||!!rec.directoryOnly} tab={tab} allowed={destinations} onNavigate={navigate} pending={sum?.transfers.filter(t=>t.from===me||t.to===me).length||0}/>}
+      {!shared&&<BottomNav loading={!loaded||!rec||!!rec.directoryOnly} tab={tab} allowed={destinations} onNavigate={navigate} pending={sum?.transfers.filter(t=>t.from===me||t.to===me).length||0}/>}
       {can('addExpense')&&!bill&&!payment&&!settings&&<button className="mobile-quick-add primary" onClick={requestAdd} aria-label="Add expense"><Plus size={23}/></button>}
       {confirmationDialog}
     </div></CopyAudience>;
