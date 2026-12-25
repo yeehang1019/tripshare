@@ -13,7 +13,7 @@
     {
       "binding": "DB",
       "database_name": "tripshare",
-      "database_id": "PASTE-DATABASE-ID-HERE",
+      "database_id": "0e75bf96-332e-4d13-998c-efb95c16e2fa",
       "migrations_dir": "../drizzle"
     }
   ],
@@ -21,7 +21,7 @@
     // Fail closed: identity is only ever taken from a verified Cloudflare Access token.
     "REQUIRE_ACCESS": "1",
     // From Zero Trust → Settings → Custom pages / Team domain, e.g. "yourteam.cloudflareaccess.com"
-    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_TEAM_DOMAIN": "green-night-961b.cloudflareaccess.com",
     // From Zero Trust → Access → Applications → your app → "Application Audience (AUD) Tag"
     "ACCESS_AUD": ""
   }
