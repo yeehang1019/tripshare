@@ -1,3 +1,11 @@
+# Redesign stage 4: trip Overview (2026-12-27)
+
+- Order is now owe/owed, trip card, today, budget, upcoming, recent, charts, details; funding estimates and Agong fund moved below. CSS order only (DOM order unchanged, so keyboard/screen-reader order still follows the old sequence).
+- "RM x remaining" translated. Itinerary page was checked and left as is.
+- Verified: full tests, tsc, build; local QA Test Trip at 375 light/dark and 1280 light, no horizontal overflow or undersized planner buttons.
+- Not verified: 1280 dark, plan editor dialogs, personal-member view, a trip with Agong money, real phones.
+- Verdict: KEEP / IMPROVE LATER (move the order into the markup when legacy CSS is removed).
+
 # Redesign stage 3: More, People, Settings (2026-12-27)
 
 - Grouped cards on More; flat member rows on People and Settings (fixes the misaligned names); Delete space is red and set apart.

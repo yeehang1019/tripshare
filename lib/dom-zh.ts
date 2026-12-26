@@ -28,6 +28,7 @@ export const zhPatterns:Array<[RegExp,(m:RegExpMatchArray)=>string]>=[
   [/^(\d+) of (\d+) complete$/,m=>`已完成 ${m[1]} / ${m[2]}`],
   [/^(\d+) records?$/,m=>`${m[1]} 条记录`],
   [/^(.+) · Reference (\S+)$/,m=>`${zhErrors[m[1]]??m[1]} · 参考编号 ${m[2]}`],
+  [/^(RM [\d,.-]+|[A-Z]{3} [\d,.-]+) remaining$/,m=>`剩余 ${m[1]}`],
   [/^Budget remaining (.+)$/,m=>`预算剩余 ${m[1]}`],
   [/^Each person · (.+)$/,m=>`每人 · ${m[1]}`],
   [/^(\d+) days? to go$/,m=>`还有 ${m[1]} 天`],
