@@ -11,6 +11,7 @@ import {HomePage,MePage,SettlePage,SpacesPage} from './pages';
 import {Toast,initials,useErrorText} from './ui';
 import {Sheet} from './ui';
 import './nx.css';
+import {trNow} from '../space-lang';
 
 type Section='home'|'spaces'|'settle'|'me';
 const sections:Section[]=['home','spaces','settle','me'];
@@ -49,7 +50,7 @@ function Shell({email,session}:{email:string;session:string}){
 
   return <div className="nx-root" data-mode={mode}>
     <div className="nx-layout">
-      <nav className="nx-side" aria-label={t('nav.label')}><div className="nx-brand">TripShare</div>
+      <nav className="nx-side" aria-label={t('nav.label')}><div className="nx-brand">{trNow('TripShare')}</div>
         {sections.map(s=>{const Icon=icons[s];return <button key={s} aria-current={section===s?'page':undefined} onClick={()=>go(s)}><Icon/>{t(('nav.'+s) as MessageKey)}</button>})}
         <button className="nx-add" onClick={()=>setEntry({open:true})}><Plus/>{t('entry.add')}</button></nav>
       <main className="nx-main" id="main">

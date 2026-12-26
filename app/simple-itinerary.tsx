@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
-import {trNow as tr} from './space-lang';
+import {trNow as tr,trNow} from './space-lang';
 import {BedDouble,MapPin} from 'lucide-react';
 
 import PlanRemarks from './plan-remarks';
@@ -32,8 +32,8 @@ export default function SimpleItinerary({event,initialDay='',onDayChange,canCopy
  return <section className="simple-itinerary" aria-label={tr('Simple itinerary')}>
   <div className="simple-trip-heading"><div><p className="eyebrow">{tr('YOUR JOURNEY')}</p><h1>{event.destination||event.name}</h1><p>{itineraryDate(event.start)} – {itineraryDate(event.end)}</p></div></div>
   <nav className={"simple-date-strip"+(dates.length<=7?" simple-dates-fit":"")} aria-label={tr('Choose itinerary date')}>{dates.map((d,index)=><button key={d} aria-pressed={date===d} onClick={()=>select(d)}><b>{d.slice(8)}</b><span>{new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',timeZone:'UTC'})}</span></button>)}</nav>
-  {stays.map(a=><aside key={a.id} className="simple-tonight"><BedDouble size={25}/><div><span>{tr('Tonight we stay')}</span><strong>{a.name}</strong>{a.status!=='Booked'&&<small>{a.status||'Planning'} · to confirm</small>}</div></aside>)}
-  <div className="simple-timeline">{plans.slice(0,limit).map(a=>{const phase=itineraryPhase(a,date);return <article key={a.id} className="simple-timeline-item"><div className="simple-clock"><b>{phase.time||'Stay'}</b><span>{phase.label}</span></div><div className="simple-plan"><h3>{a.name}</h3>{a.status!=='Booked'&&['Hotel','Flight','Transport','Insurance'].includes(a.type||'')&&<small>{a.status||'Planning'} · to confirm</small>}{a.location&&a.location.length<=65&&<p className="simple-location"><MapPin size={16}/>{a.location}</p>}{a.notes&&<PlanRemarks text={a.notes}/>}{a.type==='Hotel'&&a.endDate&&a.endDate!==date&&<small>Check-out {itineraryDate(a.endDate)} · {a.endTime||'time to confirm'}</small>}{a.type==='Flight'&&<small>Local timezone: {a.endDate===date&&a.date!==date?a.arrivalTimeZone||'not set':a.timeZone||'not set'}</small>}</div></article>})}{!plans.length&&<p className="muted">{tr('No plans for this day yet.')}</p>}</div>
+  {stays.map(a=><aside key={a.id} className="simple-tonight"><BedDouble size={25}/><div><span>{tr('Tonight we stay')}</span><strong>{a.name}</strong>{a.status!=='Booked'&&<small>{a.status||trNow('Planning')}{' '}{trNow('· to confirm')}</small>}</div></aside>)}
+  <div className="simple-timeline">{plans.slice(0,limit).map(a=>{const phase=itineraryPhase(a,date);return <article key={a.id} className="simple-timeline-item"><div className="simple-clock"><b>{phase.time||trNow('Stay')}</b><span>{phase.label}</span></div><div className="simple-plan"><h3>{a.name}</h3>{a.status!=='Booked'&&['Hotel','Flight','Transport','Insurance'].includes(a.type||'')&&<small>{a.status||trNow('Planning')}{' '}{trNow('· to confirm')}</small>}{a.location&&a.location.length<=65&&<p className="simple-location"><MapPin size={16}/>{a.location}</p>}{a.notes&&<PlanRemarks text={a.notes}/>}{a.type==='Hotel'&&a.endDate&&a.endDate!==date&&<small>{trNow('Check-out')}{' '}{itineraryDate(a.endDate)} · {a.endTime||trNow('time to confirm')}</small>}{a.type==='Flight'&&<small>{trNow('Local timezone:')}{' '}{a.endDate===date&&a.date!==date?a.arrivalTimeZone||trNow('not set'):a.timeZone||trNow('not set')}</small>}</div></article>})}{!plans.length&&<p className="muted">{tr('No plans for this day yet.')}</p>}</div>
   {plans.length>limit&&<button className="secondary" onClick={()=>setLimit(n=>n+30)}>{tr('Show next arrangements')}</button>}
  </section>;
 }

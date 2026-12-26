@@ -1,3 +1,12 @@
+# Explicit translations (2026-12-27)
+
+- Hard-coded English in the space screens now goes through tr()/trNow() (about 450 strings, 300+ newly translated). trFor also reads the older extra dictionary.
+- Deleted four unused components (expense-app, settlement-focus, trip-costs, trip-on-the-go) and only their render assertions.
+- The DOM replacement net is kept as a backstop (server messages, states not visited). In a crawl of Money/Trip pages and dialogs it had only a few field labels left to replace before the last fixes, and remaining visible English was user-entered data.
+- Fixed before release: a mechanical wrap had translated a tab comparison (Expenses list) and a CSS class name; an audit for translated values used in logic found no others.
+- Verified: full tests, tsc, build; Chinese smoke check of Expenses and Itinerary. Not verified: invite, member view, error and offline states, every dialog; some stitched sentences may read stiffly.
+- Verdict: KEEP / IMPROVE LATER.
+
 # Legacy CSS cleanup (2026-12-27)
 
 - Removed only provably inert CSS: 593 rules and 67 selectors that require a class no source file mentions, 253 declarations overridden later by the same selector and condition. globals.css 218KB to 172KB, overrides.css 147KB to 135KB.

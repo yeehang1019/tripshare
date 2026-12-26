@@ -1,5 +1,5 @@
 "use client";
-import {useTr} from './space-lang';
+import {useTr,trNow} from './space-lang';
 import AnimatedAmount from './animated-amount';
 import {MemberAvatar} from './member-avatar';
 import {SheetDragHandle} from './swipe-reveal';
@@ -229,7 +229,7 @@ export default function ExpenseEditor({
               options={e.people}
               onChange={selectPayer}
             /></span>
-            {fund&&<button type="button" className="secondary agong-payer" aria-pressed={!!b.agong} disabled={!b.agong&&((b.paymentStatus||'paid')!=='paid'||!!b.supplierPayments||!!b.payLater||!!b.refunds?.length||!!b.cancellation||b.voucherContribution)} onClick={()=>update({agong:true,payers:[]})}>Agong（阿公钱） · {fund.currency}</button>}
+            {fund&&<button type="button" className="secondary agong-payer" aria-pressed={!!b.agong} disabled={!b.agong&&((b.paymentStatus||'paid')!=='paid'||!!b.supplierPayments||!!b.payLater||!!b.refunds?.length||!!b.cancellation||b.voucherContribution)} onClick={()=>update({agong:true,payers:[]})}>{trNow('Agong（阿公钱） ·')}{' '}{fund.currency}</button>}
             {b.agong&&fund&&c&&b.currency===fund.currency&&c.cashTotal<=fund.balance&&<small>{tr('Agong balance')} {money(fund.balance,fund.currency)} → {money(fund.balance-c.cashTotal,fund.currency)}</small>}
           </EditRow>
         </div>
@@ -255,7 +255,7 @@ export default function ExpenseEditor({
               </Field>}
             </div>
             <EditRow className="xr-split" label={tr("Split with")} summary={tr(it.split==='equal'?'Equally':it.split==='amount'?'By amount':it.split==='shares'?'By shares':'By percentage')+' · '+tr(it.people.length===1?'{n} person':'{n} people',{n:it.people.length})} defaultOpen={b.mode==='itemized'||it.split!=='equal'}>
-            <b>Split with · {it.people.length}</b>
+            <b>{trNow('Split with ·')}{' '}{it.people.length}</b>
             <People
               quickLabels amounts={b.mode==='simple'?c?.consumed:c?Object.fromEntries((c.lines[i]?.people||[]).map((id,j)=>[id,c!.lines[i].values[j]])):undefined} currency={b.mode==='simple'?e.settlement:b.currency}
               people={e.people}
@@ -386,10 +386,7 @@ export default function ExpenseEditor({
                 onFill={(rest) => item(i, { weights: it.weights.map((w, j) => j === it.people.length - 1 ? fillWeight(it.split, it.weights.slice(0, j).reduce((a, v) => a + (v || 0), 0), (w || 0) + rest) : w) })}
               />}
               <p className="muted">
-                {tr('Custom amounts allocate the price before discounts and charges.')}
-                Shares and percentages distribute all associated charges in the
-                same proportions.
-              </p>
+                {tr('Custom amounts allocate the price before discounts and charges.')}{trNow('Shares and percentages distribute all associated charges in the same proportions.')}</p>
             </details>
             </EditRow>
           </div>
@@ -502,7 +499,7 @@ export default function ExpenseEditor({
                 {b.items.map((it, i) => (
                   <Check
                     key={it.id}
-                    label={`Item ${i + 1}${it.name ? ` · ${it.name}` : ""}`}
+                    label={trNow('Item {n}',{n:i+1})+(it.name?' · '+it.name:'')}
                     checked={discountItemIds.includes(it.id)}
                     onChange={(selected) => setDiscountItem(it.id, selected)}
                   />
@@ -745,8 +742,8 @@ function SplitBalance({ kind, assigned, target, currency, lastName, lastWeight, 
   const done = Math.abs(rest) < (kind === "percent" ? 1e-6 : 1);
   return (
     <div className={"split-balance" + (done ? " is-done" : " is-open")} role="status" aria-live="polite">
-      <span>Assigned {show(assigned)} of {show(target)}{done ? " ✓" : rest > 0 ? ` · ${show(rest)} left` : ` · ${show(-rest)} too much`}</span>
-      {!done && lastWeight + rest >= 0 && <button type="button" className="text-button" onClick={() => onFill(rest)}>{rest > 0 ? `Give rest to ${lastName}` : `Take from ${lastName}`}</button>}
+      <span>{trNow('Assigned')}{' '}{show(assigned)}{' '}{trNow('of')}{' '}{show(target)}{done ? " ✓" : rest > 0 ? ' · '+trNow('{v1} left',{v1:show(rest)}) : ' · '+trNow('{v1} too much',{v1:show(-rest)})}</span>
+      {!done && lastWeight + rest >= 0 && <button type="button" className="text-button" onClick={() => onFill(rest)}>{rest > 0 ? trNow('Give rest to {v1}',{v1:lastName}) : trNow('Take from {v1}',{v1:lastName})}</button>}
     </div>
   );
 }

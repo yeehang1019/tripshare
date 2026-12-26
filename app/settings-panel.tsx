@@ -1,6 +1,6 @@
 'use client';
 import {roles,Event as TripEvent,Expense,Activity} from '@/lib/ledger';
-import {trNow as tr} from './space-lang';
+import {trNow as tr,trNow} from './space-lang';
 import {Field} from './trip-controls';
 import {checksum} from '@/lib/checkpoints';
 import {Dispatch,SetStateAction} from 'react';
@@ -55,7 +55,7 @@ export function renderSettings(ctx:SettingsContext){
                   <>
                     <section className="two-col">
                       <div className="panel">
-                        <h2>People &amp; Saved people</h2>
+                        <h2>{trNow('People & Saved people')}</h2>
                         {e.people.map((p) => {
                           const account = accessInfo.grants.find((g: any) => g.person === p.id);
                           const isAdmin = !!account?.permissions?.length;
@@ -63,9 +63,9 @@ export function renderSettings(ctx:SettingsContext){
                             <span>
                               <b>{p.name}</b>
                               <small>
-                                {isAdmin ? "Event Admin" : "Member"}
-                                {account?.email ? ` · ${account.email}` : " · Not linked to an email"}
-                                {!p.active ? " · Inactive; history retained" : ""}
+                                {isAdmin ? trNow('Event Admin') : trNow('Member')}
+                                {account?.email ? ` · ${account.email}` : ' '+trNow('· Not linked to an email')}
+                                {!p.active ? ' '+trNow('· Inactive; history retained') : ""}
                               </small>
                             </span>
                             {can("members") && <span className="member-row-actions">
@@ -80,21 +80,21 @@ export function renderSettings(ctx:SettingsContext){
                                   document.getElementById("member-access")?.scrollIntoView({ behavior: "smooth", block: "start" });
                                 }}
                               >
-                                {account ? "Edit access" : "Link email"}
+                                {account ? trNow('Edit access') : trNow('Link email')}
                               </button>
                               <button
                                 className="secondary compact"
                                 disabled={busy}
                                 onClick={() => send("person", { entity: { ...p, active: !p.active } })}
                               >
-                                {p.active ? "Set inactive" : "Reactivate"}
+                                {p.active ? trNow('Set inactive') : trNow('Reactivate')}
                               </button>
                             </span>}
                           </div>;
                         })}
                         {can("members") && (
                           <>
-                            <Field label="Add member">
+                            <Field label={trNow('Add member')}>
                               <input
                                 value={memberName}
                                 onChange={(v) => setMemberName(v.target.value)}
@@ -124,7 +124,7 @@ export function renderSettings(ctx:SettingsContext){
                       </div>
                       <div className="panel">
                         <h2>{tr('Settings')}</h2>
-                        {rec.owner&&<button className="secondary danger-text" disabled={busy} onClick={()=>{const eventId=rec.id,revision=rec.revision,eventName=e.name;setConfirm({title:`Delete ${eventName}?`,description:'Permanently delete this Trip / Money, including all expenses, repayment history, itinerary, bookings and checklist. Sharing links and admin access will also be removed. This cannot be undone.',run:async()=>{if(await send('deleteEvent',{id:eventId,revision,confirmName:eventName})){setId('');setTab('Dashboard');setBill(null);setActivity(null);setPayment(null);setSettings(null);setPlannerDirty(false);setTemplateDirty(false);setCreating(false);setNotice(eventName+' deleted.')}}})}}>Delete {e.kind==='trip'?'Trip':'Money'}</button>}
+                        {rec.owner&&<button className="secondary danger-text" disabled={busy} onClick={()=>{const eventId=rec.id,revision=rec.revision,eventName=e.name;setConfirm({title:`Delete ${eventName}?`,description:'Permanently delete this Trip / Money, including all expenses, repayment history, itinerary, bookings and checklist. Sharing links and admin access will also be removed. This cannot be undone.',run:async()=>{if(await send('deleteEvent',{id:eventId,revision,confirmName:eventName})){setId('');setTab('Dashboard');setBill(null);setActivity(null);setPayment(null);setSettings(null);setPlannerDirty(false);setTemplateDirty(false);setCreating(false);setNotice(eventName+' deleted.')}}})}}>{trNow('Delete')}{' '}{e.kind==='trip'?trNow('Trip'):trNow('Money')}</button>}
                         {rec.owner && (
                           <button
                             className="secondary"
@@ -140,7 +140,7 @@ export function renderSettings(ctx:SettingsContext){
                         
                       </div>
                     </section>
-                                        {rec.owner&&<section className="panel"><h2>{tr('Members and permissions')}</h2><p>{tr('Account sign-in connection, invitations and roles now have a dedicated workspace.')}</p><button className="secondary" onClick={()=>navigate('People & Access')}>Open People & Access</button></section>}
+                                        {rec.owner&&<section className="panel"><h2>{tr('Members and permissions')}</h2><p>{tr('Account sign-in connection, invitations and roles now have a dedicated workspace.')}</p><button className="secondary" onClick={()=>navigate('People & Access')}>{trNow('Open People & Access')}</button></section>}
                     
                   </>
                 );

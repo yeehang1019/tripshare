@@ -1,5 +1,5 @@
 "use client";
-import {useTr} from './space-lang';
+import {useTr,trNow} from './space-lang';
 import {trNow as tr} from './space-lang';
 import { useEffect, useRef, useState, useId, useContext, createContext, Children, isValidElement, cloneElement } from "react";
 import {
@@ -225,7 +225,7 @@ export function People({
             }
           />
           <MemberAvatar id={p.id} name={p.name}/><span className="person-copy">{p.name}{amounts&&<small><AnimatedAmount value={money(amounts[p.id]||0,currency)}/></small>}</span>
-          {!p.active ? " (inactive)" : ""}
+          {!p.active ? ' '+trNow('(inactive)') : ""}
         </label>
       ))}
     </div>

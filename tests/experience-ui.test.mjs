@@ -15,7 +15,6 @@ const spaces=await vite.ssrLoadModule('/app/space-navigation.tsx');
 const exportsModule=await vite.ssrLoadModule('/lib/exports.ts');
 const collaboration=await vite.ssrLoadModule('/app/collaboration.tsx');
 const focusWorkspace=await vite.ssrLoadModule('/app/focus-workspace.tsx');
-const tripCosts=await vite.ssrLoadModule('/app/trip-costs.tsx');
 const TripPlanner=(await vite.ssrLoadModule('/app/trip-planner.tsx')).default;
 const ExpenseEditor=(await vite.ssrLoadModule('/app/expense-editor.tsx')).default;
 const {PersonalHub,TemplateShelf,SettlementPreview}=experience;
@@ -99,15 +98,13 @@ test('Trip sidebar opens dedicated planner sections without duplicating internal
  assert.equal(spaces.isTripSection('Settings'),false);
 });
 
-test('Planner compact view and full cost view separate estimates from bills and preserve privacy',()=>{
+test('Planner compact view preserves cost privacy',()=>{
  const e=normalize({name:'Thailand',people:['A','B'],bills:[],payments:[]});e.start='2026-12-20';e.end='2026-12-23';e.budget=987654;
  e.activities=[{id:'hotel',name:'Hotel',type:'Hotel',status:'Booked',date:e.start,endDate:e.end,time:'14:00',location:'Bangkok',url:'',notes:'',budget:90000,category:'Accommodation',people:['A','B']}];
  const b=blankExpense(e,'A');b.merchant='Private supplier details';b.activity='hotel';b.items[0].amount=123456;b.paymentStatus='postpaid';e.expenses=[b];
  const props={event:e,busy:false,canPlan:true,canExpense:true,draft:null,setDraft(){},onBegin(){},onSave:async()=>true,onAction:async()=>true,onDelete(){},onExpense(){},onShare(){},onDirty(){}};
  const privateView=renderToStaticMarkup(React.createElement(TripPlanner,{...props,section:'Itinerary',initialDay:e.start,showFinancial:false}));
  assert.match(privateView,/Everyone else&#x27;s costs are private/);assert.doesNotMatch(privateView,/Private supplier details|1,234.56|9,876.54|Supplier unpaid/);
- const costs=renderToStaticMarkup(React.createElement(tripCosts.default,{event:e,canAdd:true,canEdit:true,busy:false,onAdd(){},onEdit(){},onMarkPaid(){},onOpenMoney(){}}));
- assert.match(costs,/Plan estimate/);assert.match(costs,/Recorded spending/);assert.match(costs,/Unpaid business bills/);assert.match(costs,/Prepaid \/ deposits/);assert.match(costs,/Record business payment/);assert.match(costs,/Edit bill/);assert.match(costs,/\+ Deposit/);
  assert.equal(e.expenses.length,1);
 });
 test('Planner opens the requested date rather than resetting to the first travel day',()=>{

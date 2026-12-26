@@ -9,7 +9,6 @@ const root=fileURLToPath(new URL('..',import.meta.url)),vite=await createServer(
 const {draftScope,parseDraft,listDrafts,storeDraft,removeDraft}=await vite.ssrLoadModule('/lib/local-drafts.ts');
 const {changeImpact,nextTravelPlans,tripLocalDate,placePlanNotes}=await vite.ssrLoadModule('/lib/planner-workflow.ts');
 const {markSupplierPaid,reviewedExpense}=await vite.ssrLoadModule('/lib/money-operations.ts');
-const {TripOnTheGo}=await vite.ssrLoadModule('/app/trip-on-the-go.tsx');
 const {SaveStatus}=await vite.ssrLoadModule('/app/save-recovery.tsx');
 function fixture(){const e=normalize({name:'Trip',people:['A','B','C'],bills:[],payments:[]});e.kind='trip';e.start='2026-12-20';e.end='2026-12-25';e.timeZone='Asia/Kuala_Lumpur';return e}
 function bill(e){const b=blankExpense(e,'A');b.merchant='Hotel';b.date='2026-12-20';b.items[0].amount=100000;b.items[0].people=['A','B'];b.items[0].weights=[1,1];return b}
@@ -48,10 +47,9 @@ test('Browser drafts expire, reject malformed data and remain isolated by accoun
  const map=new Map();globalThis.localStorage={get length(){return map.size},key:i=>[...map.keys()][i],getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};globalThis.window={dispatchEvent(){}};
  const a=draftScope('a','one'),other=draftScope('a','two');assert.equal(storeDraft(a,draft),true);storeDraft(other,{...draft,entity:{...b,merchant:'Other group'}});assert.equal(listDrafts(a).length,1);assert.equal(listDrafts(a)[0].entity.merchant,'Hotel');removeDraft(a,'expense',b.id);assert.equal(listDrafts(a).length,0);assert.equal(listDrafts(other).length,1);delete globalThis.localStorage;delete globalThis.window;
 });
-test('Workflow controls expose payment progress, trip tools and readable recovery status through existing components',()=>{
+test('Workflow controls expose payment progress and readable recovery status through existing components',()=>{
  const e=fixture(),b=bill(e);b.paymentStatus='postpaid';b.supplierPayments=[payment('d','A',30000)];e.expenses=[b];e.activities=[plan('Hotel',{type:'Hotel',reference:'BOOK-123',url:'https://example.com/ticket'})];e.travel={favorites:[{id:'c',name:'Cafe',url:'',notes:'',stayMinutes:60,openingHours:'9–6',parking:'Basement'}],meeting:{place:'',time:'',notes:'',url:''},packing:[]};
  let html;
- html=renderToStaticMarkup(React.createElement(TripOnTheGo,{event:e,mode:'tickets'}));assert.match(html,/BOOK-123/);assert.match(html,/Open booking/);assert.match(html,/Copy reference/);
  html=renderToStaticMarkup(React.createElement(SaveStatus,{state:'failed',last:'2026-10-19T08:00:00Z',retry(){}}));assert.match(html,/Your draft is still here/);assert.match(html,/Check saved changes/);
 
 });

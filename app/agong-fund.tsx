@@ -1,7 +1,7 @@
 'use client';
 
 import {useMemo,useRef,useState} from 'react';
-import {trNow as tr} from './space-lang';
+import {trNow as tr,trNow} from './space-lang';
 import {agongBalance,currencies,money,today,unit,type AgongMovement,type Event} from '@/lib/ledger';
 import {agongActivity,agongBatches} from '@/lib/agong-activity';
 import {evaluateAmount,toMinorUnits} from '@/lib/amount-expression';
@@ -118,37 +118,37 @@ export default function AgongFund({event,canRecord,busy,onRecord,onChangeContrib
 
   if(!summary&&!canRecord)return null;
   return <details className="agong-fund">
-    <summary><strong>Agong（阿公钱）</strong><span>{summary?money(summary.balance,fundCurrency):'Set up fund'}</span></summary>
+    <summary><strong>{trNow('Agong（阿公钱）')}</strong><span>{summary?money(summary.balance,fundCurrency):trNow('Set up fund')}</span></summary>
     {summary&&<>
-      <p className="muted">Contributed {fmt(summary.contributed)} · Spent {fmt(summary.spent)}{summary.refunded>0&&` · Refunded ${fmt(summary.refunded)}`}{summary.toppedUp>0&&` · Top-ups ${fmt(summary.toppedUp)}`}</p>
+      <p className="muted">{trNow('Contributed')}{' '}{fmt(summary.contributed)}{' '}{trNow('· Spent')}{' '}{fmt(summary.spent)}{summary.refunded>0&&' · '+trNow('Refunded {v1}',{v1:fmt(summary.refunded)})}{summary.toppedUp>0&&' · '+trNow('Top-ups {v1}',{v1:fmt(summary.toppedUp)})}</p>
       <ul aria-label={tr('Agong settlement by member')}>
         {netRows.map(row=><li className="agong-history-row" key={row.person}>
-          <span><strong>{memberName(row.person)}</strong><small>Contributed {fmt(row.contributed)} · Share {fmt(row.share)}</small>
-            {(row.refunded>0||row.toppedUp>0)&&<small>Refunded {fmt(row.refunded)} · Topped up {fmt(row.toppedUp)}</small>}</span>
-          <span>{row.net>0?'Refund due':row.net<0?'Top-up due':'Settled'} <strong>{fmt(Math.abs(row.net))}</strong></span>
+          <span><strong>{memberName(row.person)}</strong><small>{trNow('Contributed')}{' '}{fmt(row.contributed)}{' '}{trNow('· Share')}{' '}{fmt(row.share)}</small>
+            {(row.refunded>0||row.toppedUp>0)&&<small>{trNow('Refunded')}{' '}{fmt(row.refunded)}{' '}{trNow('· Topped up')}{' '}{fmt(row.toppedUp)}</small>}</span>
+          <span>{row.net>0?trNow('Refund due'):row.net<0?trNow('Top-up due'):trNow('Settled')} <strong>{fmt(Math.abs(row.net))}</strong></span>
           {canRecord&&row.net!==0&&<button className="text-button" type="button" disabled={busy||row.net>0&&summary.balance===0} onClick={()=>{
             setMessage('');
             const max=row.net>0?Math.min(row.net,summary.balance):-row.net;
             setMovement({person:row.person,kind:row.net>0?'refund':'topUp',text:String(max/unit(fundCurrency)),date:today()});
-          }}>{row.net>0?'Record refund':'Record top-up'}</button>}
+          }}>{row.net>0?trNow('Record refund'):trNow('Record top-up')}</button>}
         </li>)}
       </ul>
       {movement&&<form className="agong-movement-form" aria-label={tr('Record Agong settlement')} onSubmit={event=>{event.preventDefault();void recordMovement()}}>
-        <strong>{movement.kind==='refund'?'Refund to':'Top-up from'} {memberName(movement.person)}</strong>
+        <strong>{movement.kind==='refund'?trNow('Refund to'):trNow('Top-up from')} {memberName(movement.person)}</strong>
         <div className="checks">
-          <Field label={`Amount · ${fundCurrency}`}><input inputMode="decimal" value={movement.text} onChange={event=>setMovement({...movement,text:event.target.value})}/></Field>
-          <Field label="Payment date"><input type="date" value={movement.date} onChange={event=>setMovement({...movement,date:event.target.value})}/></Field>
+          <Field label={trNow('Amount · {v1}',{v1:fundCurrency})}><input inputMode="decimal" value={movement.text} onChange={event=>setMovement({...movement,text:event.target.value})}/></Field>
+          <Field label={trNow('Payment date')}><input type="date" value={movement.date} onChange={event=>setMovement({...movement,date:event.target.value})}/></Field>
         </div>
-        <p className="muted">Maximum {fmt(Math.max(0,movementLimit))}</p>
+        <p className="muted">{trNow('Maximum')}{' '}{fmt(Math.max(0,movementLimit))}</p>
         <div className="checks"><button type="submit" className="primary" disabled={busy||!movement.date||!validAmount(movementAmount)||movementAmount>movementLimit}>{tr('Save record')}</button><button type="button" className="text-button" disabled={busy} onClick={()=>setMovement(null)}>{tr('Cancel')}</button></div>
       </form>}
       <details className="agong-contributions">
-        <summary>Fund activity · {activity.length}</summary>
+        <summary>{trNow('Fund activity ·')}{' '}{activity.length}</summary>
         <p className="muted">{tr('Same-day activity is ordered by entry type. Balances reflect the current records.')}</p>
         <ul aria-label={tr('Agong fund activity')}>
           {activity.slice(0,activityLimit).map(row=><li className="agong-history-row" key={row.id}>
-            <span><strong>{row.kind}{row.title?' · '+row.title:row.person?' · '+memberName(row.person):''}</strong><small>{row.date}{row.voided?' · Reversed':''}</small></span>
-            <span><strong>{(row.change>0?'+':'')+fmt(row.change)}</strong><small>Balance {fmt(row.balance)}</small></span>
+            <span><strong>{row.kind}{row.title?' · '+row.title:row.person?' · '+memberName(row.person):''}</strong><small>{row.date}{row.voided?' '+trNow('· Reversed'):''}</small></span>
+            <span><strong>{(row.change>0?'+':'')+fmt(row.change)}</strong><small>{trNow('Balance')}{' '}{fmt(row.balance)}</small></span>
             {canRecord&&!row.voided&&row.id.startsWith('movement:')&&<button type="button" className="text-button" disabled={busy} onClick={()=>{setMessage('');setUndoId(row.id.slice('movement:'.length))}}>{tr('Reverse record')}</button>}
           </li>)}
         </ul>
@@ -156,12 +156,12 @@ export default function AgongFund({event,canRecord,busy,onRecord,onChangeContrib
       </details>
     </>}
     {canRecord&&batches.length>0&&<details className="agong-contributions">
-      <summary>Contribution batches · {batches.length}</summary>
+      <summary>{trNow('Contribution batches ·')}{' '}{batches.length}</summary>
       <ul aria-label={tr('Agong contribution batches')}>
         {batches.slice(0,batchLimit).map(([id,entries])=><li className="agong-history-row" key={id}>
-          <span><strong>{entries[0].date} · {entries.length} contributions</strong><small>{entries.map(entry=>memberName(entry.person)).join(', ')}</small><small>Total {fmt(entries.reduce((total,entry)=>total+entry.amount,0))}</small></span>
+          <span><strong>{entries[0].date} · {entries.length}{' '}{trNow('contributions')}</strong><small>{entries.map(entry=>memberName(entry.person)).join(', ')}</small><small>{trNow('Total')}{' '}{fmt(entries.reduce((total,entry)=>total+entry.amount,0))}</small></span>
           {batchEdit?.id===id?<form className="checks" onSubmit={event=>{event.preventDefault();if(!busy&&validAmount(batchAmount))void applyBatch(id,batchAmount)}}>
-            <Field label={`New amount per entry · ${fundCurrency}`}><input inputMode="decimal" value={batchEdit.text} onChange={event=>setBatchEdit({id,text:event.target.value})}/></Field>
+            <Field label={trNow('New amount per entry · {v1}',{v1:fundCurrency})}><input inputMode="decimal" value={batchEdit.text} onChange={event=>setBatchEdit({id,text:event.target.value})}/></Field>
             <button className="primary" type="submit" disabled={busy||!validAmount(batchAmount)}>{tr('Save batch')}</button>
             <button className="text-button" type="button" disabled={busy} onClick={()=>setBatchEdit(null)}>{tr('Cancel')}</button>
           </form>:<div className="checks">
@@ -173,12 +173,12 @@ export default function AgongFund({event,canRecord,busy,onRecord,onChangeContrib
       {batches.length>batchLimit&&<button type="button" className="text-button" onClick={()=>setBatchLimit(limit=>limit+10)}>{tr('Show more batches')}</button>}
     </details>}
     {canRecord&&contributions.length>0&&<details className="agong-contributions">
-      <summary>Contribution history · {contributions.length}</summary>
+      <summary>{trNow('Contribution history ·')}{' '}{contributions.length}</summary>
       <ul aria-label={tr('Saved Agong contributions')}>
         {contributions.slice().reverse().slice(0,contributionLimit).map(entry=><li className="agong-history-row" key={entry.id}>
           <span><strong>{memberName(entry.person)}</strong><small>{entry.date} · {money(entry.amount,fundCurrency)}</small></span>
           {edit?.id===entry.id?<form className="checks" onSubmit={event=>{event.preventDefault();if(validEdit&&!busy)void changeContribution(entry.id,editAmount)}}>
-            <Field label={`Amount · ${fundCurrency}`}><input inputMode="decimal" value={edit.text} onChange={event=>setEdit({id:entry.id,text:event.target.value})}/></Field>
+            <Field label={trNow('Amount · {v1}',{v1:fundCurrency})}><input inputMode="decimal" value={edit.text} onChange={event=>setEdit({id:entry.id,text:event.target.value})}/></Field>
             <button className="primary" type="submit" disabled={!validEdit||busy}>{tr('Save')}</button>
             <button className="text-button" type="button" disabled={busy} onClick={()=>setEdit(null)}>{tr('Cancel')}</button>
           </form>:<div className="checks">
@@ -193,17 +193,17 @@ export default function AgongFund({event,canRecord,busy,onRecord,onChangeContrib
     <AlertDialog open={!!entryToRemove} onOpenChange={open=>{if(!open&&!busy)setRemoveId(null)}}>
       <AlertDialogContent>
         <AlertDialogTitle>{tr('Delete Agong contribution?')}</AlertDialogTitle>
-        <AlertDialogDescription>{entryToRemove&&`${memberName(entryToRemove.person)} · ${money(entryToRemove.amount,fundCurrency)}. This will update the fund balance.`}</AlertDialogDescription>
+        <AlertDialogDescription>{entryToRemove&&trNow('{v1} · {v2}. This will update the fund balance.',{v1:memberName(entryToRemove.person),v2:money(entryToRemove.amount,fundCurrency)})}</AlertDialogDescription>
         <AlertDialogFooter><AlertDialogCancel disabled={busy}>{tr('Cancel')}</AlertDialogCancel><button type="button" className="secondary danger-text" disabled={busy} onClick={()=>{if(entryToRemove)void changeContribution(entryToRemove.id,null)}}>{tr('Delete contribution')}</button></AlertDialogFooter>
         {message&&<p role="status">{message}</p>}
       </AlertDialogContent>
     </AlertDialog>
     <AlertDialog open={!!batchToRemove||!!undoEntry} onOpenChange={open=>{if(!open&&!busy){setRemoveBatch(null);setUndoId(null)}}}>
       <AlertDialogContent>
-        <AlertDialogTitle>{batchToRemove?'Remove contribution batch?':'Reverse this payment record?'}</AlertDialogTitle>
+        <AlertDialogTitle>{batchToRemove?trNow('Remove contribution batch?'):trNow('Reverse this payment record?')}</AlertDialogTitle>
         <AlertDialogDescription>{batchToRemove
-          ?`This removes ${batchToRemove.length} contributions and updates the fund balance.`
-          :undoEntry&&`${memberName(undoEntry.person)} · ${fmt(undoEntry.amount)}. The record will remain visible as reversed.`}</AlertDialogDescription>
+          ?trNow('This removes {v1} contributions and updates the fund balance.',{v1:batchToRemove.length})
+          :undoEntry&&trNow('{v1} · {v2}. The record will remain visible as reversed.',{v1:memberName(undoEntry.person),v2:fmt(undoEntry.amount)})}</AlertDialogDescription>
         <AlertDialogFooter><AlertDialogCancel disabled={busy}>{tr('Cancel')}</AlertDialogCancel>
           <button type="button" className="secondary danger-text" disabled={busy} onClick={async()=>{
             if(batchToRemove&&removeBatch){await applyBatch(removeBatch,null);return}
@@ -211,7 +211,7 @@ export default function AgongFund({event,canRecord,busy,onRecord,onChangeContrib
             setMessage('');
             if(await onUndoMovement(undoEntry.id)){setUndoId(null);setMessage('Payment record reversed.')}
             else setMessage('Could not reverse this record. Check the fund balance and try again.');
-          }}>{batchToRemove?'Remove batch':'Reverse record'}</button>
+          }}>{batchToRemove?trNow('Remove batch'):trNow('Reverse record')}</button>
         </AlertDialogFooter>
         {message&&<p role="status">{message}</p>}
       </AlertDialogContent>
@@ -219,9 +219,9 @@ export default function AgongFund({event,canRecord,busy,onRecord,onChangeContrib
     {canRecord&&<details className="agong-contributions"><summary>{tr('Add contributions')}</summary>
       <form onSubmit={event=>{event.preventDefault();void submit()}}>
         <fieldset disabled={busy}>
-          {!summary&&<Field label="Fund currency"><Pick label="Fund currency" value={currency} options={currencies} onChange={setCurrency}/></Field>}
-          <Field label="Contribution amounts"><select value={mode} onChange={event=>setMode(event.target.value)}><option value="equal">{tr('Same amount per person')}</option><option value="custom">{tr('Different amounts')}</option></select></Field>
-          {mode==='equal'&&<Field label={`Each person · ${fundCurrency}`}><input inputMode="decimal" value={equal} onChange={event=>setEqual(event.target.value)}/></Field>}
+          {!summary&&<Field label={trNow('Fund currency')}><Pick label={trNow('Fund currency')} value={currency} options={currencies} onChange={setCurrency}/></Field>}
+          <Field label={trNow('Contribution amounts')}><select value={mode} onChange={event=>setMode(event.target.value)}><option value="equal">{tr('Same amount per person')}</option><option value="custom">{tr('Different amounts')}</option></select></Field>
+          {mode==='equal'&&<Field label={trNow('Each person · {v1}',{v1:fundCurrency})}><input inputMode="decimal" value={equal} onChange={event=>setEqual(event.target.value)}/></Field>}
           <div className="agong-contribution-rows">
             {people.map(person=>mode==='equal'
               ?<label key={person.id}><input type="checkbox" checked={!excluded.includes(person.id)} onChange={event=>setExcluded(rows=>event.target.checked?rows.filter(id=>id!==person.id):[...rows,person.id])}/>{person.name}</label>

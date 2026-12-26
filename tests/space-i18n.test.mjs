@@ -7,8 +7,8 @@ test.after(()=>vite.close());
 const files=[...fs.readdirSync(root+'/app').filter(f=>f.endsWith('.tsx')).map(f=>'app/'+f),'lib/expense-presentation.ts'];
 function usedKeys(){const need=new Map();
  for(const f of files){const s=fs.readFileSync(root+'/'+f,'utf8');
-  for(const m of s.matchAll(/\btr\(\s*(['"])((?:\\.|(?!\1).)*)\1/g))need.set(m[2].replace(/\\'/g,"'").replace(/\\"/g,'"'),f);
-  for(const m of s.matchAll(/\btr\(\s*[^'"`()]{0,80}\?\s*(['"])((?:\\.|(?!\1).)*)\1\s*:\s*(['"])((?:\\.|(?!\3).)*)\3/g)){need.set(m[2],f);need.set(m[4],f)}}
+  for(const m of s.matchAll(/\btr(?:Now)?\(\s*(['"])((?:\\.|(?!\1).)*)\1/g))need.set(m[2].replace(/\\'/g,"'").replace(/\\"/g,'"'),f);
+  for(const m of s.matchAll(/\btr(?:Now)?\(\s*[^'"`()]{0,80}\?\s*(['"])((?:\\.|(?!\1).)*)\1\s*:\s*(['"])((?:\\.|(?!\3).)*)\3/g)){need.set(m[2],f);need.set(m[4],f)}}
  return need}
 test('Every literal passed to tr() has a Chinese translation',()=>{
  const missing=[...usedKeys()].filter(([k])=>!(k in zhSpace)).map(([k,f])=>f+': '+k);

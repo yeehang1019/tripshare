@@ -1,5 +1,5 @@
 'use client';
-import {useTr} from './space-lang';
+import {useTr,trNow} from './space-lang';
 import {trNow as tr} from './space-lang';
 import type {Tr} from '@/lib/space-i18n';
 import type {Dispatch,SetStateAction} from 'react';
@@ -42,10 +42,10 @@ export function renderExpenseRows(ctx:ExpenseRowsContext,list:Expense[],personal
       const shownAmount = personalOnly ? c.consumed[me] || 0 : c.cashTotal;
       const actions = (<div className="checks expense-record-actions">
             {!shared&&billCalc(b).effectivePaymentStatus==='postpaid'&&allowed(rec.permissions,"expense",user,b)&&<button className="primary" disabled={busy} onClick={()=>{closePreview?.();openSupplierPayment(b)}}>{tr('Record business payment')}</button>}
-            {b.paidOn&&<small>Business paid · {b.paidOn}</small>}
+            {b.paidOn&&<small>{trNow('Business paid ·')}{' '}{b.paidOn}</small>}
             {!shared && allowed(rec.permissions, "expense", user, b) && (
               <button className="secondary" onClick={()=>{closePreview?.();requestEdit()}}>
-                {linkedPayment ? "Reopen to edit" : c.effectivePaymentStatus==='prepaid' ? "Edit business timing" : "Edit"}
+                {linkedPayment ? trNow('Reopen to edit') : c.effectivePaymentStatus==='prepaid' ? trNow('Edit business timing') : trNow('Edit')}
               </button>
             )}
             {!shared && allowed(rec.permissions, "deleteExpense", user, b) && (
@@ -71,9 +71,9 @@ export function renderExpenseRows(ctx:ExpenseRowsContext,list:Expense[],personal
               <span className="expense-card-copy">
                 <b>{b.merchant}</b>
                 <span className="expense-meta">
-                  <span className="category-chip">{b.category}</span>
-                  <span>{b.cancellation?`Cancelled · refund pending ${money(c.refundDue,b.currency)}`:c.effectivePaymentStatus === "postpaid" ? `Supplier balance ${money(c.supplierRemaining,b.currency)}` : c.effectivePaymentStatus === "prepaid" ? "Paid in advance · not used yet" : b.agong ? "Paid by Agong" : b.treat ? `Treat by ${name(b.treat)}` : `Paid by ${[...new Set((b.supplierPayments||b.payers).map((p) => name(p.person)))].join(", ")}`}</span>
-                  <span><Users size={14} /> {consumers.length} {consumers.length === 1 ? "person" : "people"}</span>
+                  <span className="category-chip">{tr(b.category)}</span>
+                  <span>{b.cancellation?trNow('Cancelled · refund pending {v1}',{v1:money(c.refundDue,b.currency)}):c.effectivePaymentStatus === "postpaid" ? trNow('Supplier balance {v1}',{v1:money(c.supplierRemaining,b.currency)}) : c.effectivePaymentStatus === "prepaid" ? trNow('Paid in advance · not used yet') : b.agong ? trNow('Paid by Agong') : b.treat ? trNow('Treat by {v1}',{v1:name(b.treat)}) : trNow('Paid by {v1}',{v1:[...new Set((b.supplierPayments||b.payers).map((p) => name(p.person)))].join(", ")})}</span>
+                  <span><Users size={14} /> {consumers.length} {consumers.length === 1 ? trNow('person') : trNow('people')}</span>
                 </span>
               </span>
             </span>
@@ -87,20 +87,19 @@ export function renderExpenseRows(ctx:ExpenseRowsContext,list:Expense[],personal
           <div className="expense-detail-body">
           {closePreview&&actions}
           <ExpenseSettlementHint bill={b} result={c} rows={settlementRowsByBill.get(b.id)||[]} onReview={!shared&&allowed(rec.permissions,"expense",user,b)?()=>{closePreview?.();requestEdit()}:undefined}/>
-          {b.activity&&canViewGroup&&e!.activities.some(a=>a.id===b.activity)&&<button className="linked-activity-button" onClick={()=>{closePreview?.();switchSpace('trip',b.activity)}}><MapPinned size={16}/> View linked plan · {e!.activities.find(a=>a.id===b.activity)?.name}<ArrowRight size={15}/></button>}
-          <p>{personalOnly ? "My final consumption" : "Settlement value"} <b>{fmt(personalOnly ? c.consumed[me] || 0 : c.total)}</b></p>
+          {b.activity&&canViewGroup&&e!.activities.some(a=>a.id===b.activity)&&<button className="linked-activity-button" onClick={()=>{closePreview?.();switchSpace('trip',b.activity)}}><MapPinned size={16}/>{' '}{trNow('View linked plan ·')}{' '}{e!.activities.find(a=>a.id===b.activity)?.name}<ArrowRight size={15}/></button>}
+          <p>{personalOnly ? trNow('My final consumption') : trNow('Settlement value')} <b>{fmt(personalOnly ? c.consumed[me] || 0 : c.total)}</b></p>
           {b.currency !== e!.settlement && (
-            <p className="muted">
-              Saved rate: 1 {b.currency} = {formatRate(b.rate)} {e!.settlement}
-              {b.actual !== null ? " · Actual card charge used" : ""}
+            <p className="muted">{trNow('Saved rate: 1')}{' '}{b.currency} = {formatRate(b.rate)} {e!.settlement}
+              {b.actual !== null ? ' '+trNow('· Actual card charge used') : ""}
             </p>
           )}
-          <h3>{personalOnly ? "My items" : "Items"}</h3>
+          <h3>{personalOnly ? trNow('My items') : trNow('Items')}</h3>
           {b.items.map((it, i) => ({it,i})).filter(({it})=>!personalOnly || it.people.includes(me)).map(({it,i}) => (
             <p key={it.id}>
               <span>
                 {it.name || b.merchant}
-                <small>{personalOnly ? "My item share" : it.people.map(name).join(", ")}</small>
+                <small>{personalOnly ? trNow('My item share') : it.people.map(name).join(", ")}</small>
               </span>
               <b>{money(personalOnly ? c.lines[i].values[it.people.indexOf(me)] || 0 : c.lines[i].total, b.currency)}</b>
             </p>
@@ -120,8 +119,7 @@ export function renderExpenseRows(ctx:ExpenseRowsContext,list:Expense[],personal
             </p>
           ))}</>}
           {!personalOnly && c.contribution > 0 && (
-            <p>
-              Voucher contributed by {name(b.voucherOwner)}{" "}
+            <p>{trNow('Voucher contributed by')}{' '}{name(b.voucherOwner)}{" "}
               <b>{fmt(c.contribution)}</b>
             </p>
           )}

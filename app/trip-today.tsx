@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
-import {trNow as tr} from './space-lang';
+import {trNow as tr,trNow} from './space-lang';
 import {CalendarDays,MapPin} from 'lucide-react';
 import type {Event} from '@/lib/ledger';
 import {nextTravelPlans,tripLocalDate} from '@/lib/planner-workflow';
@@ -23,8 +23,8 @@ export default function TripToday({event,onOpenDay}:{event:Event;onOpenDay:(date
   return <section className="panel trip-today" aria-label={tr('Today\'s itinerary')}>
     <CalendarDays size={20} aria-hidden="true"/>
     <div>
-      <h3>{next?(next.start<=now?'In progress':'Next stop'):'Today'}</h3>
-      {plan?<><strong>{plan.name}</strong><p>{next?new Intl.DateTimeFormat('en-GB',{timeZone:next.zones.start,hour:'2-digit',minute:'2-digit'}).format(next.start)+' · '+next.zones.start:'Flexible time'}{place?' · '+place:''}</p></>:<p>{todayPlans.length?'See the day’s arrangements in your itinerary.':'Nothing planned for today.'}</p>}
+      <h3>{next?(next.start<=now?trNow('In progress'):trNow('Next stop')):trNow('Today')}</h3>
+      {plan?<><strong>{plan.name}</strong><p>{next?new Intl.DateTimeFormat('en-GB',{timeZone:next.zones.start,hour:'2-digit',minute:'2-digit'}).format(next.start)+' · '+next.zones.start:trNow('Flexible time')}{place?' · '+place:''}</p></>:<p>{todayPlans.length?trNow('See the day’s arrangements in your itinerary.'):trNow('Nothing planned for today.')}</p>}
       <div className="trip-today-actions">
         <button type="button" className="secondary" onClick={()=>onOpenDay(date)}>{tr('View today’s itinerary')}</button>
         {place&&<a className="secondary" href={'https://www.google.com/maps/search/?'+new URLSearchParams({api:'1',query:place})} target="_blank" rel="noreferrer"><MapPin size={16}/> {tr('Open map')}</a>}
