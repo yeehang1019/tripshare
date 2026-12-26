@@ -17,6 +17,9 @@
       "migrations_dir": "../drizzle"
     }
   ],
+  // Daily database snapshot, kept 30 days: 19:00 UTC = 03:00 Malaysia time.
+  "kv_namespaces": [{ "binding": "BACKUPS", "id": "6fa7f0cb7c2040e1bfa1b4bbf210fd1e" }],
+  "triggers": { "crons": ["0 19 * * *"] },
   "vars": {
     // Fail closed: identity is only ever taken from a verified Cloudflare Access token.
     "REQUIRE_ACCESS": "1",

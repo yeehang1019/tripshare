@@ -9,7 +9,7 @@ import handler from "vinext/server/app-router-entry";
 interface Env extends AccessEnv {
   ASSETS: Fetcher;
   DB: D1Database;
-  /** Optional R2 bucket for the daily snapshot; absent means no backup. */
+  /** Optional KV namespace for the daily snapshot; absent means no backup. */
   BACKUPS?: unknown;
   IMAGES: {
     input(stream: ReadableStream): {

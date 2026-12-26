@@ -188,6 +188,15 @@ See [print summary review](archive/settlement-print-review.md) for this release'
 
 # Planner expansion review — 2026-10-19
 
+## Daily database backup (2026-12-26, version 1a47000b)
+
+- Shipped: cron 19:00 UTC writes one JSON snapshot of every D1 table except login sessions to a private Workers KV namespace; each copy expires after 30 days. Read-only against D1; all tables read in one batch transaction. No ledger/API/schema/permission change.
+- KV instead of R2: the R2 API kept returning 10042 (not enabled) for the deploying account.
+- Verified: full suite 356/356 before the KV switch, then the backup test and tsc; on production a temporary 2-minute cron produced a 1.65 MB snapshot (trips 5, me_transactions 154, no sessions), then the schedule was restored to daily.
+- Not verified: restore (no restore script yet); the first run at the real 19:00 UTC slot.
+- Known limits: 25 MiB KV value cap; free-plan cron CPU allowance could be exceeded as data grows, and failures show only in Worker logs.
+- Verdict: KEEP / IMPROVE LATER (restore script, failure alert).
+
 ## Current behavior and flow
 
 A signed-in request is resolved to the existing TripShare account and authorized against the selected group. Trip records remain revisioned JSON in D1. Plan changes, including template batches, validate on the server, update with a revision compare-and-swap, and enter the existing audit history. Money consumption and repayments are unchanged.

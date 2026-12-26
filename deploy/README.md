@@ -62,3 +62,19 @@ TripShare 的旅行/账本数据（`data-export/tripshare-*.json`）还需要单
 - 代码只信任 Access 签发并通过签名校验的登录凭证；请求里自带的“用户邮箱”头一律丢弃。
 - `REQUIRE_ACCESS=1` 在 Access 没配置完整时会让所有人无法登录，而不是放行。
 - 不要把 `data-export/` 和生成的 SQL 提交到 git（已在 `.gitignore`）。
+
+## 每日备份
+
+每天 19:00 UTC（马来西亚凌晨 3 点）把整个数据库写进 Workers KV（绑定名 `BACKUPS`），键名 `daily/年-月-日.json`，保留 30 天。不含登录令牌。备份含账单和收款资料，只能放在私有位置。
+
+查看和下载（下载的文件放在 git 忽略的 `data-export/` 里）：
+
+```powershell
+npx.cmd wrangler kv key list --namespace-id 6fa7f0cb7c2040e1bfa1b4bbf210fd1e --remote
+```
+
+```powershell
+npx.cmd wrangler kv key get "daily/2026-12-26.json" --namespace-id 6fa7f0cb7c2040e1bfa1b4bbf210fd1e --remote --text > data-export/backup.json
+```
+
+还原脚本还没有写；文件里有每张表的建表语句和全部行。近期的误操作也可以先用 D1 Time Travel 还原。
