@@ -1,4 +1,5 @@
 import {orderDestinations} from '@/lib/navigation';
+import {useTr} from './space-lang';
 import type {RecordT} from './trip-app';
 // `Space` is derived from the record (a trip or an everyday money group), never chosen by the user.
 export type Space='trip'|'money';

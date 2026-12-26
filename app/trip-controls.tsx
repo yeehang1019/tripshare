@@ -1,4 +1,5 @@
 "use client";
+import {useTr} from './space-lang';
 import { useEffect, useRef, useState, useId, useContext, createContext, Children, isValidElement, cloneElement } from "react";
 import {
   Select,
@@ -32,6 +33,7 @@ export function Pick({
   onChange: (s: string) => void;
   options: (string | { id: string; name: string })[];
 }) {
+  const {tr}=useTr();
   return (
     <Select
       value={value || "__none"}
@@ -45,7 +47,7 @@ export function Pick({
           .map((o) => (typeof o === "string" ? { id: o, name: o } : o))
           .map((o) => (
             <SelectItem key={o.id} value={o.id || "__none"}>
-              {o.name}
+              {tr(o.name)}
             </SelectItem>
           ))}
       </SelectContent>
@@ -86,7 +88,7 @@ export function Amount({
   onChange: (n: number | null) => void;
   currency?: string;
   negative?: boolean;
-}) {
+}) {const {tr}=useTr();
   const show = (n: number | null) =>
     n === null || n === 0 ? "" : (n / unit(currency)).toFixed(digits(currency));
   const [text, setText] = useState(show(value)),
@@ -112,7 +114,7 @@ export function Amount({
     <input
       id={id} aria-describedby={[errorId, problem ? hintId : ""].filter(Boolean).join(" ") || undefined} aria-invalid={invalid || !!problem || undefined} autoFocus={autoFocus} data-primary-amount={primary||undefined}
       data-save-target={problem ? "amount-input" : undefined}
-      aria-label={`Amount ${currency}`}
+      aria-label={tr('Amount {currency}',{currency})}
       inputMode="decimal"
       type="text"
       placeholder="0.00"
@@ -177,9 +179,9 @@ export function People({
   selected: string[];
   onChange: (s: string[]) => void;
   primaryPerson?: string;amounts?:Record<string,number>;currency?:string;quickLabels?:boolean;
-}) {
+}) {const {tr}=useTr();
   const primary = people.find((p) => p.id === primaryPerson);
-  if(quickLabels)return <div className="consumers split-picker"><div className="split-shortcuts"><button type="button" className="text-button" onClick={()=>onChange(people.filter(p=>p.active).map(p=>p.id))}><Users size={15}/>Everyone</button><button type="button" className="text-button" onClick={()=>onChange([])}><X size={15}/>Clear all</button>{primary&&<button type="button" className="text-button" onClick={()=>onChange([primary.id])}><UserRound size={15}/>Just me</button>}</div><div className="people-chip-grid">{people.map(p=>{const checked=selected.includes(p.id);return <button type="button" role="checkbox" aria-checked={checked} aria-label={p.name+(amounts?' · '+money(amounts[p.id]||0,currency):'')} key={p.id} className={'person split-person'+(checked?' selected':'')} onClick={()=>onChange(checked?selected.filter(id=>id!==p.id):[...selected,p.id])}><span className="split-check" aria-hidden="true">{checked?'✓':''}</span><MemberAvatar id={p.id} name={p.name}/><span className="person-copy">{p.name}{amounts&&<small><AnimatedAmount value={money(amounts[p.id]||0,currency)}/></small>}{!p.active&&<small>Inactive</small>}</span></button>})}</div></div>;
+  if(quickLabels)return <div className="consumers split-picker"><div className="split-shortcuts"><button type="button" className="text-button" onClick={()=>onChange(people.filter(p=>p.active).map(p=>p.id))}><Users size={15}/>{tr('Everyone')}</button><button type="button" className="text-button" onClick={()=>onChange([])}><X size={15}/>{tr('Clear all')}</button>{primary&&<button type="button" className="text-button" onClick={()=>onChange([primary.id])}><UserRound size={15}/>{tr('Just me')}</button>}</div><div className="people-chip-grid">{people.map(p=>{const checked=selected.includes(p.id);return <button type="button" role="checkbox" aria-checked={checked} aria-label={p.name+(amounts?' · '+money(amounts[p.id]||0,currency):'')} key={p.id} className={'person split-person'+(checked?' selected':'')} onClick={()=>onChange(checked?selected.filter(id=>id!==p.id):[...selected,p.id])}><span className="split-check" aria-hidden="true">{checked?'✓':''}</span><MemberAvatar id={p.id} name={p.name}/><span className="person-copy">{p.name}{amounts&&<small><AnimatedAmount value={money(amounts[p.id]||0,currency)}/></small>}{!p.active&&<small>Inactive</small>}</span></button>})}</div></div>;
 
   return (
     <div className="consumers">
@@ -190,14 +192,14 @@ export function People({
           onChange(people.filter((p) => p.active).map((p) => p.id))
         }
       >
-        <Users size={15}/>{quickLabels?'Everyone':'Select all · '+people.filter((p) => p.active).length}
+        <Users size={15}/>{quickLabels?tr('Everyone'):tr('Select all')+' · '+people.filter((p) => p.active).length}
       </button>
       <button
         type="button"
         className="text-button"
         onClick={() => onChange([])}
       >
-        <X size={15}/> Clear all
+        <X size={15}/> {tr('Clear all')}
       </button>
       {primary && (
         <button
@@ -205,7 +207,7 @@ export function People({
           className="text-button"
           onClick={() => onChange([primary.id])}
         >
-          <UserRound size={15}/>{quickLabels?'Just me':'Only '+primary.name}
+          <UserRound size={15}/>{quickLabels?tr('Just me'):tr('Only {name}',{name:primary.name})}
         </button>
       )}
       {people.map((p) => (

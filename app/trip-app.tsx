@@ -1,4 +1,5 @@
 "use client";
+import {useTr} from './space-lang';
 import {pairSettlement,type BillSettlement} from '@/lib/settlement-display';
 import {successFeedback,type SuccessKind} from '@/lib/ui-interactions';
 import HomeCharts from "./home-charts";
@@ -96,6 +97,7 @@ export default function TripApp({ shared = false, authenticatedEmail = "", authe
     } | null>(null);
   const groupDirectory=useRef<RecordT[]>([]),groupMemory=useRef(new Map<string,{record:RecordT;etag:string}>());
   const diskCache=useRef<ReturnType<typeof groupCache>|null>(null),cachePending=useRef(false);
+  const {tr}=useTr();
   const [allGroupsLoaded,setAllGroupsLoaded]=useState(false),[allGroupsBusy,setAllGroupsBusy]=useState(false);
   const responseCache=useRef<{etag:string;snapshot:any;session:string}|null>(null);
   const loading=useRef<Promise<any>|null>(null);
@@ -490,7 +492,7 @@ setPlannerDirty(false);setTemplateDirty(false);
       },
     });
   function removeExpenseFromList(b:Expense){const linked=e!.payments.filter(p=>!p.deleted).flatMap(p=>p.allocations||[]).some(a=>a.expense===b.id&&a.amount>0);ask('Move expense to Trash?',linked?`${b.merchant} has a recorded repayment. The linked amount will be archived with this expense and will not reduce newer expenses.`:`${b.merchant} will be excluded from balances.`,'deleteExpense',b.id)}
-  const expenseRowsContext:ExpenseRowsContext={billCalc,e,setConfirm,edit,me,shared,rec,user,busy,openSupplierPayment,removeExpenseFromList,can,duplicateExpense,setTemplateSource,name,fmt,settlementRowsByBill,canViewGroup,switchSpace};
+  const expenseRowsContext:ExpenseRowsContext={tr,billCalc,e,setConfirm,edit,me,shared,rec,user,busy,openSupplierPayment,removeExpenseFromList,can,duplicateExpense,setTemplateSource,name,fmt,settlementRowsByBill,canViewGroup,switchSpace};
   function expenseRows(list: Expense[], personalOnly = false, expanded=false, closePreview?:()=>void) {return renderExpenseRows(expenseRowsContext,list,personalOnly,expanded,closePreview)}
   function expenseFilters(showSearch:boolean){if(!e)return null;return <ExpenseFilters e={e} showSearch={showSearch} start={start} setStart={setStart} end={end} setEnd={setEnd} cat={cat} setCat={setCat} payerFilter={payerFilter} setPayerFilter={setPayerFilter} statusFilter={statusFilter} setStatusFilter={setStatusFilter} activityFilter={activityFilter} setActivityFilter={setActivityFilter} merchant={merchant} setMerchant={setMerchant} setExpenseMine={setExpenseMine} setPlannerSelection={setPlannerSelection}/>}
   function navigate(next:string,direction:'all'|'owe'|'owed'='all'){
@@ -541,11 +543,11 @@ setPlannerDirty(false);setTemplateDirty(false);
       >
         <AlertDialogContent aria-describedby={confirm?.description?"workspace-confirm-description":undefined}>
           <AlertDialogHeader>
-            <AlertDialogTitle>{confirm?.title}</AlertDialogTitle>
-            {confirm?.description&&<AlertDialogDescription id="workspace-confirm-description">{confirm.description}</AlertDialogDescription>}
+            <AlertDialogTitle>{confirm?tr(confirm.title):''}</AlertDialogTitle>
+            {confirm?.description&&<AlertDialogDescription id="workspace-confirm-description">{tr(confirm.description)}</AlertDialogDescription>}
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel variant={/^(Discard|Undo|Reverse)/.test(confirm?.title||"")?"default":"outline"}>{confirm?.title.startsWith("Discard")?"Keep editing":/^(Undo|Reverse)/.test(confirm?.title||"")?"Keep payment":"Cancel"}</AlertDialogCancel>
+            <AlertDialogCancel variant={/^(Discard|Undo|Reverse)/.test(confirm?.title||"")?"default":"outline"}>{confirm?.title.startsWith("Discard")?tr("Keep editing"):/^(Undo|Reverse)/.test(confirm?.title||"")?tr("Keep payment"):tr("Cancel")}</AlertDialogCancel>
             <AlertDialogAction variant={/^(Discard|Undo|Reverse)/.test(confirm?.title||"")?"outline":"default"} className={/^(Discard|Undo|Reverse)/.test(confirm?.title||"")?"negative-confirm":undefined}
               onClick={() => {
                 const run = confirm?.run;
@@ -553,18 +555,18 @@ setPlannerDirty(false);setTemplateDirty(false);
                 run?.();
               }}
             >
-              {confirm?.title==="Discard this expense?"?"Discard expense":confirm?.title.startsWith("Discard")?"Discard changes":/^(Undo|Reverse)/.test(confirm?.title||"")?"Undo payment":"Confirm"}
+              {confirm?.title==="Discard this expense?"?tr("Discard expense"):confirm?.title.startsWith("Discard")?tr("Discard changes"):/^(Undo|Reverse)/.test(confirm?.title||"")?tr("Undo payment"):tr("Confirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>);
   function homeCharts(){const allBills=e!.expenses.filter(b=>!b.deleted);return <HomeCharts owner={!!rec.owner} category={donut(false,allBills)} daily={bars('date',false,allBills)} categoryBars={bars('category',false,allBills)} upfront={()=><div className="bars">{Object.entries(sum!.people).map(([id,p])=><p className="split-row" key={id}><span>{name(id)}</span><b>{fmt(p.paid)}</b></p>)}</div>}/>}
 
-  const invitationFlow=<div className="invitation-flow">{invitePrompt&&<section className="panel invitation-prompt"><h2>Join your friends</h2><p>Join using the name selected for you. You'll see your own spending and payments.</p><button className="primary" disabled={busy} onClick={async()=>{if(await send("acceptInvite",{token:inviteToken})){setInvitePrompt(false);setInviteToken("");setNotice("Joined.")}}}>Accept as {user}</button><button className="secondary" onClick={()=>{setInvitePrompt(false);setInviteToken("")}}>Dismiss</button></section>}{needsPin && (
+  const invitationFlow=<div className="invitation-flow">{invitePrompt&&<section className="panel invitation-prompt"><h2>{tr('Join your friends')}</h2><p>{tr('Join using the name selected for you. You\'ll see your own spending and payments.')}</p><button className="primary" disabled={busy} onClick={async()=>{if(await send("acceptInvite",{token:inviteToken})){setInvitePrompt(false);setInviteToken("");setNotice("Joined.")}}}>Accept as {user}</button><button className="secondary" onClick={()=>{setInvitePrompt(false);setInviteToken("")}}>{tr('Dismiss')}</button></section>}{needsPin && (
           <section className="panel narrow invitation-prompt">
-            <h1>Join your friends</h1>
-            <p>Enter the PIN shared with you.</p>
-            <Field label="Trip PIN">
+            <h1>{tr('Join your friends')}</h1>
+            <p>{tr('Enter the PIN shared with you.')}</p>
+            <Field label={tr("Trip PIN")}>
               <input
                 type="password"
                 inputMode="numeric"
@@ -577,8 +579,8 @@ setPlannerDirty(false);setTemplateDirty(false);
             </button>
           </section>
         )}</div>;
-  const shellHeader=<ShellHeader name={e?.name||'TripShare'} records={spaceRecords} selected={rec?.id||''} onGroup={choose} onCreateTrip={!shared&&loaded&&canCreateEvents?()=>startNewEvent('trip'):undefined} onCreateMoney={!shared&&loaded&&canCreateEvents?()=>startNewEvent('daily'):undefined} spaceDetails={tab==='Expenses'&&focusExpense&&<button type="button" className="icon-button space-details-toggle" onClick={()=>setDetailsOpen(!railOpen)} aria-label="Space details" aria-expanded={railOpen} aria-controls="workspace-context-rail"><PanelRight size={18} aria-hidden="true"/></button>} profile={<><div className="profile-identity"><UserRound size={28}/><div><b>{user||'Read-only'}</b><p>{rec?.owner?'Owner':rec?.personal?'Member':'Admin'}</p></div></div>{e&&rec?.owner&&<Field label="Viewing"><Pick label="Viewing member" value={me} options={e.people} onChange={person=>{setMe(person);localStorage.setItem('tripshare-person-'+rec.id,person)}}/>{me&&me!==rec.person&&<button className="secondary" disabled={workspace.busy} onClick={async()=>{if(await workspace.save({action:'selfMember',group:rec.id,person:me}))await load(true)}}>Confirm this member is me</button>}{!rec.person&&<small>Your identity is unconfirmed. Choose your own name and confirm.</small>}</Field>}<button className="secondary" onClick={()=>setAppearanceOpen(true)}><Palette size={18}/>Appearance</button></>}/>;
-  const chrome=<WorkspaceChrome records={spaceRecords} selected={rec?.id||""} onGroup={choose} onAppearance={()=>setAppearanceOpen(true)} onNavigate={navigate} destinations={rec?.owner?destinations.filter(item=>item!=="Simple itinerary"):destinations} tab={tab} style={workspace.data.style} palette={paletteLabels[palette]} event={e} member={!!rec?.personal} railOpen={railOpen} onRailClose={()=>setDetailsOpen(false)} space={space} selectedDetail={tab==='Expenses'&&focusExpense&&e&&filtered.some(b=>b.id===focusExpense)?<><button className="text-button" onClick={()=>{const id=focusExpense;setFocusExpense('');requestAnimationFrame(()=>document.querySelector<HTMLElement>('[data-expense-id="'+CSS.escape(id)+'"]')?.focus()||document.querySelector<HTMLElement>('.expense-stream')?.focus())}}>Close details</button>{expenseRows(filtered.filter(b=>b.id===focusExpense),false,true)}</>:undefined}/>;
+  const shellHeader=<ShellHeader name={e?.name||'TripShare'} records={spaceRecords} selected={rec?.id||''} onGroup={choose} onCreateTrip={!shared&&loaded&&canCreateEvents?()=>startNewEvent('trip'):undefined} onCreateMoney={!shared&&loaded&&canCreateEvents?()=>startNewEvent('daily'):undefined} spaceDetails={tab==='Expenses'&&focusExpense&&<button type="button" className="icon-button space-details-toggle" onClick={()=>setDetailsOpen(!railOpen)} aria-label={tr("Space details")} aria-expanded={railOpen} aria-controls="workspace-context-rail"><PanelRight size={18} aria-hidden="true"/></button>} profile={<><div className="profile-identity"><UserRound size={28}/><div><b>{user||'Read-only'}</b><p>{rec?.owner?'Owner':rec?.personal?'Member':'Admin'}</p></div></div>{e&&rec?.owner&&<Field label={tr("Viewing")}><Pick label={tr("Viewing member")} value={me} options={e.people} onChange={person=>{setMe(person);localStorage.setItem('tripshare-person-'+rec.id,person)}}/>{me&&me!==rec.person&&<button className="secondary" disabled={workspace.busy} onClick={async()=>{if(await workspace.save({action:'selfMember',group:rec.id,person:me}))await load(true)}}>{tr('Confirm this member is me')}</button>}{!rec.person&&<small>{tr('Your identity is unconfirmed. Choose your own name and confirm.')}</small>}</Field>}<button className="secondary" onClick={()=>setAppearanceOpen(true)}><Palette size={18}/>{tr('Appearance')}</button></>}/>;
+  const chrome=<WorkspaceChrome records={spaceRecords} selected={rec?.id||""} onGroup={choose} onAppearance={()=>setAppearanceOpen(true)} onNavigate={navigate} destinations={rec?.owner?destinations.filter(item=>item!=="Simple itinerary"):destinations} tab={tab} style={workspace.data.style} palette={paletteLabels[palette]} event={e} member={!!rec?.personal} railOpen={railOpen} onRailClose={()=>setDetailsOpen(false)} space={space} selectedDetail={tab==='Expenses'&&focusExpense&&e&&filtered.some(b=>b.id===focusExpense)?<><button className="text-button" onClick={()=>{const id=focusExpense;setFocusExpense('');requestAnimationFrame(()=>document.querySelector<HTMLElement>('[data-expense-id="'+CSS.escape(id)+'"]')?.focus()||document.querySelector<HTMLElement>('.expense-stream')?.focus())}}>{tr('Close details')}</button>{expenseRows(filtered.filter(b=>b.id===focusExpense),false,true)}</>:undefined}/>;
   const appearance=<AppearancePanel open={appearanceOpen} onOpenChange={setAppearanceOpen} workspace={workspace} palette={palette} labels={paletteLabels} mode={theme} motion={motionMode} onChange={(p,m,v,changed)=>saveAppearance(p as PaletteName,m as ThemeMode,v as MotionMode,changed)} shared={shared}/>;
   const moneyReviews=<>
     {supplierBill&&<SupplierPayment key={supplierBill.expense.id} expense={supplierBill.expense} event={rec.entryContext||e!} busy={busy} onCancel={()=>setSupplierBill(null)} onSave={async entity=>{if(await send('expense',{entity,revision:supplierBill.revision})){setNotice('Payment saved.');celebrateSave('Payment saved.','payment');return true}return false}}/>}
@@ -600,7 +602,7 @@ setPlannerDirty(false);setTemplateDirty(false);
       for(const record of visible){const existing=groupMemory.current.get(record.id);if(existing&&existing.record.revision>record.revision)continue;groupMemory.current.set(record.id,{record,etag:''})}
       groupDirectory.current=visible.map((r:RecordT)=>({...r,directoryOnly:true,data:directoryEvent(r.data.name,r.data.kind)}));setRecords(groupDirectory.current.map(d=>groupMemory.current.get(d.id)?.record||d));setAllGroupsLoaded(true)}catch(e){setError((e as Error).message)}finally{setAllGroupsBusy(false)}}
   useEffect(()=>{if(loaded&&!shared&&tab==='Dashboard'&&canViewGroup&&!allGroupsLoaded&&!allGroupsBusy){const timer=setTimeout(()=>{if(!editing.current)loadAcrossGroups()},250);return()=>clearTimeout(timer)}},[loaded,tab,space,allGroupsLoaded]);
-  function spendingOverview() { return !shared ? allGroupsLoaded?<PersonalHub records={records} workspace={workspace} onGroup={choose} viewerKey={me}/>:<section className="panel"><h2>Across all spaces</h2><p>Load your spending across all spaces.</p><button className="primary" disabled={allGroupsBusy} onClick={loadAcrossGroups}>{allGroupsBusy?'Loading…':'Load my overview'}</button></section> : null; }
+  function spendingOverview() { return !shared ? allGroupsLoaded?<PersonalHub records={records} workspace={workspace} onGroup={choose} viewerKey={me}/>:<section className="panel"><h2>{tr('Across all spaces')}</h2><p>{tr('Load your spending across all spaces.')}</p><button className="primary" disabled={allGroupsBusy} onClick={loadAcrossGroups}>{allGroupsBusy?'Loading…':'Load my overview'}</button></section> : null; }
   if(rec?.personal&&!rec.permissions.length){return renderMemberItinerary({rec,space,appearance,setAppearanceOpen,choose,records,switchSpace,error,plannerSelection,setPlannerSelection,busy,load})}
   if(rec?.personal&&!isTripSection(tab)){return renderPersonalMoney({rec,start,end,cat,statusFilter,merchant,payerFilter,activityFilter,e,space,railOpen,chrome,appearance,moneyReviews,confirmationDialog,shared,editing,load,motionMode,workspace,shellHeader,notice,undoExpense,busy,send,setUndoExpense,setNotice,syncStatusUI,loaded,authenticatedSession,recoveryUI,invitationFlow,error,can,bill,requestAdd,requestCloseBill,billDirty,localScope,draftRevision,editorEpoch,openPreparedExpense,templateSource,setTemplateDirty,setTemplateSource,saveExpense,tab,destinations,navigate,templateDirty,jumpEpoch,focusExpense,spendingOverview,choose,records,fmt,setStart,setEnd,setMerchant,setCat,setStatusFilter,setPayerFilter,id,setFocusExpense,openSupplierPayment,setConfirm,clearUnsavedInput,edit,user})}
   const railActive=tab==='Expenses'&&!!focusExpense&&!!e&&filtered.some(b=>b.id===focusExpense);
@@ -611,20 +613,20 @@ setPlannerDirty(false);setTemplateDirty(false);
       <AlertDialog open={installHelp} onOpenChange={setInstallHelp}>
         <AlertDialogContent aria-describedby={confirm?.description?"workspace-confirm-description":undefined}>
           <AlertDialogHeader>
-            <AlertDialogTitle>Install TripShare</AlertDialogTitle>
+            <AlertDialogTitle>{tr('Install TripShare')}</AlertDialogTitle>
             <AlertDialogDescription>
               In Edge, open ⋯ › Apps › Install TripShare. On iPhone, open TripShare in Safari, tap Share, then Add to Home Screen.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogAction onClick={() => setInstallHelp(false)}>Got it</AlertDialogAction>
+            <AlertDialogAction onClick={() => setInstallHelp(false)}>{tr('Got it')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
       <main>
-        {!shared&&loaded&&canCreateEvents&&<div className={"workspace-create-bar"+(["More","Settings"].includes(tab)?" workspace-create-visible":"")} aria-label="Create a new workspace"><span>Workspace</span><div><button className="secondary" disabled={busy} onClick={()=>startNewEvent('trip')}><Plus size={16}/> New Trip</button>{space==='money'&&<button className="secondary" disabled={busy} onClick={()=>startNewEvent('daily')}><Plus size={16}/> Money</button>}</div></div>}
+        {!shared&&loaded&&canCreateEvents&&<div className={"workspace-create-bar"+(["More","Settings"].includes(tab)?" workspace-create-visible":"")} aria-label={tr("Create a new workspace")}><span>{tr('Workspace')}</span><div><button className="secondary" disabled={busy} onClick={()=>startNewEvent('trip')}><Plus size={16}/> New Trip</button>{space==='money'&&<button className="secondary" disabled={busy} onClick={()=>startNewEvent('daily')}><Plus size={16}/> Money</button>}</div></div>}
         <div className="mobile-context-row">
-        {e&&rec.owner&&<div className="mobile-viewing"><label htmlFor="mobile-viewing-member">Viewing</label><Pick id="mobile-viewing-member" label="Viewing member" value={me} onChange={person=>{setMe(person);localStorage.setItem("tripshare-person-"+rec.id,person)}} options={e.people}/></div>}</div>
+        {e&&rec.owner&&<div className="mobile-viewing"><label htmlFor="mobile-viewing-member">{tr('Viewing')}</label><Pick id="mobile-viewing-member" label={tr("Viewing member")} value={me} onChange={person=>{setMe(person);localStorage.setItem("tripshare-person-"+rec.id,person)}} options={e.people}/></div>}</div>
         {recoveryUI}
 
         {invitationFlow}
@@ -636,8 +638,8 @@ setPlannerDirty(false);setTemplateDirty(false);
         {notice && (
           <div className="message" role="status">
             <CheckIcon size={16} />
-            {notice}
-            {undoExpense&&<button className="text-button" disabled={busy} onClick={async()=>{if(await send('deleteExpense',{entity:undoExpense.id})){setUndoExpense(null);setNotice('Expense undone.');successFeedback('Expense undone.','undo')}}}>Undo</button>}
+            {tr(notice)}
+            {undoExpense&&<button className="text-button" disabled={busy} onClick={async()=>{if(await send('deleteExpense',{entity:undoExpense.id})){setUndoExpense(null);setNotice('Expense undone.');successFeedback('Expense undone.','undo')}}}>{tr('Undo')}</button>}
             <button className="text-button" onClick={() => setNotice("")}>
               Dismiss
             </button>
@@ -657,12 +659,12 @@ setPlannerDirty(false);setTemplateDirty(false);
                       ? "EVERYDAY, TOGETHER"
                       : "YOUR SHARED ADVENTURE"}
                 </p>}
-                <h1>{space==="trip"&&(e?.kind!=="trip"||rec?.personal)?"Your trips":e?.name || (space==="trip"?"Your trips":"Your shared money")}</h1>
+                <h1>{space==="trip"&&(e?.kind!=="trip"||rec?.personal)?tr("Your trips"):e?.name || (space==="trip"?tr("Your trips"):tr("Your shared money"))}</h1>
                 <p className="muted"><span className="context-desktop">
-                  {space==='trip'&&(e?.kind!=='trip'||rec?.personal&&!rec.planning)?"Plan your trip here. View the same expenses in Trip or Money.":e
-                    ? `${e.people.length} people · ${e.settlement}`
-                    : "Your Trip plans and Money expenses, together."}
-                </span>{e&&<span className="context-mobile">{e.people.length} people · {e.settlement}</span>}</p>
+                  {space==='trip'&&(e?.kind!=='trip'||rec?.personal&&!rec.planning)?tr("Plan your trip here. View the same expenses in Trip or Money."):e
+                    ? `${tr('{n} people',{n:e.people.length})} · ${e.settlement}`
+                    : tr("Your Trip plans and Money expenses, together.")}
+                </span>{e&&<span className="context-mobile">{tr('{n} people',{n:e.people.length})} · {e.settlement}</span>}</p>
               </div>
               <div className="topline-sync">{syncStatusUI}</div><div className="top-actions">
                 {can("addExpense") && !bill && (
@@ -690,9 +692,9 @@ setPlannerDirty(false);setTemplateDirty(false);
                                 ? UserRound
                                 : Settings2;
                     return (
-                      <TabsTrigger key={t} value={t} title={navLabel(t)}>
+                      <TabsTrigger key={t} value={t} title={tr(navLabel(t))}>
                         <Icon className="nav-icon" size={17} />
-                        <span className="nav-label">{navLabel(t)}</span>
+                        <span className="nav-label">{tr(navLabel(t))}</span>
                       </TabsTrigger>
                     );
                   })}
@@ -701,7 +703,7 @@ setPlannerDirty(false);setTemplateDirty(false);
             )}
             {!shared&&["More","Tools"].includes(tab)&&<MoreMenu allowed={rec?.owner?destinations.filter(t=>t!=="Simple itinerary"):destinations} onNavigate={navigate}/>}{tab==="People & Access"&&rec?.owner&&<PeopleAccess key={rec.id} record={rec} onAction={send} onMemberPreview={e?.kind==='trip'&&destinations.includes('Simple itinerary')?()=>navigate('Simple itinerary'):undefined}/>}
             
-            {tab === "My spending" && <details className="focus-analytics"><summary>Across all spaces</summary>{spendingOverview()}</details>}
+            {tab === "My spending" && <details className="focus-analytics"><summary>{tr('Across all spaces')}</summary>{spendingOverview()}</details>}
 
             {!shared && ((canCreateEvents && (!e || creating)) || (rec?.owner && !!settings)) && (
               <section className="panel">
@@ -719,22 +721,22 @@ setPlannerDirty(false);setTemplateDirty(false);
                           className={s.kind === "trip" ? "selected" : ""}
                           onClick={() => setSettings({ ...s, kind: "trip" })}
                         >
-                          <b>Trip</b>
-                          <small>Dates, itinerary and foreign currency</small>
+                          <b>{tr('Trip')}</b>
+                          <small>{tr('Dates, itinerary and foreign currency')}</small>
                         </button>
                         <button
                           className={s.kind === "daily" ? "selected" : ""}
                           onClick={() => setSettings({ ...s, kind: "daily" })}
                         >
-                          <b>Money</b>
-                          <small>Ongoing household or everyday expenses</small>
+                          <b>{tr('Money')}</b>
+                          <small>{tr('Ongoing household or everyday expenses')}</small>
                         </button>
                       </div>
                       <div className="fields">
-                        <Field label="Name">
+                        <Field label={tr("Name")}>
                           <input
                             value={s.name}
-                            placeholder="JB Trip / Household"
+                            placeholder={tr("JB Trip / Household")}
                             onChange={(v) =>
                               setSettings({ ...s, name: v.target.value })
                             }
@@ -742,7 +744,7 @@ setPlannerDirty(false);setTemplateDirty(false);
                         </Field>
                         {s.kind === "trip" && (
                           <>
-                            <Field label="Start">
+                            <Field label={tr("Start")}>
                               <input
                                 type="date"
                                 value={s.start}
@@ -751,7 +753,7 @@ setPlannerDirty(false);setTemplateDirty(false);
                                 }
                               />
                             </Field>
-                            <Field label="End">
+                            <Field label={tr("End")}>
                               <input
                                 type="date"
                                 value={s.end}
@@ -762,9 +764,9 @@ setPlannerDirty(false);setTemplateDirty(false);
                             </Field>
                           </>
                         )}
-                        <Field label="Default expense currency">
+                        <Field label={tr("Default expense currency")}>
                           <Pick
-                            label="Default currency"
+                            label={tr("Default currency")}
                             value={s.currency}
                             options={currencies}
                             onChange={(currency) =>
@@ -773,9 +775,9 @@ setPlannerDirty(false);setTemplateDirty(false);
                             }
                           />
                         </Field>
-                        <Field label="Settlement currency">
+                        <Field label={tr("Settlement currency")}>
                           <Pick
-                            label="Settlement currency"
+                            label={tr("Settlement currency")}
                             value={s.settlement}
                             options={currencies}
                             onChange={(settlement) =>
@@ -801,7 +803,7 @@ setPlannerDirty(false);setTemplateDirty(false);
                         {s.currency !== s.settlement && (
                           <Field label={`or: 1 ${s.settlement} = how many ${s.currency}?`}>
                             <RateInput
-                              placeholder="e.g. 7.5"
+                              placeholder={tr("e.g. 7.5")}
                               value={usableRate(s.rates[s.currency]) ? 1 / usableRate(s.rates[s.currency]) : 0}
                               blank={!usableRate(s.rates[s.currency])}
                               onChange={(inverse) => setSettings({ ...s, rates: { ...s.rates, [s.currency]: 1 / inverse } })}
@@ -821,7 +823,7 @@ setPlannerDirty(false);setTemplateDirty(false);
                         </Field>
                       </div>
                       {(creating || !e) && (
-                        <Field label="Member names · comma separated">
+                        <Field label={tr("Member names · comma separated")}>
                           <textarea
                             value={names}
                             onChange={(v) => setNames(v.target.value)}
@@ -888,20 +890,20 @@ setPlannerDirty(false);setTemplateDirty(false);
             {!shared && !e && !canCreateEvents && loaded && (
               <section className="panel empty">
                 <ShieldCheck size={30} />
-                <h2>No event access yet</h2>
-                <p className="muted">Ask the owner to add your sign-in email to a Trip or Money.</p>
+                <h2>{tr('No event access yet')}</h2>
+                <p className="muted">{tr('Ask the owner to add your sign-in email to a Trip or Money.')}</p>
               </section>
             )}
             {e && !creating && !settings && (
               <>
                 {tab === "Dashboard" && canViewGroup && !(space==="trip"&&can("plan")) && <MoneyHome key={rec.id} onSettle={direction=>navigate('Settlement',direction)} trips={records.filter(r=>!r.directoryOnly&&r.data.kind==='trip').map(r=>({id:r.id,name:r.data.name,start:r.data.start}))} onTrip={id=>choose(id)} event={e} person={hasPersonalAccess?me:undefined} onNavigate={navigate} onExpense={expense=>{setFocusExpense(expense);navigate('Expenses')}} charts={homeCharts()}/>}
-                {tab==='Dashboard'&&canViewGroup&&e.kind==='trip'&&<details className="money-funding-summary"><summary>Trip funding · linked plan estimates</summary><TravelFunding event={e}/></details>}
+                {tab==='Dashboard'&&canViewGroup&&e.kind==='trip'&&<details className="money-funding-summary"><summary>{tr('Trip funding · linked plan estimates')}</summary><TravelFunding event={e}/></details>}
                 {!shared&&canViewGroup&&e.kind==='trip'&&['Trip Plan','Expenses','Dashboard','Settlement'].includes(tab)&&<AgongFund key={rec.id} event={e} canRecord={!!rec.owner} busy={busy} onRecord={async entity=>!!(await send('agongContribution',{entity}))} onChangeContribution={async (id,amount)=>!!(await send('changeAgongContribution',{entity:{id,amount}}))}
                   onChangeBatch={async (id,amount)=>!!(await send('changeAgongBatch',{entity:{id,amount}}))}
                   onMovement={async entity=>!!(await send('agongMovement',{entity}))}
                   onUndoMovement={async id=>!!(await send('undoAgongMovement',{entity:{id}}))}/>}
                 {bill && (
-                  <Dialog open onOpenChange={v=>{if(!v)requestCloseBill()}}><DialogContent className="workspace-editor-sheet" showCloseButton={false} onCloseAutoFocus={event=>{event.preventDefault();requestAnimationFrame(()=>{const control=[...document.querySelectorAll<HTMLButtonElement>('.mobile-quick-add,.desktop-add-expense')].find(node=>node.getClientRects().length>0);control?.focus()})}} onEscapeKeyDown={event=>{event.preventDefault();requestCloseBill()}} onOpenAutoFocus={event=>{event.preventDefault();requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('.expense-editor [data-primary-amount]')?.focus())}} onInteractOutside={v=>v.preventDefault()}><DialogTitle className="sr-only">Expense editor</DialogTitle><DialogDescription className="sr-only">Record or edit one expense, then return to your selected record.</DialogDescription>{error&&<p role="alert" className="message error"><CopyError value={error} owner={!!rec?.owner}/></p>}{bill.activity&&<div className="space-link-note editor-origin"><MapPinned size={18}/><div><b>{space==='trip'?"Record trip expense":"Money · linked to your trip"}</b><p>{e.activities.find(a=>a.id===bill.activity)?.name||'Trip plan'} · {bill.date}. {e.expenses.some(b=>b.id===bill.id)?"Update this bill; it will not create a second expense.":"Saved once and shared with Money."}</p></div>{space==='money'&&<button className="text-button" onClick={()=>switchSpace('trip',bill.activity)}>Return to Trip</button>}</div>}<ExpenseEditor selfPerson={rec.person} onDirty={dirty=>{billDirty.current=dirty}} stickyActions draftScope={localScope} draftRevision={draftRevision}
+                  <Dialog open onOpenChange={v=>{if(!v)requestCloseBill()}}><DialogContent className="workspace-editor-sheet" showCloseButton={false} onCloseAutoFocus={event=>{event.preventDefault();requestAnimationFrame(()=>{const control=[...document.querySelectorAll<HTMLButtonElement>('.mobile-quick-add,.desktop-add-expense')].find(node=>node.getClientRects().length>0);control?.focus()})}} onEscapeKeyDown={event=>{event.preventDefault();requestCloseBill()}} onOpenAutoFocus={event=>{event.preventDefault();requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('.expense-editor [data-primary-amount]')?.focus())}} onInteractOutside={v=>v.preventDefault()}><DialogTitle className="sr-only">{tr('Expense editor')}</DialogTitle><DialogDescription className="sr-only">{tr('Record or edit one expense, then return to your selected record.')}</DialogDescription>{error&&<p role="alert" className="message error"><CopyError value={error} owner={!!rec?.owner}/></p>}{bill.activity&&<div className="space-link-note editor-origin"><MapPinned size={18}/><div><b>{space==='trip'?"Record trip expense":"Money · linked to your trip"}</b><p>{e.activities.find(a=>a.id===bill.activity)?.name||'Trip plan'} · {bill.date}. {e.expenses.some(b=>b.id===bill.id)?"Update this bill; it will not create a second expense.":"Saved once and shared with Money."}</p></div>{space==='money'&&<button className="text-button" onClick={()=>switchSpace('trip',bill.activity)}>{tr('Return to Trip')}</button>}</div>}<ExpenseEditor selfPerson={rec.person} onDirty={dirty=>{billDirty.current=dirty}} stickyActions draftScope={localScope} draftRevision={draftRevision}
                     key={bill.id+editorEpoch}
                     event={rec.entryContext||e}
                     initial={bill} onPreset={openPreparedExpense} quickPicks={<TemplateShelf compact workspace={workspace} event={rec.entryContext||e!} group={rec.id} canAdd busy={busy} source={templateSource} onDirty={setTemplateDirty} onSaved={()=>setTemplateSource(null)} onRecord={async entity=>{openPreparedExpense(entity);return true}}/>}
@@ -918,15 +920,15 @@ setPlannerDirty(false);setTemplateDirty(false);
                     onDelete={id=>ask("Remove this plan?","Linked expenses remain in your ledger.","deleteActivity",id)}
                     onExpense={a=>add("simple",a,true)} focusActivity={focusActivity} onOpenMoney={id=>switchSpace("money",id)} onShare={whatsapp}/ >}</>
                 )}
-                {((tab === "Expenses" && canViewGroup) || (tab === "My spending" && hasPersonalAccess)) && renderExpensesTab({tab,e,fmt,billCalc,hasPersonalAccess,me,name,filtered,activityFilter,switchSpace,setActivityFilter,merchant,setMerchant,cat,start,end,expenseMine,payerFilter,statusFilter,setCat,setStart,setEnd,setExpenseMine,setPayerFilter,setStatusFilter,expenseFilters,navigate,sum,donut,bars,rec,focusExpense,setFocusExpense,expenseRows,edit,shared,user,removeExpenseFromList,jumpEpoch})}
-                {tab === "Settlement" && renderSettlement({setSettlementScope,settlementScope,settlementCount,settlementBillFilter,settlementReviews,settlementDirection,name,me,selectedSettlementBill,setSettlementBillFilter,visibleTransfers,isMember,navigate,sum,e,rec,authenticatedSession,whatsapp,shareText,can,shared,allGroupsLoaded,loadAcrossGroups,crossGroupBalances,allGroupsBusy,crossGroupTotals,choose,unselectedOwnerGroups,records,setSelectedSettlement,busy,fmt,load,groupMemory,visiblePayments,ask})}
+                {((tab === "Expenses" && canViewGroup) || (tab === "My spending" && hasPersonalAccess)) && renderExpensesTab({tr,tab,e,fmt,billCalc,hasPersonalAccess,me,name,filtered,activityFilter,switchSpace,setActivityFilter,merchant,setMerchant,cat,start,end,expenseMine,payerFilter,statusFilter,setCat,setStart,setEnd,setExpenseMine,setPayerFilter,setStatusFilter,expenseFilters,navigate,sum,donut,bars,rec,focusExpense,setFocusExpense,expenseRows,edit,shared,user,removeExpenseFromList,jumpEpoch})}
+                {tab === "Settlement" && renderSettlement({tr,setSettlementScope,settlementScope,settlementCount,settlementBillFilter,settlementReviews,settlementDirection,name,me,selectedSettlementBill,setSettlementBillFilter,visibleTransfers,isMember,navigate,sum,e,rec,authenticatedSession,whatsapp,shareText,can,shared,allGroupsLoaded,loadAcrossGroups,crossGroupBalances,allGroupsBusy,crossGroupTotals,choose,unselectedOwnerGroups,records,setSelectedSettlement,busy,fmt,load,groupMemory,visiblePayments,ask})}
                 {tab === "Settings" && !shared && rec.owner && renderSettings({e,accessInfo,can,setTarget,setTargetPerson,setRole,setPermissions,busy,send,memberName,setMemberName,setNotice,name,ask,rec,setConfirm,setId,setTab,setBill,setActivity,setPayment,setSettings,setPlannerDirty,setTemplateDirty,setCreating,setTemplateSource,billCalc,fmt,setError,settings,bill,payment,activity,plannerDirty,templateDirty,authenticatedSession,setToolsDirty,navigate,user})}
               </>
             )}
           </>
         )}
         <footer>
-          <span className="footer-brand">tripshare<span className="brand-dot">.</span><i className="spectrum-line"/></span>
+          <span className="footer-brand">{tr('tripshare')}<span className="brand-dot">.</span><i className="spectrum-line"/></span>
           <p>
             {shared
               ? "Read-only · Never send money without checking the recipient."
@@ -935,7 +937,7 @@ setPlannerDirty(false);setTemplateDirty(false);
         </footer>
       </main>
       {!shared&&<BottomNav loading={!loaded||!rec||!!rec.directoryOnly} tab={tab} allowed={destinations} onNavigate={navigate} pending={sum?.transfers.filter(t=>t.from===me||t.to===me).length||0}/>}
-      {can('addExpense')&&!bill&&!payment&&!settings&&<button className="mobile-quick-add primary" onClick={requestAdd} aria-label="Add expense"><Plus size={23}/></button>}
+      {can('addExpense')&&!bill&&!payment&&!settings&&<button className="mobile-quick-add primary" onClick={requestAdd} aria-label={tr("Add expense")}><Plus size={23}/></button>}
       {confirmationDialog}
     </div></CopyAudience>;
 }

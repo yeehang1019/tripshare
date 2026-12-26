@@ -2,14 +2,16 @@ import type {BillSettlement} from './settlement-display';
 import type {Expense, calculate} from './ledger';
 
 // Display only: settlement eligibility stays in the canonical ledger.
-export function expensePaymentLabel(bill:Expense, result:ReturnType<typeof calculate>, name:(id:string)=>string):string {
-  if(bill.agong)return 'Paid by Agong';
-  if(bill.cancellation)return result.refundDue>0?'Cancelled · refund pending':'Cancelled';
-  if(bill.payLater)return 'Paid via PayLater';
+type TrFn=(text:string,vars?:Record<string,string|number>)=>string;
+const plain:TrFn=(text,vars)=>vars?text.replace(/\{(\w+)\}/g,(_,k)=>String(vars[k]??'')):text;
+export function expensePaymentLabel(bill:Expense, result:ReturnType<typeof calculate>, name:(id:string)=>string, tr:TrFn=plain):string {
+  if(bill.agong)return tr('Paid by Agong');
+  if(bill.cancellation)return result.refundDue>0?tr('Cancelled · refund pending'):tr('Cancelled');
+  if(bill.payLater)return tr('Paid via PayLater');
   const payers=[...new Set((bill.supplierPayments||bill.payers).filter(p=>p.amount!==0).map(p=>name(p.person)))].join(', ');
-  if(result.effectivePaymentStatus==='postpaid')return result.supplierPaid>0?`Partly paid by ${payers}`:'Not paid to business';
-  if(result.effectivePaymentStatus==='prepaid')return `Paid in advance by ${payers}`;
-  return `Paid by ${payers}`;
+  if(result.effectivePaymentStatus==='postpaid')return result.supplierPaid>0?tr('Partly paid by {payers}',{payers}):tr('Not paid to business');
+  if(result.effectivePaymentStatus==='prepaid')return tr('Paid in advance by {payers}',{payers});
+  return tr('Paid by {payers}',{payers});
 }
 
 export function expenseSettlementExplanation(bill:Expense,result:ReturnType<typeof calculate>,rows:BillSettlement[]){

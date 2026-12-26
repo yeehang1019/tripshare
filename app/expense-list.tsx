@@ -1,4 +1,6 @@
 'use client';
+import {useTr} from './space-lang';
+import type {Tr} from '@/lib/space-i18n';
 import type {Dispatch,SetStateAction} from 'react';
 import {ArrowRight,Check as CheckIcon,Copy,MapPinned,Receipt,SlidersHorizontal,Users} from 'lucide-react';
 import {allowed,categories,money,type calculate,type Event as TripEvent,type Expense,type Permission} from '@/lib/ledger';
@@ -15,6 +17,7 @@ type Setter<T>=Dispatch<SetStateAction<T>>;
 // close over is passed in explicitly.
 
 export type ExpenseRowsContext={
+  tr?:Tr;
   billCalc:(bill:Expense)=>ReturnType<typeof calculate>;e:TripEvent|undefined;
   setConfirm:Setter<{title:string;description:string;run:()=>void}|null>;edit:(bill:Expense)=>void;me:string;shared:boolean;
   rec:RecordT;user:string;busy:boolean;openSupplierPayment:(bill:Expense)=>void;removeExpenseFromList:(bill:Expense)=>void;
@@ -24,6 +27,7 @@ export type ExpenseRowsContext={
 };
 
 export function renderExpenseRows(ctx:ExpenseRowsContext,list:Expense[],personalOnly=false,expanded=false,closePreview?:()=>void){
+  const tr:Tr=ctx.tr||((text,vars)=>vars?text.replace(/\{(\w+)\}/g,(_,k)=>String(vars[k]??'')):text);
   const {billCalc,e,setConfirm,edit,me,shared,rec,user,busy,openSupplierPayment,removeExpenseFromList,can,duplicateExpense,setTemplateSource,name,fmt,settlementRowsByBill,canViewGroup,switchSpace}=ctx;
     return list.map((b) => {
       const c = billCalc(b);
@@ -36,7 +40,7 @@ export function renderExpenseRows(ctx:ExpenseRowsContext,list:Expense[],personal
       const consumers = Array.from(new Set(b.items.flatMap((item) => item.people)));
       const shownAmount = personalOnly ? c.consumed[me] || 0 : c.cashTotal;
       const actions = (<div className="checks expense-record-actions">
-            {!shared&&billCalc(b).effectivePaymentStatus==='postpaid'&&allowed(rec.permissions,"expense",user,b)&&<button className="primary" disabled={busy} onClick={()=>{closePreview?.();openSupplierPayment(b)}}>Record business payment</button>}
+            {!shared&&billCalc(b).effectivePaymentStatus==='postpaid'&&allowed(rec.permissions,"expense",user,b)&&<button className="primary" disabled={busy} onClick={()=>{closePreview?.();openSupplierPayment(b)}}>{tr('Record business payment')}</button>}
             {b.paidOn&&<small>Business paid · {b.paidOn}</small>}
             {!shared && allowed(rec.permissions, "expense", user, b) && (
               <button className="secondary" onClick={()=>{closePreview?.();requestEdit()}}>
@@ -55,7 +59,7 @@ export function renderExpenseRows(ctx:ExpenseRowsContext,list:Expense[],personal
               </button>
             )}
             {!shared && can("addExpense") && (
-              <><button className="text-button" onClick={() => {closePreview?.();duplicateExpense(b)}}><Copy size={15}/> Duplicate</button><button className="text-button" onClick={()=>{closePreview?.();setTemplateSource(b);edit(b)}}>Save to Quick Picks</button></>
+              <><button className="text-button" onClick={() => {closePreview?.();duplicateExpense(b)}}><Copy size={15}/> Duplicate</button><button className="text-button" onClick={()=>{closePreview?.();setTemplateSource(b);edit(b)}}>{tr('Save to Quick Picks')}</button></>
             )}
           </div>);
       return (
@@ -74,9 +78,9 @@ export function renderExpenseRows(ctx:ExpenseRowsContext,list:Expense[],personal
             </span>
             <span className="expense-amount">
               <b>{personalOnly ? fmt(shownAmount) : money(shownAmount, b.currency)}</b>
-              {personalOnly && <small className="my-share-label">My share</small>}
+              {personalOnly && <small className="my-share-label">{tr('My share')}</small>}
               {!personalOnly && linkedPayment > 0 && <small className="settled-label"><CheckIcon size={13} /> Repayment linked</small>}
-              {!personalOnly && !linkedPayment && <small>View details</small>}
+              {!personalOnly && !linkedPayment && <small>{tr('View details')}</small>}
             </span>
           </summary>
           <div className="expense-detail-body">
@@ -100,14 +104,14 @@ export function renderExpenseRows(ctx:ExpenseRowsContext,list:Expense[],personal
               <b>{money(personalOnly ? c.lines[i].values[it.people.indexOf(me)] || 0 : c.lines[i].total, b.currency)}</b>
             </p>
           ))}
-          {!personalOnly && <><h3>Final consumption after charges & voucher</h3>
+          {!personalOnly && <><h3>{tr('Final consumption after charges & voucher')}</h3>
           {Object.entries(c.consumed).map(([p, v]) => (
             <p key={p}>
               <span>{name(p)}</span>
               <b>{fmt(v)}</b>
             </p>
           ))}</>}
-          {!personalOnly && <><h3>Cash paid</h3>
+          {!personalOnly && <><h3>{tr('Cash paid')}</h3>
           {Object.entries(c.paid).map(([p, v]) => (
             <p key={p}>
               <span>{name(p)}</span>
@@ -135,33 +139,34 @@ export type ExpenseFiltersProps={
 };
 
 export function ExpenseFilters({e,showSearch,start,setStart,end,setEnd,cat,setCat,payerFilter,setPayerFilter,statusFilter,setStatusFilter,activityFilter,setActivityFilter,merchant,setMerchant,setExpenseMine,setPlannerSelection}:ExpenseFiltersProps){
+  const {tr}=useTr();
   return (<section className="filters expense-filters">
                       <span className="filter-label"><SlidersHorizontal size={17} /> Filter</span>
-                      <Field label="From">
+                      <Field label={tr("From")}>
                         <input
                           type="date"
                           value={start}
                           onChange={(v) => setStart(v.target.value)}
                         />
                       </Field>
-                      <Field label="To">
+                      <Field label={tr("To")}>
                         <input
                           type="date"
                           value={end}
                           onChange={(v) => setEnd(v.target.value)}
                         />
                       </Field>
-                      <Field label="Category">
+                      <Field label={tr("Category")}>
                         <Pick
-                          label="Category"
+                          label={tr("Category")}
                           value={cat}
                           options={["All", ...categories]}
                           onChange={setCat}
                         />
                       </Field>
-                      <Field label="Paid by"><Pick label="Paid by" value={payerFilter} options={[{id:'',name:'Anyone'},...e.people]} onChange={setPayerFilter}/></Field><Field label="Payment timing"><Pick label="Payment timing" value={statusFilter} options={[{id:'All',name:'All statuses'},{id:'paid',name:'Paid'},{id:'postpaid',name:"Business unpaid"},{id:'prepaid',name:"Business paid in advance"}]} onChange={setStatusFilter}/></Field>
-                      {e.kind==='trip'&&<Field label="Trip activity"><Pick label="Trip activity" value={activityFilter} options={[{id:'',name:'All activities'},...e.activities.map(a=>({id:a.id,name:a.name}))]} onChange={setActivityFilter}/></Field>}
-                      {showSearch&&<Field label="Merchant"><input value={merchant} onChange={event=>setMerchant(event.target.value)} placeholder="Search merchants"/></Field>}
+                      <Field label={tr("Paid by")}><Pick label={tr("Paid by")} value={payerFilter} options={[{id:'',name:'Anyone'},...e.people]} onChange={setPayerFilter}/></Field><Field label={tr("Payment timing")}><Pick label={tr("Payment timing")} value={statusFilter} options={[{id:'All',name:'All statuses'},{id:'paid',name:'Paid'},{id:'postpaid',name:"Business unpaid"},{id:'prepaid',name:"Business paid in advance"}]} onChange={setStatusFilter}/></Field>
+                      {e.kind==='trip'&&<Field label={tr("Trip activity")}><Pick label={tr("Trip activity")} value={activityFilter} options={[{id:'',name:'All activities'},...e.activities.map(a=>({id:a.id,name:a.name}))]} onChange={setActivityFilter}/></Field>}
+                      {showSearch&&<Field label={tr("Merchant")}><input value={merchant} onChange={event=>setMerchant(event.target.value)} placeholder={tr("Search merchants")}/></Field>}
                       <button
                         className="text-button"
                         onClick={() => {

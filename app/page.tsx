@@ -1,5 +1,6 @@
 import ExpenseApp from './trip-app';
 import GlobalApp from './nx/global-app';
+import {SpaceLangProvider} from './space-lang';
 import PublicLanding from './public-landing';
 import {getChatGPTUser} from './chatgpt-auth';
 import {createTripShareSession} from './session';
@@ -15,5 +16,5 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   // Opening a specific space (or any legacy link) shows that space; the bare address shows Home, Spaces, Settle and Me.
   const inSpace=['space','group','simple','activity','tab','view','new'].some(key=>params.has(key));
   if(!inSpace)return <GlobalApp key={user.id} email={user.email} session={session}/>;
-  return <ExpenseApp key={user.id} authenticatedEmail={user.email} authenticatedAccount={user.id} authenticatedSession={session}/>;
+  return <SpaceLangProvider><ExpenseApp key={user.id} authenticatedEmail={user.email} authenticatedAccount={user.id} authenticatedSession={session}/></SpaceLangProvider>;
 }
