@@ -17,7 +17,7 @@ const Editor=(await vite.ssrLoadModule('/app/expense-editor.tsx')).default,Payme
 let root,container;
 afterEach(async()=>{if(root)await act(async()=>root.unmount());root=null;document.body.innerHTML='';win.localStorage.clear()});after(async()=>{await vite.close();await win.happyDOM.cancelAsync()});
 async function mount(node){container=document.createElement('div');document.body.append(container);root=createRoot(container);await act(async()=>root.render(node))}
-async function openPayment(){await click(document.querySelector('.payment-person-trigger'));await click([...document.querySelectorAll('button')].find(n=>n.textContent==='Record payment'))}
+async function openPayment(){await click(document.querySelector('.settle-act'))}
 async function click(node){assert.ok(node,'Expected a visible action');await act(async()=>{node.click();await Promise.resolve()})}
 function fixture(){const e=normalize({name:'QA Test',people:['A','B'],bills:[],payments:[]}),b=blankExpense(e,'A');b.merchant='QA meal';b.items[0].amount=10000;e.expenses=[b];return {e,b}}
 test('Pinned editor save still requires explicit review for edits, Escape calls the guarded parent close once',async()=>{const {e,b}=fixture();let saved=0,closed=0;await mount(React.createElement(Editor,{event:e,initial:b,busy:false,stickyActions:true,onSave:async entity=>{assert.equal(entity.id,b.id);saved++;return true},onCancel:()=>closed++}));const save=document.querySelector('.expense-save-footer .save');assert.equal(save.disabled,true);const review=[...document.querySelectorAll('label')].find(n=>n.textContent.includes('I reviewed the new split'));await click(review?.querySelector('[role=checkbox]'));assert.equal(save.disabled,false);await click(save);assert.equal(saved,1);await act(async()=>document.querySelector('[data-primary-amount]').dispatchEvent(new win.KeyboardEvent('keydown',{key:'Escape',bubbles:true})));assert.equal(closed,1)});
@@ -85,7 +85,7 @@ test('Selecting one bill keeps card, review, copying and payment payload on that
   const filter=document.querySelector('.settlement-option-filter select');
   await act(async()=>{filter.value=second.id;filter.dispatchEvent(new win.Event('change',{bubbles:true}))});
   assert.equal(document.querySelector('.payment-person-trigger').getAttribute('aria-label'),'B pays A, RM 20.00');
-  assert.match(document.querySelector('.settlement-summary-details summary').textContent,/RM 20.00/);
+  assert.match(document.querySelector('.settle-metrics').textContent,/RM 20.00/);
   await click([...document.querySelectorAll('button')].find(n=>n.textContent==='Copy payment list'));
   assert.match(copied,/Total still to pay: RM 20.00/);
   assert.doesNotMatch(copied,/QA meal|RM 60.00/);

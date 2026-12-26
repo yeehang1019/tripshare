@@ -26,7 +26,12 @@ const selfMembers=Object.fromEntries(Object.entries(workspace.data?.selfMembers|
 console.log(JSON.stringify({owner:owner.replace(/^(.).*(@.*)$/,'$1***$2'),spaces:rows.map(r=>r.summary),confirmedIdentities:Object.keys(selfMembers).length,skipped,problems,note:'Friends must be invited again after import; their account links are not part of the export.'},null,2));
 if(out){
  const lines=['-- TripShare import (generated). Review, then run once with wrangler d1 execute.','BEGIN TRANSACTION;'];
- for(const {t} of rows)lines.push(`INSERT OR IGNORE INTO trips (id,owner,owner_email,data,revision,invite,mutation_id) VALUES (${[t.id,owner,owner,JSON.stringify(t.data),t.revision,randomBytes(16).toString('hex'),null].map(q).join(',')});`);
+ // D1 limits one statement to ~100KB: insert an empty row, then append the JSON in guarded chunks (a rerun appends nothing).
+ for(const {t} of rows){
+  lines.push(`INSERT OR IGNORE INTO trips (id,owner,owner_email,data,revision,invite,mutation_id) VALUES (${[t.id,owner,owner,'',t.revision,randomBytes(16).toString('hex'),null].map(q).join(',')});`);
+  const chars=Array.from(JSON.stringify(t.data));
+  for(let at=0;at<chars.length;at+=40000)lines.push(`UPDATE trips SET data=data||${q(chars.slice(at,at+40000).join(''))} WHERE id=${q(t.id)} AND length(data)=${at};`);
+ }
  const data=JSON.stringify({style:workspace.data?.style||'arcade',sound:!!workspace.data?.sound,haptics:!!workspace.data?.haptics,templates:[],fx:workspace.data?.fx||{MYR:1},selfMembers});
  lines.push(`INSERT OR IGNORE INTO personal_workspace (email,data,revision) VALUES (${q(owner)},${q(data)},0);`);
  lines.push(`INSERT OR IGNORE INTO app_owner (id,user,email) VALUES ('primary',${q(owner)},${q(owner)});`,'COMMIT;');

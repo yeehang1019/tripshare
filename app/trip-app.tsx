@@ -260,7 +260,7 @@ export default function TripApp({ shared = false, authenticatedEmail = "", authe
     setCat("All");
     setMerchant("");
     setSettlementBillFilter('');setSettlementDirection('all');
-    setSettlementScope(rec.owner?"everyone":(!shared&&!!rec.person)?"mine":"everyone");
+    setSettlementScope(!shared&&!!rec.person?"mine":"everyone");
     if(!routeReady&&!applyingPop.current){const params=new URLSearchParams(window.location.search);setTab(readRoute(params,allowedFor(rec)))}
     setBill(null);
     setActivity(null);
@@ -499,7 +499,7 @@ setPlannerDirty(false);setTemplateDirty(false);
       if(next==='Settlement'){
         const personalDirection=hasPersonalAccess&&me?direction:'all';
         setSettlementDirection(personalDirection);
-        setSettlementScope(isMember||personalDirection!=='all'?'mine':'everyone');
+        setSettlementScope(isMember||personalDirection!=='all'||(!shared&&!!rec.person)?'mine':'everyone');
         setSettlementBillFilter('');
       }
       clearUnsavedInput();setFocusExpense('');setActivityFilter('');setFocusActivity('');setTab(next);
@@ -919,7 +919,7 @@ setPlannerDirty(false);setTemplateDirty(false);
                     onExpense={a=>add("simple",a,true)} focusActivity={focusActivity} onOpenMoney={id=>switchSpace("money",id)} onShare={whatsapp}/ >}</>
                 )}
                 {((tab === "Expenses" && canViewGroup) || (tab === "My spending" && hasPersonalAccess)) && renderExpensesTab({tab,e,fmt,billCalc,hasPersonalAccess,me,name,filtered,activityFilter,switchSpace,setActivityFilter,merchant,setMerchant,cat,start,end,expenseMine,payerFilter,statusFilter,setCat,setStart,setEnd,setExpenseMine,setPayerFilter,setStatusFilter,expenseFilters,navigate,sum,donut,bars,rec,focusExpense,setFocusExpense,expenseRows,edit,shared,user,removeExpenseFromList,jumpEpoch})}
-                {tab === "Settlement" && renderSettlement({settlementScope,settlementCount,settlementBillFilter,settlementReviews,settlementDirection,name,me,selectedSettlementBill,setSettlementBillFilter,visibleTransfers,isMember,navigate,sum,e,rec,authenticatedSession,whatsapp,shareText,can,shared,allGroupsLoaded,loadAcrossGroups,crossGroupBalances,allGroupsBusy,crossGroupTotals,choose,unselectedOwnerGroups,records,setSelectedSettlement,busy,fmt,load,groupMemory,visiblePayments,ask})}
+                {tab === "Settlement" && renderSettlement({setSettlementScope,settlementScope,settlementCount,settlementBillFilter,settlementReviews,settlementDirection,name,me,selectedSettlementBill,setSettlementBillFilter,visibleTransfers,isMember,navigate,sum,e,rec,authenticatedSession,whatsapp,shareText,can,shared,allGroupsLoaded,loadAcrossGroups,crossGroupBalances,allGroupsBusy,crossGroupTotals,choose,unselectedOwnerGroups,records,setSelectedSettlement,busy,fmt,load,groupMemory,visiblePayments,ask})}
                 {tab === "Settings" && !shared && rec.owner && renderSettings({e,accessInfo,can,setTarget,setTargetPerson,setRole,setPermissions,busy,send,memberName,setMemberName,setNotice,name,ask,rec,setConfirm,setId,setTab,setBill,setActivity,setPayment,setSettings,setPlannerDirty,setTemplateDirty,setCreating,setTemplateSource,billCalc,fmt,setError,settings,bill,payment,activity,plannerDirty,templateDirty,authenticatedSession,setToolsDirty,navigate,user})}
               </>
             )}

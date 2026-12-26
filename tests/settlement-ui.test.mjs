@@ -36,13 +36,13 @@ test('Payment workspace groups by payee, filters bill choices to visible obligat
  const hidden=blankExpense(e,'C');hidden.merchant='PRIVATE_C_ONLY';hidden.items[0].people=['C'];hidden.items[0].weights=[1];hidden.items[0].amount=1000;e.expenses.push(hidden);
  const s=ledger(e),transfers=s.transfers.filter(t=>t.from==='B'||t.to==='B');
  const html=renderToStaticMarkup(React.createElement(Payments,{event:e,group:'g',revision:1,session:'',transfers,claims:s.claims,calculations:s.calculations,canRecord:true,onRefresh:async()=>true,payout:()=>null}));
- assert.match(html,/Pay A/);assert.match(html,/Dinner/);assert.doesNotMatch(html,/PRIVATE_C_ONLY/);assert.match(html,/Select payments/);assert.doesNotMatch(html,/Record selected/);assert.doesNotMatch(html,/checked=""/);assert.match(html,/Copy payment list/);assert.doesNotMatch(html,/Search|欠我|Note \/ method/);
+ assert.match(html,/A receives/);assert.match(html,/Dinner/);assert.doesNotMatch(html,/PRIVATE_C_ONLY/);assert.match(html,/Select payments/);assert.doesNotMatch(html,/Record selected/);assert.doesNotMatch(html,/checked=""/);assert.match(html,/Copy payment list/);assert.doesNotMatch(html,/Search|欠我|Note \/ method/);
  const read=renderToStaticMarkup(React.createElement(Payments,{event:e,group:'g',revision:1,session:'',transfers,claims:s.claims,calculations:s.calculations,canRecord:false,onRefresh:async()=>true,payout:()=>null}));assert.doesNotMatch(read,/Record payment|Record selected|type="checkbox"/);
 });
 test('KL House UI separates net/cash/offset, explains dynamic ordering, and personal Who pays whom retains RM16.40',async()=>{
  const {default:Payments}=await vite.ssrLoadModule('/app/settlement-payments.tsx');const e=klHousePair(),s=ledger(e);
  const html=renderToStaticMarkup(React.createElement(Payments,{event:e,group:'g',revision:1,session:'',transfers:s.transfers,claims:s.claims,calculations:s.calculations,canRecord:true,onRefresh:async()=>true,payout:()=>null}));
- assert.match(html,/class="transfer payment-card"/);assert.match(html,/Still to pay/);assert.match(html,/aria-expanded="false"/);const detail=renderToStaticMarkup(React.createElement(Calculation,{calculation:s.calculations[0],currency:e.settlement}));assert.match(detail,/Left after payments/);assert.match(detail,/Cancelled out/);assert.doesNotMatch(detail,/aria-label="How amounts cancel out"/);assert.doesNotMatch(html,/Paid \(net\)|Applied[^<]*-RM|Applied[^<]*RM -/);
+ assert.match(html,/class="transfer payment-card settle-row"/);assert.match(html,/Still to pay/);assert.match(html,/aria-expanded="false"/);const detail=renderToStaticMarkup(React.createElement(Calculation,{calculation:s.calculations[0],currency:e.settlement}));assert.match(detail,/Left after payments/);assert.match(detail,/Cancelled out/);assert.doesNotMatch(detail,/aria-label="How amounts cancel out"/);assert.doesNotMatch(html,/Paid \(net\)|Applied[^<]*-RM|Applied[^<]*RM -/);
  assert.doesNotMatch(html.replaceAll("电费去",""),/[\p{Script=Han}]/u);
  assert.doesNotMatch(detail,/offset-settled-bills|14 bills|25\/09\/2026/);
  const rows=detail.match(/<tr class="settlement-bill-row"[^]*?<\/tr>/g);

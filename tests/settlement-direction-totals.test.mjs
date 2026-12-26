@@ -54,6 +54,6 @@ test('On-screen summary splits pay and receive for a one-person view',async()=>{
  const React=await import('react'),{renderToStaticMarkup}=await import('react-dom/server'),{default:Payments}=await vite.ssrLoadModule('/app/settlement-payments.tsx');
  const {e,s}=scenario(),mine=s.transfers.filter(t=>t.from==='Ali'||t.to==='Ali');
  const html=renderToStaticMarkup(React.createElement(Payments,{event:e,group:'qa',revision:1,session:'',person:'Ali',selfPerson:'Ali',transfers:mine,claims:s.claims,calculations:s.calculations,canRecord:false,onRefresh:async()=>true,payout:()=>null}));
- const summary=html.slice(html.indexOf('<summary>'),html.indexOf('</summary>'));
- assert.match(summary,/You pay <\/span><strong>RM 45\.00/);assert.match(summary,/You receive <\/span><strong>RM 76\.66/);assert.doesNotMatch(summary,/121\.66/);
+ const summary=html.slice(html.indexOf('settle-metrics'),html.indexOf('<details'));
+ assert.match(summary,/You pay<\/span><strong>RM 45\.00/);assert.match(summary,/You receive<\/span><strong>RM 76\.66/);assert.doesNotMatch(summary,/121\.66/);
 });

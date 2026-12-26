@@ -1,3 +1,15 @@
+# Settlement page redesign, option A (branch feature/merged-app)
+
+Scope: presentation and default view only. No ledger, API, schema or permission change; recording, batch, undo, reminders, exports and the full calculation table are unchanged.
+
+What changed: a Mine / Everyone switch (confirmed-identity members now open on Mine, including owners); Mine shows You pay and Pays you as separate sections with a single primary action per row (Paid / Received) and a collapsed "Others" line that switches to Everyone; Everyone groups by receiver (name receives, people and bill count, total). Rows expand to the existing per-bill calculation. The red "Unpaid" chip is gone; only partial states (partly paid / partly cancelled out) are shown. Direction totals are shown as two summary cards and the per-pair list stays under "Total settlement".
+
+Verified with the real KL House data in a local test database (YH as self): You pay RM 235.50 (ET 211.14 = 20.53+23.60+5.50+31.51+130.00, FZ 24.36), Pays you RM 205.17, Everyone RM 822.56 (ET 552.65, FZ 64.74, YH 205.17). The record dialog opens with the full amount and all source bills selected; nothing was submitted. Geometry at 375 and 1280: no horizontal overflow, no control under 44px. Types clean, full suite 351/351 (assertions updated for the new markup and interaction: Paid button instead of expand-then-Record; "A receives" headings; totals in the summary cards; amounts unchanged).
+
+Not verified: real phones, dark mode of the new rows (only light checked in the app theme), shared-member and PIN views.
+
+Verdict: KEEP. IMPROVE LATER: remove the legacy hero text above the switch; translate to Chinese in the space-pages pass.
+
 # Merged app: personal ledger, new shell, Access sign-in (branch feature/merged-app)
 
 Scope: additive. Existing spaces, ledger arithmetic, permissions and APIs are unchanged.

@@ -10,6 +10,7 @@ import {RecordT} from './trip-types';
 
 // Extracted from TripApp unchanged: the values the markup used to close over are passed in ctx.
 export type SettlementContext={
+  setSettlementScope:Dispatch<SetStateAction<"mine" | "everyone">>;
   settlementScope:"mine" | "everyone";
   settlementCount:number;
   settlementBillFilter:string;
@@ -48,9 +49,11 @@ export type SettlementContext={
 };
 
 export function renderSettlement(ctx:SettlementContext){
-  const {settlementScope,settlementCount,settlementBillFilter,settlementReviews,settlementDirection,name,me,selectedSettlementBill,setSettlementBillFilter,visibleTransfers,isMember,navigate,sum,e,rec,authenticatedSession,whatsapp,shareText,can,shared,allGroupsLoaded,loadAcrossGroups,crossGroupBalances,allGroupsBusy,crossGroupTotals,choose,unselectedOwnerGroups,records,setSelectedSettlement,busy,fmt,load,groupMemory,visiblePayments,ask}=ctx;
+  const {setSettlementScope,settlementScope,settlementCount,settlementBillFilter,settlementReviews,settlementDirection,name,me,selectedSettlementBill,setSettlementBillFilter,visibleTransfers,isMember,navigate,sum,e,rec,authenticatedSession,whatsapp,shareText,can,shared,allGroupsLoaded,loadAcrossGroups,crossGroupBalances,allGroupsBusy,crossGroupTotals,choose,unselectedOwnerGroups,records,setSelectedSettlement,busy,fmt,load,groupMemory,visiblePayments,ask}=ctx;
+  const canChooseScope=!isMember&&!shared&&!!rec.person&&e.people.some(p=>p.id===rec.person);
+  const others=sum!.transfers.filter(t=>t.from!==me&&t.to!==me);
   return (
-                  <section className="settlement-page">
+                  <section className="settlement-page settle-v2">
                     <div className="settlement-hero">
                       <div>
                         <p className="eyebrow">{settlementScope === "mine" ? "MY SETTLEMENT" : "Payments to settle"}</p>
@@ -63,7 +66,7 @@ export function renderSettlement(ctx:SettlementContext){
                       </div>
 
                     </div>
-                    {!isMember&&settlementScope!=="everyone"&&<div className="settlement-scope-row"><p className="settlement-everyone-label">{settlementDirection==="owe"?"You owe":"You're owed"}</p>{<button className="text-button" onClick={()=>navigate("Settlement")}>View everyone</button>}</div>}
+                    {canChooseScope&&<div className="settle-scope" role="group" aria-label="Settlement view"><button type="button" aria-pressed={settlementScope==="mine"} onClick={()=>{setSettlementScope("mine");setSettlementBillFilter("")}}>Mine</button><button type="button" aria-pressed={settlementScope==="everyone"} onClick={()=>setSettlementScope("everyone")}>Everyone</button></div>}
                     {sum!.calculations.some(c=>(settlementScope==='everyone'||c.from===me||c.to===me)&&(c.unappliedForward||c.unappliedReverse))&&<section className="panel"><h3>Payments to check</h3><p>A recorded payment no longer matches its original bill. It hasn't reduced a newer bill. Check it before paying again.</p>{sum!.calculations.filter(c=>(settlementScope==='everyone'||c.from===me||c.to===me)&&(c.unappliedForward||c.unappliedReverse)).map(c=><SettlementCalculation key={JSON.stringify([c.from,c.to])} calculation={c} currency={e.settlement}/>)}</section>}
 <div className="settlement-layout">
                     <div className="settlement-current">
@@ -78,7 +81,7 @@ export function renderSettlement(ctx:SettlementContext){
                       </> : <p className="muted">Choose your name in each Trip or Money space to see your totals.</p>}
                       {allGroupsLoaded&&unselectedOwnerGroups>0&&<details className="cross-space-warning"><summary>Incomplete total · {unselectedOwnerGroups} spaces excluded</summary><p>Confirm your own member in Profile for: {records.filter(r=>!r.person).map(r=>r.data.name).join(', ')}.</p></details>}</div>
                     </details>}
-                    </>} person={settlementScope==='mine'?me:undefined} onSelect={t=>setSelectedSettlement(JSON.stringify([t.from,t.to]))} owner={rec.owner} key={rec.id+settlementScope+settlementDirection} event={e} group={rec.id} revision={rec.revision} session={authenticatedSession} transfers={visibleTransfers} claims={sum!.claims} calculations={sum!.calculations} canRecord={can('settle')} disabled={busy} onRemind={(t,b)=>whatsapp(`${e.name}${b?' · '+b.title:''}\n${finalDueLines([t],name,fmt)}\nPlease check the shared event for the current balance.`)} onRefresh={async()=>{const ok=await load(true);return ok?groupMemory.current.get(rec.id)?.record||false:false}}/>
+                    </>} person={settlementScope==='mine'?me:undefined} others={settlementScope==='mine'&&!settlementBillFilter?{count:others.length,amount:others.reduce((n,t)=>n+t.amount,0)}:undefined} onScope={canChooseScope?()=>setSettlementScope('everyone'):undefined} onSelect={t=>setSelectedSettlement(JSON.stringify([t.from,t.to]))} owner={rec.owner} key={rec.id+settlementScope+settlementDirection} event={e} group={rec.id} revision={rec.revision} session={authenticatedSession} transfers={visibleTransfers} claims={sum!.claims} calculations={sum!.calculations} canRecord={can('settle')} disabled={busy} onRemind={(t,b)=>whatsapp(`${e.name}${b?' · '+b.title:''}\n${finalDueLines([t],name,fmt)}\nPlease check the shared event for the current balance.`)} onRefresh={async()=>{const ok=await load(true);return ok?groupMemory.current.get(rec.id)?.record||false:false}}/>
 
                     </div>
                     <div className="panel settlement-side">

@@ -891,3 +891,44 @@ html body,:root[data-theme=night] body{background-color:var(--background)!import
 
 .agong-movement-form { margin-block: .75rem; padding: .75rem; border: 1px solid var(--border); border-radius: .75rem; }
 .agong-fund .agong-history-row > span { min-inline-size: 0; }
+
+/* Settlement v2: mine-first rows, compact totals, one primary action per row. */
+.settle-v2 .settle-scope{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--fill-ghost-hover,rgba(0,0,0,.05));margin:0 0 12px}
+.settle-v2 .settle-scope button{min-height:44px;min-width:88px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:var(--text-secondary,inherit);font:inherit;font-weight:500;cursor:pointer}
+.settle-v2 .settle-scope button[aria-pressed=true]{background:var(--surface-2,#fff);color:var(--text-primary,inherit);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.settle-v2 .settle-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:0 0 14px}
+.settle-v2 .settle-metrics>div{padding:12px 14px;border-radius:14px;background:var(--fill-ghost-hover,rgba(0,0,0,.05));display:grid;gap:2px}
+.settle-v2 .settle-metrics span{font-size:13px;color:var(--text-secondary,inherit)}
+.settle-v2 .settle-metrics strong{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.settle-v2 .settle-section{margin:0 0 14px}
+.settle-v2 .settle-section>h3,.settle-v2 .settle-section>summary{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0;padding:6px 0;font-size:13px;font-weight:500;color:var(--text-secondary,inherit);list-style:none}
+.settle-v2 .settle-section>summary::-webkit-details-marker{display:none}
+.settle-v2 .settle-section>summary>span{display:grid;gap:1px;font-weight:600;color:var(--text-primary,inherit);font-size:15px}
+.settle-v2 .settle-section>summary small{font-size:12px;font-weight:400;color:var(--text-secondary,inherit)}
+.settle-v2 .settle-section>h3 strong,.settle-v2 .settle-section>summary>strong{font-variant-numeric:tabular-nums;color:var(--text-primary,inherit);font-size:15px}
+.settle-v2 .settle-row{padding:0;border:0;border-top:1px solid var(--border,rgba(0,0,0,.08));border-radius:0;background:transparent;box-shadow:none;margin:0}
+.settle-v2 .settle-row-main{display:flex;align-items:center;gap:10px;min-height:56px}
+.settle-v2 .settle-row-main>.payment-person-trigger{flex:1 1 auto;min-width:0;min-height:44px;display:flex;align-items:center;gap:10px;padding:6px 0;border:0;background:transparent;text-align:start}
+.settle-v2 .settle-row-main>.payment-person-trigger>span{flex:1 1 auto;min-width:0;display:grid;gap:1px}
+.settle-v2 .settle-row-main>.payment-person-trigger>span>b{font-weight:600;overflow-wrap:anywhere}
+.settle-v2 .settle-row-main>.payment-person-trigger>span>small{font-size:12px;color:var(--text-secondary,inherit)}
+.settle-v2 .settle-row-main>.payment-person-trigger>strong{flex:none;font-variant-numeric:tabular-nums;font-weight:600}
+.settle-v2 .settle-act{flex:none;min-height:44px;min-width:84px;padding:0 16px;border-radius:999px}
+.settle-v2 .settle-others{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:48px;padding:0;border:0;border-top:1px solid var(--border,rgba(0,0,0,.08));background:transparent;color:var(--text-secondary,inherit);font:inherit;cursor:pointer}
+.settle-v2 .settle-others strong{font-variant-numeric:tabular-nums;font-weight:500}
+.settle-v2 .settlement-summary-details>summary{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.workspace-app .settle-v2 .settle-row>.settle-row-main{flex-wrap:nowrap!important;align-items:center!important;gap:10px!important}
+.workspace-app .settle-v2 .settle-row-main>.payment-person-trigger{width:auto!important;flex:1 1 0!important;min-width:0!important;display:flex!important;align-items:center!important;gap:10px!important}
+.workspace-app .settle-v2 .settle-row-main>.settle-act{width:auto!important;flex:0 0 auto!important;min-width:84px!important}
+.workspace-app .settle-v2 .settle-row-main>input[type=checkbox]{flex:none}
+.workspace-app .settle-v2 .settle-metrics strong{font-size:22px!important;font-weight:600!important;line-height:1.2}
+.workspace-app .settle-v2 .settle-metrics span{font-size:13px!important}
+.workspace-app .settle-v2 .settle-scope{display:inline-flex!important;width:fit-content!important;max-width:100%}
+.workspace-app .settle-v2 .settle-scope button{width:auto!important;flex:none}
+.workspace-app .settle-v2 .settlement-recipient.settle-section>summary{display:flex!important;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:10px 0 6px;cursor:default;pointer-events:none}
+.workspace-app .settle-v2 .settlement-recipient.settle-section>summary>strong{font-size:15px}
+.workspace-app .settle-v2 .settlement-recipient.settle-section{margin:0 0 6px;padding:0;border:0;background:transparent}
+.workspace-app .settle-v2 .settle-row-main>.payment-person-trigger{flex-wrap:nowrap!important}
+.workspace-app .settle-v2 .settle-row-main>.payment-person-trigger>strong{white-space:nowrap!important;flex:none!important;margin-inline-start:auto}
+.workspace-app .settle-v2 .settle-row-main>.payment-person-trigger>span{flex:1 1 0!important;min-width:0!important}
+.workspace-app .settle-v2 .settle-row-main>.payment-person-trigger>span>small{overflow-wrap:anywhere}
