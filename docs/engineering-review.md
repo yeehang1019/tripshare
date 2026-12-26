@@ -1,3 +1,11 @@
+# Redesign stage 2: space Home (2026-12-27)
+
+- Order: owe/owed cards, next trip, recent expenses (category icons), this month, charts. Two columns at >=1100px.
+- Presentation only; no ledger, API, schema or permission change.
+- Verified: full tests, tsc, build; local QA Money space at 375 (light/dark) and 1280 (light), no horizontal overflow, no undersized Home buttons.
+- Not verified: 1280 dark, trip Overview (a different component, not redesigned), personal-member view, real phones.
+- Verdict: KEEP / IMPROVE LATER.
+
 # Redesign stage 1: Expenses and Settle up (2026-12-27)
 
 - Expenses opens with what you owe / are owed (existing transfers, confirmed member only), then month total and share; one card per day; the per-row menu is hidden on phones (Edit/Delete remain in the bill details and swipe).

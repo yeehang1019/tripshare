@@ -87,3 +87,36 @@
  :root:root:root .workspace-app .settle-v2 article.settle-row .payment-person-trigger>strong{grid-column:2;justify-self:start;text-align:left;white-space:nowrap}
  :root:root:root .workspace-app .settle-v2 article.settle-row .payment-person-trigger>span{text-align:left;overflow-wrap:anywhere}
 }
+
+/* ---- Redesigned space Home ---- */
+:root:root:root .workspace-app .money-home{display:flex;flex-direction:column;gap:14px}
+:root:root:root .workspace-app .money-home>*{margin:0!important}
+:root:root:root .workspace-app .money-home .home-balances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+:root:root:root .workspace-app .money-home .home-balance{display:flex;flex-direction:column;gap:6px;padding:16px!important;border-radius:24px!important;background:var(--surface)!important;border:1px solid var(--border)!important;box-shadow:0 8px 28px rgba(20,28,60,.08)!important;min-width:0}
+:root:root:root .workspace-app .money-home .home-balance>span{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--text-secondary)}
+:root:root:root .workspace-app .money-home .home-balance>strong{font-size:clamp(20px,6.4vw,30px)!important;letter-spacing:-.6px;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+:root:root:root .workspace-app .money-home .home-balance.owes:not(.is-zero)>strong{color:var(--color-negative)!important}
+:root:root:root .workspace-app .money-home .home-balance.owed:not(.is-zero)>strong{color:var(--color-positive)!important}
+:root:root:root .workspace-app .money-home .home-balance>p{margin:0;font-size:13px;color:var(--text-secondary);overflow-wrap:anywhere}
+:root:root:root .workspace-app .money-home .balance-go{margin-top:auto;align-self:flex-start;min-height:44px;border-radius:999px;border:0;background:var(--primary);color:var(--primary-foreground)!important;display:inline-flex;gap:6px;align-items:center;padding:0 16px}
+:root:root:root .workspace-app .money-home .balance-go *{color:inherit!important}
+:root:root:root .workspace-app .money-home :is(.next-trip,.home-recent,.home-snapshot,.home-charts){background:var(--surface)!important;border:1px solid var(--border)!important;border-radius:20px!important;box-shadow:none!important;padding:14px 16px!important}
+:root:root:root .workspace-app .money-home .home-recent h2,:root:root:root .workspace-app .money-home .home-snapshot h2{font-size:15px!important;margin:0}
+:root:root:root .workspace-app .money-home .home-expense{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 0;background:transparent;border:0;border-top:1px solid var(--border);border-radius:0;text-align:left;color:var(--text)}
+:root:root:root .workspace-app .money-home .home-recent .section-title+.home-expense{border-top:0}
+:root:root:root .workspace-app .money-home .home-category{width:36px;height:36px;border-radius:12px;background:var(--border);display:grid;place-items:center;flex:none;font-style:normal}
+:root:root:root .workspace-app .money-home .home-expense>span:first-of-type{flex:1;min-width:0;overflow-wrap:anywhere}
+:root:root:root .workspace-app .money-home .home-expense>span:last-child{text-align:right;white-space:nowrap;flex:none}
+:root:root:root .workspace-app .money-home .home-expense span>b{display:block;font-weight:600}
+:root:root:root .workspace-app .money-home .home-expense small{display:block;font-size:12.5px;color:var(--text-secondary)}
+@media(max-width:360px){:root:root:root .workspace-app .money-home .home-balances{grid-template-columns:minmax(0,1fr)}}
+:root:root:root .workspace-app .money-home .home-recent .home-expense{background:transparent!important;box-shadow:none!important;border-width:1px 0 0!important;border-radius:0!important;margin:0!important;padding:10px 0!important}
+:root:root:root .workspace-app .money-home .home-recent .section-title{margin:0!important;padding:0 0 4px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+:root:root:root .workspace-app .money-home .home-recent .section-title+.home-expense{border-top:0!important}
+:root:root:root .workspace-app .money-home{align-items:stretch!important}
+@media(min-width:1100px){
+ :root:root:root .workspace-app .money-home{display:grid!important;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)!important;align-items:start!important}
+ :root:root:root .workspace-app .money-home>*{grid-column:1 / -1!important;width:100%}
+ :root:root:root .workspace-app .money-home>.home-recent{grid-column:1!important}
+ :root:root:root .workspace-app .money-home>.home-snapshot{grid-column:2!important}
+}
