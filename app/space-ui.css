@@ -1,0 +1,23 @@
+/* One look for the shell and the space screens: the same colours as nx.css. */
+:root:root:root[data-theme=light]{--background:#eceef3;--surface:#fff;--surface-glass:rgba(255,255,255,.72);--surface-row:#fff;--glass-border:rgba(255,255,255,.85);--border:rgba(20,22,30,.08);--text:#15161a;--foreground:#15161a;--text-secondary:#5f6370;--muted:#5f6370;--approved-text-secondary:#5f6370;--primary:#111216;--primary-foreground:#fff;--color-positive:#17724a;--color-negative:#b93c33;--positive:#17724a;--negative:#b93c33;--page-mist:#b9c6e655;--page-light:#d9cdea44;--page-depth:#b9c6e622}
+:root:root:root[data-theme=night]{--background:#101116;--surface:#1c1e27;--surface-glass:rgba(40,42,54,.72);--surface-row:#1c1e27;--glass-border:rgba(255,255,255,.09);--border:rgba(255,255,255,.09);--text:#f2f3f7;--foreground:#f2f3f7;--text-secondary:#a3a7b5;--muted:#a3a7b5;--approved-text-secondary:#a3a7b5;--primary:#f2f3f7;--primary-foreground:#101116;--color-positive:#5fd6a0;--color-negative:#ff8a80;--positive:#5fd6a0;--negative:#ff8a80;--page-mist:#2b3a6666;--page-light:#3a2b5c44;--page-depth:#2b3a6633}
+:root:root .workspace-app .panel{border-radius:20px}
+:root:root .workspace-app .expense-day .stream-line{background:var(--surface-row);padding-inline:12px}
+:root:root .workspace-app .expense-day{border-radius:20px}
+:root:root .workspace-app .expense-day .swipe-reveal:first-of-type .stream-line,:root:root .workspace-app .expense-day>.stream-line:first-of-type{border-radius:16px 16px 0 0}
+:root:root .workspace-app .stream-money .bill-net{display:inline-block;font-weight:600}
+:root:root .workspace-app .stream-money .bill-net.is-lent{color:var(--color-positive)!important}
+:root:root .workspace-app .stream-money .bill-net.is-owe{color:var(--color-negative)!important}
+/* Amounts stay on one line; long names wrap on the left instead. */
+:root:root .workspace-app .expense-stream .stream-money{max-width:58%!important;flex:none;overflow-wrap:normal}
+:root:root .workspace-app .expense-stream .stream-money b,:root:root .workspace-app .expense-stream .stream-money small{white-space:nowrap}
+:root:root .workspace-app .expense-stream .expense-category-icon{width:36px;height:36px;border-radius:12px;background:var(--border);display:grid;place-items:center;flex:none}
+/* The selected scope was white text on a white pill in dark mode. */
+:root:root .workspace-app .settle-scope button[aria-pressed=true]{background:var(--primary)!important;color:var(--primary-foreground)!important}
+:root:root .workspace-app .settle-scope button[aria-pressed=false]{background:transparent!important;color:var(--text-secondary)!important}
+/* Nothing to report: no stray status dot under the title. */
+:root:root .workspace-app .save-status-idle .status-dot{display:none}
+/* Date headings are labels, not cards; rows are the cards. */
+:root:root:root .workspace-app .expense-stream .expense-date{background:transparent!important;box-shadow:none!important;border:0!important;padding-inline:4px}
+:root:root:root .workspace-app .expense-stream .stream-line{background:var(--surface)!important;border:1px solid var(--border)!important;border-radius:16px;margin-bottom:8px;box-shadow:none!important}
+:root:root:root .workspace-app .expense-stream .expense-day{background:transparent!important;box-shadow:none!important;border:0!important}

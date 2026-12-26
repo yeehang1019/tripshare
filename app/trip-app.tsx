@@ -177,7 +177,7 @@ export default function TripApp({ shared = false, authenticatedEmail = "", authe
     const savedMotion = localStorage.getItem("tripshare-motion");
     const upgradedMotion=localStorage.getItem("tripshare-motion-upgraded")==="yes";
     localStorage.setItem("tripshare-motion-upgraded","yes");
-    setTheme(localStorage.getItem("tripshare-lighting-explicit")==="1"&&(["light","night","system"].includes(savedTheme||"")) ? savedTheme as ThemeMode : "light");
+    setTheme(localStorage.getItem("tripshare-lighting-explicit")==="1"&&(["light","night","system"].includes(savedTheme||"")) ? savedTheme as ThemeMode : "system");
     const restoredPalette = resolvePalette(savedPalette);
     if (restoredPalette) setPalette(restoredPalette);
     if (["full", "smooth", "battery"].includes(savedMotion || "") && (upgradedMotion||savedMotion==="battery")) setMotionMode(savedMotion as MotionMode);
@@ -188,7 +188,7 @@ export default function TripApp({ shared = false, authenticatedEmail = "", authe
           if (!preference) return;
           const syncedPalette = resolvePalette(preference.palette);
           if (syncedPalette&&!appearanceTouched.current) setPalette(syncedPalette);
-          if (!lightingTouched.current&&["system", "light", "night"].includes(preference.mode)){localStorage.setItem("tripshare-lighting-explicit",preference.lightingExplicit?"1":"0");setTheme(preference.mode);}
+          if (!lightingTouched.current&&["system", "light", "night"].includes(preference.mode)){localStorage.setItem("tripshare-lighting-explicit",preference.lightingExplicit?"1":"0");setTheme(preference.lightingExplicit?preference.mode:"system");}
           if (["full", "smooth", "battery"].includes(preference.motion) && (upgradedMotion||preference.motion==="battery")) setMotionMode(preference.motion);
         })
         .catch(() => {});
@@ -228,7 +228,7 @@ export default function TripApp({ shared = false, authenticatedEmail = "", authe
     return stopLighting;
   }, [motionMode, palette, theme,workspace.data.style,workspace.data.haptics]);
   function saveAppearance(nextPalette: PaletteName, nextTheme: ThemeMode, nextMotion: MotionMode, lightingChanged=false) {
-    if(lightingChanged){lightingTouched.current=true;localStorage.setItem("tripshare-lighting-explicit","1")}
+    if(lightingChanged){lightingTouched.current=true;localStorage.setItem("tripshare-lighting-explicit","1");localStorage.setItem("tripshare_nx_mode",theme==="night"?"dark":theme)}
     appearanceTouched.current=true;
     setPalette(nextPalette);
     setTheme(nextTheme);

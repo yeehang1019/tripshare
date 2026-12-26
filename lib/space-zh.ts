@@ -95,7 +95,7 @@ export const zhSpace:Record<string,string>={
 'Home':'首页','Itinerary':'行程','Money tools':'记账工具','Tools':'记账工具','Preview member view':'预览成员视图','Checklist':'清单','My spending':'我的消费','People & Access':'成员与权限','Settings':'设置','More':'更多','Trip planning':'行程规划','Spending':'消费','Space':'空间',
 'Supplier balances, advance payments and bulk edits':'商家余额、预付款和批量修改','More {space} pages':'{space}的更多页面','Space navigation':'空间导航','Workspace sections':'工作区栏目',
 'Appearance':'外观','Choose the look you prefer.':'选择你喜欢的外观。','Lighting':'明暗','Light':'浅色','Dark':'深色','Match device':'跟随设备','Advanced':'高级','Switch space':'切换空间','All spaces · 全部空间':'全部空间','Profile and appearance':'个人资料和外观',
-'Choose a space':'选择空间','Switch between your trips and money spaces.':'在你的旅行和记账空间之间切换。','Find a space':'查找空间','Search spaces…':'搜索空间…','Find a space…':'查找空间…','New Trip':'新建旅行','New Money space':'新建记账空间','Profile':'个人资料','Your current view and preferences.':'你当前的视图和偏好设置。','Your spaces':'你的空间','TripShare':'TripShare','Glass / Neon':'玻璃 / 霓虹','Current space details':'当前空间详情','Close space details':'关闭空间详情',
+'Choose a space':'选择空间','Switch between your trips and money spaces.':'在你的旅行和记账空间之间切换。','Find a space':'查找空间','Search spaces…':'搜索空间…','Find a space…':'查找空间…','New Trip':'新建旅行','New Money space':'新建记账空间','Profile':'个人资料','Your current view and preferences.':'你当前的视图和偏好设置。','Your spaces':'你的空间','TripShare':'TripShare','Current space details':'当前空间详情','Close space details':'关闭空间详情',
 'Language':'语言','Touch feedback on':'触感反馈：开','Touch feedback off':'触感反馈：关','Sound on':'声音：开','Sound off':'声音：关',
 // Home, people, space settings
 "Person's name":'成员名字','Friend’s name':'朋友的名字','Manage':'管理','Member':'成员','Their ChatGPT sign-in email':'对方的登录邮箱','friend@example.com':'friend@example.com','Starting role':'初始角色','Role':'角色','Save access':'保存权限','Create read-only invite':'创建只读邀请','Copy invitation':'复制邀请','They sign in with ChatGPT and don\'t need another password. Invitations last 7 days and allow viewing only. Use Save access to allow editing.':'对方用自己的账号登录，不需要另外的密码。邀请 7 天有效，只能查看；要允许编辑，请用“保存权限”。','Remove sign-in access':'移除登录权限','Cancel invite':'取消邀请','View summary':'查看摘要',
@@ -484,4 +484,8 @@ export const zhSpace:Record<string,string>={
  "Delete expense?":"删除账单？",
  "{name} has a recorded repayment. The linked amount is set aside with this expense and will not reduce newer expenses. You can restore it from Recently deleted.":"{name} 有还款记录。关联的金额会随账单一起搁置，不会抵到新账单上。可以在“最近删除”里恢复。",
  "{name} will be excluded from balances. You can restore it from Recently deleted.":"{name} 会从结算中移除。可以在“最近删除”里恢复。",
+ "You lent {amount}":"你垫付 {amount}",
+ "You owe {amount}":"你应分 {amount}",
+ "Your own {amount}":"自付 {amount}",
+ "Not involved":"与你无关",
 };

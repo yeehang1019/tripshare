@@ -1,3 +1,12 @@
+# Restore deleted bills, one look for shell and spaces (2026-12-27)
+
+- Shipped: "Recently deleted" list with Restore on Expenses (existing restoreExpense permission); a space is copied to the backup store before it is deleted; scripts/restore-backup.mjs writes restore SQL from a backup (preview by default). Space screens use the shell's colours; one saved light/dark choice for both, following the device when unset. Each bill row shows what you advanced or your share of it (per-bill, before repayments). Dark-mode selected scope was white on white, fixed. Stray status dot and the "Glass / Neon" caption removed.
+- No ledger, schema or permission change.
+- Verified: 357/357 tests, tsc, build; local QA space at 375 and 1280, dark and light, no horizontal overflow on the pages viewed (Expenses, Settle up, payment dialog, new-expense form).
+- Not verified: restore script against the live database, the Recently deleted list in a browser, real phones, More/People/Settings/itinerary in dark mode, remaining modals.
+- Not done: full redesign of space screens (this is a restyle), dead code and route removal, CSS de-duplication, lint debt, explicit tr() in place of the DOM net, server error translation, 30-day Access session (dashboard sign-in needed).
+- Verdict: KEEP / IMPROVE LATER (items above).
+
 # Remaining pages in Chinese (branch feature/merged-app, version d9b72d96)
 
 Scope: display only. No ledger, API, schema or permission change.

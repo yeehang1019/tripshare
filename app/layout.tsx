@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./overrides.css";
+import "./space-ui.css";
 import DeviceLighting from "./device-lighting";
 
 export const metadata: Metadata = {

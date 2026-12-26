@@ -30,7 +30,7 @@ function Shell({email,session}:{email:string;session:string}){
   const exportAll=async()=>{setExporting(true);try{const [spaces,personal]=await Promise.all([call<unknown>('/api/trips',session),call<unknown>('/api/me',session)]);const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),email,spaces,personal},null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tripshare-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);setToast(t('profile.exported'))}catch(e){setProblem(errorText(e))}finally{setExporting(false)}};
   const [settle,setSettle]=useState<OccurrenceRow|null>(null),[budget,setBudget]=useState<{category:string;currency:string}|null>(null),[menu,setMenu]=useState(false);
 
-  useEffect(()=>{const stored=localStorage.getItem(MODE_KEY);if(stored==='light'||stored==='dark')setMode(stored);
+  useEffect(()=>{const shared=localStorage.getItem('tripshare-lighting-explicit')==='1'?localStorage.getItem('tripshare-theme'):null,stored=shared==='night'?'dark':shared||localStorage.getItem(MODE_KEY);if(stored==='light'||stored==='dark')setMode(stored);
     const read=()=>{const s=new URLSearchParams(location.search).get('section');setSection(sections.includes(s as Section)?s as Section:'home')};read();
     addEventListener('popstate',read);return()=>removeEventListener('popstate',read)},[]);
   const go=useCallback((next:string)=>{const s=next as Section;setSection(s);const url=new URL(location.href);url.searchParams.set('section',s);history.pushState(null,'',url);window.scrollTo({top:0})},[]);
@@ -76,7 +76,7 @@ function Shell({email,session}:{email:string;session:string}){
     <Sheet open={menu} onClose={()=>setMenu(false)} theme={theme} title={t('profile.title')}>
       <p className="nx-note">{email}</p>
       <div className="nx-field"><label>{t('profile.language')}</label><div className="nx-seg" role="group">{languages.map(l=><button key={l.id} aria-pressed={lang===l.id} onClick={()=>setLang(l.id)}>{l.label}</button>)}</div></div>
-      <div className="nx-field"><label>{t('profile.appearance')}</label><div className="nx-seg" role="group">{(['system','light','dark'] as Mode[]).map(m=><button key={m} aria-pressed={mode===m} onClick={()=>{setMode(m);if(m==='system')localStorage.removeItem(MODE_KEY);else localStorage.setItem(MODE_KEY,m)}}>{t(('profile.'+m) as MessageKey)}</button>)}</div></div>
+      <div className="nx-field"><label>{t('profile.appearance')}</label><div className="nx-seg" role="group">{(['system','light','dark'] as Mode[]).map(m=><button key={m} aria-pressed={mode===m} onClick={()=>{setMode(m);localStorage.setItem('tripshare-theme',m==='dark'?'night':m);localStorage.setItem('tripshare-lighting-explicit','1');if(m==='system')localStorage.removeItem(MODE_KEY);else localStorage.setItem(MODE_KEY,m)}}>{t(('profile.'+m) as MessageKey)}</button>)}</div></div>
       <div className="nx-field"><button className="nx-btn" onClick={()=>setInstallHelp(v=>!v)}>{t('profile.install')}</button>{installHelp&&<p className="nx-note">{t('profile.installHelp')}</p>}</div>
       <div className="nx-field"><button className="nx-btn" disabled={exporting} onClick={()=>void exportAll()}>{exporting?t('profile.exporting'):t('profile.export')}</button><p className="nx-note">{t('profile.exportHelp')}</p></div>
       <div className="nx-sheet-foot"><button className="nx-btn" onClick={()=>setMenu(false)}>{t('common.close')}</button></div>
