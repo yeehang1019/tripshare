@@ -1,3 +1,21 @@
+# Expense editor compact rows, Chinese space pages, profile tools (branch feature/merged-app, versions 3d92f58a, e8860711, dc8c9f09)
+
+Scope: presentation and navigation only. No ledger, API, schema or permission change.
+
+Shipped:
+- Expense editor: "Paid by" and "Split with" are collapsed summary rows (open by default only for multi-payer, non-paid status, itemized or non-equal splits); category chips on one line. Class names `xr-payer`/`xr-split` avoid collisions with legacy `.split-row` CSS.
+- Chinese for space pages (settlement, expenses, editor, shell, home, dialogs, notices): `lib/space-i18n.ts` (English text is the key, `{name}` placeholders), dictionary `lib/space-zh.ts`, provider `app/space-lang.tsx`. Default language is now Chinese regardless of browser language; switch in the appearance panel. Logic strings (confirm titles, tab ids) stay English and are translated only at render.
+- Profile sheet on the main page: "Add to Home Screen" instructions and "Export all my data" (one JSON file of the user's visible spaces and personal ledger, built in the browser from existing APIs).
+- Removed the dormant Pocket payable push (post-response hook in the Worker, status component, Advanced link). The `/api/integrations/*` routes and `lib/payable-delivery` remain, unused.
+
+Tests: `tests/space-i18n.test.mjs` checks every literal `tr('...')` key has a Chinese entry with matching placeholders. Types clean, full suite 354/354. Browser checks at 375px on a local copy of the real spaces: no horizontal overflow, no controls under 44px; live read-only check of settlement figures (RM 235.50 owed, RM 205.17 receivable) unchanged.
+
+Not verified: real phones, dark mode (browser emulation does not switch the app theme), the export download itself, desktop 1280 after the i18n pass, remaining English in More/Settings/People/itinerary/Money tools pages.
+
+Not done: daily D1 backup to R2 (R2 is not enabled on the account; D1 Time Travel is available meanwhile), 30-day Access session (needs dashboard), friends' emails in the Access allowlist.
+
+Verdict: KEEP. IMPROVE LATER: translate the remaining pages; R2 backup once enabled; delete the unused integration routes.
+
 # Settlement page redesign, option A (branch feature/merged-app)
 
 Scope: presentation and default view only. No ledger, API, schema or permission change; recording, batch, undo, reminders, exports and the full calculation table are unchanged.
