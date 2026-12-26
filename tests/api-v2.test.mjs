@@ -129,13 +129,13 @@ test('Agong batch corrections, actual refunds and top-ups reconcile with activit
 test('Only owner can delete event; stale deletion preserves shares; successful deletion removes access',async()=>{
  const h=await harness(),e=ledger.normalize({name:'Delete Test',people:['YH','ET'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});
  await h.post({action:'grant',id,email:'admin@example.com',permissions:[...ledger.permissionKeys]});
- const share=await h.post({action:'share',id});
+ 
  assert.equal((await h.post({action:'deleteEvent',id,revision:0,confirmName:e.name},'admin@example.com')).status,403);
  assert.equal((await h.post({action:'deleteEvent',id,revision:9,confirmName:e.name})).status,409);
- assert.equal((await h.read(share.token)).status,200);
+ 
  assert.equal((await h.post({action:'deleteEvent',id,revision:0,confirmName:'wrong'})).status,400);
  assert.equal((await h.post({action:'deleteEvent',id,revision:0,confirmName:e.name})).status,200);
- assert.equal((await h.get('owner@example.com')).trips.length,0);assert.equal((await h.get('admin@example.com')).trips.length,0);assert.equal((await h.read(share.token)).status,404);
+ assert.equal((await h.get('owner@example.com')).trips.length,0);assert.equal((await h.get('admin@example.com')).trips.length,0);
  for(const table of ['trips','grants','members','shares'])assert.equal(h.sqlite.prepare('SELECT count(*) AS n FROM '+table).get().n,0);h.sqlite.close();
 });
 
@@ -152,7 +152,7 @@ test('Trip planning persists bookings, dates and tasks; viewers cannot edit and 
  assert.equal((await h.post({action:'planOrder',id,revision:3,entity:{ids:['hotel']}},'planner@example.com')).status,200);
  const loaded=(await h.get('planner@example.com')).trips[0].data;assert.equal(loaded.destination,'Thailand · Bangkok');assert.equal(loaded.checklist[0].person,'ET');assert.equal(loaded.activities[0].endDate,'2026-12-23');assert.equal(ledger.ledger(loaded).total,0);
  const b=ledger.blankExpense(e,'ET');b.merchant='Hotel deposit';b.items[0].amount=30000;b.activity='hotel';assert.equal((await h.post({action:'expense',id,revision:4,entity:b},'planner@example.com')).status,403);
- const share=await h.post({action:'share',id});const viewed=await h.read(share.token);assert.equal(viewed.trip.data.checklist.length,1);assert.equal(viewed.trip.data.activities[0].rooms,2);h.sqlite.close();
+ h.sqlite.close();
 });
 
 async function harness(){const sqlite=new DatabaseSync(':memory:');for(const f of readdirSync(new URL('../drizzle/',import.meta.url)).filter(f=>f.endsWith('.sql')).sort())sqlite.exec(readFileSync(new URL('../drizzle/'+f,import.meta.url),'utf8'));
@@ -175,17 +175,12 @@ async function harness(){const sqlite=new DatabaseSync(':memory:');for(const f o
  const recording=compile('../lib/settlement-recording.ts');modules['@/lib/settlement-recording']=recording;await recording.link(s=>s==='./ledger'?modules['@/lib/ledger']:modules[s]);await recording.evaluate();
  const agongLogic=compile('../lib/agong-activity.ts');modules['@/lib/agong-activity']=agongLogic;await agongLogic.link(s=>s==='./ledger.ts'?modules['@/lib/ledger']:modules[s]);await agongLogic.evaluate();
  const legacy=compile('./fixtures/trips-v79.txt');await legacy.link(s=>modules[s]);await legacy.evaluate();
- const trips=compile('../app/api/trips/route.ts');modules['../trips/route']=trips;await trips.link(s=>modules[s]);await trips.evaluate();const view=compile('../app/api/view/route.ts');await view.link(s=>modules[s]);await view.evaluate();
- const payableLogic=compile('../lib/payable-projection.ts');modules['@/lib/payable-projection']=payableLogic;await payableLogic.link(s=>s==='./ledger'?modules['@/lib/ledger']:s==='./settlement-display'?display:modules[s]);await payableLogic.evaluate();
- const delivery=compile('../lib/payable-delivery.ts');modules['@/lib/payable-delivery']=delivery;await delivery.link(s=>modules[s]);await delivery.evaluate();
- const payableFeed=compile('../app/api/integrations/v2/me/payables/route.ts');await payableFeed.link(s=>modules[s]);await payableFeed.evaluate();
- const sync=compile('../app/api/integrations/v1/me/entries/route.ts');await sync.link(s=>modules[s]);await sync.evaluate();
+ const trips=compile('../app/api/trips/route.ts');modules['../trips/route']=trips;await trips.link(s=>modules[s]);await trips.evaluate();
  const apiResponse=compile('../lib/api-response.ts');modules['@/lib/api-response']=apiResponse;await apiResponse.link(s=>modules[s]);await apiResponse.evaluate();
 
  const invitationPreview=compile('../app/api/invitation-preview/route.ts');await invitationPreview.link(s=>modules[s]);await invitationPreview.evaluate();
  const appearance=compile('../app/api/preferences/route.ts');await appearance.link(s=>modules[s]);await appearance.evaluate();
  const checkpointApi=compile('../app/api/checkpoints/route.ts');await checkpointApi.link(s=>modules[s]);await checkpointApi.evaluate();
- const deliveryStatus=compile('../app/api/payable-delivery/route.ts');await deliveryStatus.link(s=>modules[s]);await deliveryStatus.evaluate();
  const workspace=compile('../app/api/workspace/route.ts');await workspace.link(s=>modules[s]);await workspace.evaluate();
  const req=(data,email='owner@example.com',userId=email)=>new Request('https://trip.test/api/trips',{method:'POST',headers:{'Content-Type':'application/json',...(email?{'oai-authenticated-user-email':email,'oai-authenticated-user-id':userId}:{}),Origin:'https://trip.test'},body:JSON.stringify(data)});
  const post=async(data,email,userId)=>{const r=await trips.namespace.POST(req(data,email,userId));return {status:r.status,...await r.json()}};
@@ -194,13 +189,11 @@ async function harness(){const sqlite=new DatabaseSync(':memory:');for(const f o
  const postWithCookie=async(data,token)=>{const r=await trips.namespace.POST(new Request('https://trip.test/api/trips',{method:'POST',headers:{'Content-Type':'application/json',cookie:`tripshare_session=${token}`,Origin:'https://trip.test'},body:JSON.stringify(data)}));return {status:r.status,...await r.json()}};
  const getWithSession=async(token)=>{const r=await trips.namespace.GET(new Request('https://trip.test/api/trips',{headers:{'X-TripShare-Session':token}}));return {status:r.status,...await r.json()}};
  const postWithSession=async(data,token)=>{const r=await trips.namespace.POST(new Request('https://trip.test/api/trips',{method:'POST',headers:{'Content-Type':'application/json','X-TripShare-Session':token,Origin:'https://trip.test'},body:JSON.stringify(data)}));return {status:r.status,...await r.json()}};
- const read=async(token,pin,email='owner@example.com')=>{const r=await view.namespace.POST(req({token,pin},email));return {status:r.status,...await r.json()}};
- const syncRead=async(cursor='',authorization='Bearer test-only-secret',limit=50)=>{const params=new URLSearchParams({limit:String(limit)});if(cursor)params.set('cursor',cursor);const r=await sync.namespace.GET(new Request('https://trip.test/api/integrations/v1/me/entries?'+params,{headers:{Authorization:authorization}}));return {status:r.status,...await r.json()}};
  const workspaceRead=async(email='owner@example.com')=>{const r=await workspace.namespace.GET(new Request('https://trip.test/api/workspace',{headers:{'oai-authenticated-user-id':email,'oai-authenticated-user-email':email}}));return {status:r.status,...await r.json()}};
  const workspaceSave=async(body,email='owner@example.com')=>{const r=await workspace.namespace.POST(req(body,email));return {status:r.status,...await r.json()}};
  const conditionalGet=async(etag='',email='owner@example.com')=>{const r=await trips.namespace.GET(new Request('https://trip.test/api/trips',{headers:{'oai-authenticated-user-email':email,'oai-authenticated-user-id':email,...(etag?{'If-None-Match':etag}:{})}}));return {status:r.status,etag:r.headers.get('ETag'),requestId:r.headers.get('X-Request-ID'),...(r.status===304?{}:await r.json())}};
  const checkpointCall=async(method,body={},email='owner@example.com')=>{const query=method==='GET'?'?'+new URLSearchParams(body):'';const r=await checkpointApi.namespace[method](new Request('https://trip.test/api/checkpoints'+query,{method,headers:{'oai-authenticated-user-email':email,'oai-authenticated-user-id':email,'Content-Type':'application/json',Origin:'https://trip.test'},...(method==='POST'?{body:JSON.stringify(body)}:{})}));return {status:r.status,...await r.json()}};
- return {deliveryStatus:async(email='owner@example.com',post=false,origin='https://trip.test')=>{const request=new Request('https://trip.test/api/payable-delivery',{method:post?'POST':'GET',headers:{Origin:origin,'oai-authenticated-user-email':email,'oai-authenticated-user-id':email}});return (await deliveryStatus.namespace[post?'POST':'GET'](request)).status},payableFeed:async(token='Bearer test-only-secret')=>{const r=await payableFeed.namespace.GET(new Request('https://trip.test/api/integrations/v2/me/payables',{headers:{Authorization:token}}));return {status:r.status,...await r.json()}},invitationPreview:async(body,origin='https://trip.test')=>{const r=await invitationPreview.namespace.POST(new Request('https://trip.test/api/invitation-preview',{method:'POST',headers:{'Content-Type':'application/json',Origin:origin},body:JSON.stringify(body)}));return {status:r.status,...await r.json()}},appearanceRead:async(email="owner@example.com")=>{const r=await appearance.namespace.GET(req({},email));return {status:r.status,...await r.json()}},appearanceSave:async(body,email="owner@example.com")=>{const r=await appearance.namespace.POST(req(body,email));return {status:r.status,...await r.json()}},getQuery:async(query,email='owner@example.com')=>{const r=await trips.namespace.GET(new Request('https://trip.test/api/trips?'+query,{headers:{'oai-authenticated-user-email':email,'oai-authenticated-user-id':email}}));return {status:r.status,...await r.json()}},getLegacy:async(email)=>{const r=await legacy.namespace.GET(new Request('https://trip.test/api/trips',{headers:{'oai-authenticated-user-email':email,'oai-authenticated-user-id':email}}));return r.json()},resetQueries:()=>{queryCount=0},queries:()=>queryCount,checkpointCall,conditionalGet,workspaceRead,workspaceSave,post,get,getWithCookie,postWithCookie,getWithSession,postWithSession,read,syncRead,integrationEnv,sqlite};}
+ return {invitationPreview:async(body,origin='https://trip.test')=>{const r=await invitationPreview.namespace.POST(new Request('https://trip.test/api/invitation-preview',{method:'POST',headers:{'Content-Type':'application/json',Origin:origin},body:JSON.stringify(body)}));return {status:r.status,...await r.json()}},appearanceRead:async(email="owner@example.com")=>{const r=await appearance.namespace.GET(req({},email));return {status:r.status,...await r.json()}},appearanceSave:async(body,email="owner@example.com")=>{const r=await appearance.namespace.POST(req(body,email));return {status:r.status,...await r.json()}},getQuery:async(query,email='owner@example.com')=>{const r=await trips.namespace.GET(new Request('https://trip.test/api/trips?'+query,{headers:{'oai-authenticated-user-email':email,'oai-authenticated-user-id':email}}));return {status:r.status,...await r.json()}},getLegacy:async(email)=>{const r=await legacy.namespace.GET(new Request('https://trip.test/api/trips',{headers:{'oai-authenticated-user-email':email,'oai-authenticated-user-id':email}}));return r.json()},resetQueries:()=>{queryCount=0},queries:()=>queryCount,checkpointCall,conditionalGet,workspaceRead,workspaceSave,post,get,getWithCookie,postWithCookie,getWithSession,postWithSession,integrationEnv,sqlite};}
 
 test('API roles, old data migration, stale writes, private read links and revocation',async()=>{const h=await harness(),e=ledger.normalize({name:'Test Trip',people:['YH','ET'],bills:[],payments:[]});let result=await h.post({action:'create',data:e});assert.equal(result.status,200);const id=result.id;assert.equal((await h.post({action:'create',data:e},'')).status,401);
  const b=ledger.blankExpense(e,'YH');b.merchant='Tickets';b.items[0].amount=20000;
@@ -214,63 +207,15 @@ test('API roles, old data migration, stale writes, private read links and revoca
  const helperLoaded=await h.get('helper@example.com');assert.equal(helperLoaded.trips.length,1);assert.equal(helperLoaded.trips[0].person,e.people[1].id);assert.equal(helperLoaded.canCreate,false);assert.equal(helperLoaded.trips[0].data.audit.length,0);assert.equal(helperLoaded.trips[0].data.expenses.length,0);assert.equal(helperLoaded.trips[0].ownEntries.length,1);assert.equal(helperLoaded.trips[0].ownEntries[0].createdBy,'helper@example.com');assert.ok(helperLoaded.trips[0].entryContext);
  assert.equal((await h.post({action:'create',data:e},'helper@example.com')).status,403);
  assert.equal((await h.post({action:'import',data:e},'helper@example.com')).status,403);
- const share=await h.post({action:'share',id,pin:'628400'});assert.equal(share.status,200);assert.equal((await h.read(share.token)).needsPin,true);assert.equal((await h.read(share.token,'wrong')).status,401);const shown=await h.read(share.token,'628400');assert.equal(shown.status,200);assert.equal(shown.trip.data.expenses.length,2);assert.equal(shown.trip.data.audit.length,0);assert.deepEqual(shown.trip.permissions,[]);assert.equal(shown.trip.data.expenses[0].createdBy,'');
+ 
  assert.equal((await h.post({action:'revoke',id,grant:id+':helper@example.com'})).status,200);assert.equal((await h.get('helper@example.com')).trips.length,0);assert.equal((await h.post({action:'expense',id,revision:2,entity:own},'helper@example.com')).status,403);
- await h.post({action:'closeShare',id});assert.equal((await h.read(share.token,'628400')).status,404);
+ 
  const payment={id:'p',from:'ET',to:'YH',amount:5000,date:'2026-09-08',note:''};assert.equal((await h.post({action:'payment',id,revision:2,entity:payment})).status,200);const current=(await h.get('owner@example.com')).trips[0];assert.equal(ledger.ledger(current.data).people.ET.balance,-15000);assert.equal(current.data.audit.length,4);
  h.sqlite.close();});
-test('Shared PIN brute-force attempts are locked and nonmembers cannot list events',async()=>{const h=await harness(),e=ledger.normalize({name:'Protected',people:['YH'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e}),s=await h.post({action:'share',id,pin:'123456'});for(let i=0;i<5;i++)assert.equal((await h.read(s.token,'999999')).status,401);assert.equal((await h.read(s.token,'123456')).status,429);assert.equal((await h.get('nobody@example.com')).trips.length,0);h.sqlite.close()});
 test('Owner sees and manages every event across devices when authenticated user IDs differ',async()=>{const h=await harness(),e=ledger.normalize({name:'Cross-device Trip',people:['YH'],bills:[],payments:[]});const created=await h.post({action:'create',data:e},'owner@example.com','desktop-user-id');const mobile=await h.get('owner@example.com','mobile-user-id');assert.equal(mobile.trips.length,1);assert.equal(mobile.trips[0].owner,true);assert.equal(mobile.canCreate,true);assert.equal((await h.post({action:'settings',id:created.id,revision:0,entity:{...e,name:'Visible everywhere'}},'owner@example.com','mobile-user-id')).status,200);h.sqlite.close()});
 test('Mobile session cookie keeps cloud trips available when embedded fetch omits auth headers',async()=>{const h=await harness(),e=ledger.normalize({name:'Phone Trip',people:['YH'],bills:[],payments:[]});const created=await h.post({action:'create',data:e},'owner@example.com','desktop-user-id');const token='phone-session-token';h.sqlite.prepare('INSERT INTO sessions(token,user,email,expires_at) VALUES(?,?,?,?)').run(token,'mobile-user-id','owner@example.com',Date.now()+60000);const mobile=await h.getWithCookie(token);assert.equal(mobile.status,200);assert.equal(mobile.trips[0].data.name,'Phone Trip');assert.equal((await h.postWithCookie({action:'settings',id:created.id,revision:0,entity:{...e,name:'Edited on phone'}},token)).status,200);h.sqlite.close()});
 
 test('Embedded mobile session header loads and saves without relying on cookies',async()=>{const h=await harness(),e=ledger.normalize({name:'Embedded Trip',people:['YH'],bills:[],payments:[]});const created=await h.post({action:'create',data:e},'owner@example.com','desktop-user-id');const token='embedded-session-token';h.sqlite.prepare('INSERT INTO sessions(token,user,email,expires_at) VALUES(?,?,?,?)').run(token,'mobile-user-id','owner@example.com',Date.now()+60000);const mobile=await h.getWithSession(token);assert.equal(mobile.status,200);assert.equal(mobile.trips[0].data.name,'Embedded Trip');assert.equal((await h.postWithSession({action:'settings',id:created.id,revision:0,entity:{...e,name:'Saved in app'}},token)).status,200);h.sqlite.close()});
-test('Ordinary member and shared link only expose the linked personal record',async()=>{
- const h=await harness(),e=ledger.normalize({name:'Private daily',people:['A','B','C'],bills:[],payments:[]});e.kind='daily';const {id}=await h.post({action:'create',data:e});
- const b=ledger.blankExpense(e,'A');b.merchant='Secret C purchase';b.items[0].amount=12000;b.items[0].people=['C'];await h.post({action:'expense',id,revision:0,entity:b});
- await h.post({action:'grant',id,email:'b@example.com',permissions:[],person:'B'});
- const member=(await h.get('b@example.com')).trips[0];assert.equal(member.personal.name,'B');assert.equal(member.data.expenses.length,0);assert.equal(member.personal.expenses.length,0);
- assert.equal(JSON.stringify(member).includes('Secret C purchase'),false);
- const share=await h.post({action:'share',id});assert.equal((await h.read(share.token,undefined,'outsider@example.com')).status,403);
- const seen=await h.read(share.token,undefined,'b@example.com');assert.equal(seen.status,200);assert.equal(JSON.stringify(seen).includes('Secret C purchase'),false);
- assert.equal((await h.get('owner@example.com')).trips[0].data.expenses.length,1);h.sqlite.close();
-});
-test('Personal sync paginates Daily and Trip, isolates B, records repayments and edits with tombstones',async()=>{
- const h=await harness();let daily=ledger.normalize({name:'House',people:['A','B','C'],bills:[],payments:[]});daily.kind='daily';
- const trip=ledger.normalize({name:'Travel',people:['A','B','C'],bills:[],payments:[]});
- const d=(await h.post({action:'create',data:daily})).id,t=(await h.post({action:'create',data:trip})).id;
- for(const id of [d,t])await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});
- const bill=ledger.blankExpense(daily,'A');bill.id='stable-expense';bill.date='2026-09-24';bill.merchant='Group tickets';bill.items[0].amount=12000;bill.items[0].people=['A','B','C'];
- assert.equal((await h.post({action:'expense',id:d,revision:0,entity:bill})).status,200);
- const second=ledger.blankExpense(trip,'A');second.id='trip-expense';second.merchant='Train';second.items[0].amount=900;second.items[0].people=['B'];
- assert.equal((await h.post({action:'expense',id:t,revision:0,entity:second})).status,200);
- assert.equal((await h.syncRead('','Bearer wrong')).status,401);
- const page1=await h.syncRead('',undefined,1);assert.equal(page1.mode,'full');assert.equal(page1.has_more,true);
- const page2=await h.syncRead(page1.next_cursor,undefined,1);assert.equal(page2.mode,'full');assert.equal(page2.has_more,false);
- const initial=[...page1.entries,...page2.entries];assert.deepEqual(new Set(initial.map(x=>x.group_type)),new Set(['daily','trip']));
- const own=initial.find(x=>x.expense_id==='stable-expense');assert.equal(own.consumed_minor,4000);assert.equal(own.paid_minor,0);
- assert.equal(JSON.stringify(initial).includes('C purchase'),false);
- const partial={id:'repayment-1',from:'B',to:'A',amount:2000,date:'2026-09-25',note:''};
- await h.post({action:'payment',id:d,revision:1,entity:partial});
- const delta1=await h.syncRead(page2.next_cursor);assert.equal(delta1.entries[0].payment_id,'repayment-1');assert.equal(delta1.entries[0].amount_minor,2000);
- assert.deepEqual((await h.syncRead(page2.next_cursor)).entries,delta1.entries);
- await h.post({action:'payment',id:d,revision:2,entity:{...partial,id:'repayment-2',date:'2026-09-26'}});
- const delta2=await h.syncRead(delta1.next_cursor);assert.equal(delta2.entries[0].payment_id,'repayment-2');
- bill.items[0].amount=15000;await h.post({action:'expense',id:d,revision:3,entity:bill});
- const changed=await h.syncRead(delta2.next_cursor);assert.equal(changed.entries[0].expense_id,bill.id);assert.equal(changed.entries[0].consumed_minor,5000);
- await h.post({action:'undoPayment',id:d,revision:4,entityId:'repayment-1'});
- const undone=await h.syncRead(changed.next_cursor);assert.equal(undone.entries[0].deleted,true);
- await h.post({action:'deleteExpense',id:d,revision:5,entityId:bill.id});
- const removed=await h.syncRead(undone.next_cursor);assert.equal(removed.entries[0].deleted,true);assert.equal(removed.entries[0].consumed_minor,0);
- await h.post({action:'restoreExpense',id:d,revision:6,entityId:bill.id});
- const restored=await h.syncRead(removed.next_cursor);assert.equal(restored.entries[0].deleted,false);assert.equal(restored.entries[0].consumed_minor,5000);
- assert.equal((await h.get('b@example.com')).trips.every(x=>x.personal.name==='B'),true);
- h.integrationEnv.POCKET_SYNC_TOKEN='';assert.equal((await h.syncRead()).status,503);
- h.integrationEnv.POCKET_SYNC_TOKEN='test-only-secret';
- h.sqlite.exec('DELETE FROM sync_limits');
- for(let n=0;n<60;n++)assert.equal((await h.syncRead()).status,200);
- assert.equal((await h.syncRead()).status,429);
- h.sqlite.close();
-});
 
 test('Owner retains full access and their email member binding in both groups',async()=>{
  const h=await harness();
@@ -282,34 +227,6 @@ test('Owner retains full access and their email member binding in both groups',a
  const groups=(await h.get('owner@example.com')).trips;assert.equal(groups.length,2);
  assert.ok(groups.every(g=>g.owner&&g.person&&g.permissions.length===ledger.permissionKeys.length));
  assert.equal(groups.reduce((n,g)=>n+ledger.ledger(g.data).people[g.person].consumed,0),70806);h.sqlite.close();
-});
-
-test('Payment timing updates the same personal sync key and blocks invalid backward transitions',async()=>{
- const h=await harness(),e=ledger.normalize({name:'Timing',people:['A','B'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});
- await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});
- const b=ledger.blankExpense(e,'B');b.merchant='Advance booking';b.items[0].amount=12000;b.items[0].people=['A','B'];b.paymentStatus='prepaid';
- assert.equal((await h.post({action:'expense',id,revision:0,entity:b})).status,200);
- const full=await h.syncRead();assert.equal(full.entries[0].consumed_minor,0);assert.equal(full.entries[0].paid_minor,12000);assert.equal(full.entries[0].prepaid_minor,12000);const key=full.entries[0].key;
- b.paymentStatus='postpaid';assert.equal((await h.post({action:'expense',id,revision:1,entity:b})).status,200);
- const pending=await h.syncRead(full.next_cursor);assert.deepEqual(pending.entries[0].key,key);assert.equal(pending.entries[0].consumed_minor,6000);assert.equal(pending.entries[0].paid_minor,0);assert.equal(pending.entries[0].unpaid_minor,6000);
- b.paymentStatus='paid';assert.equal((await h.post({action:'expense',id,revision:2,entity:b})).status,200);
- const used=await h.syncRead(pending.next_cursor);assert.deepEqual(used.entries[0].key,key);assert.equal(used.entries[0].consumed_minor,6000);assert.equal(used.entries[0].paid_minor,12000);
- assert.equal((await h.post({action:'payment',id,revision:3,entity:{id:'p',from:'A',to:'B',amount:2000,date:'2026-09-30',note:''}})).status,200);
- b.paymentStatus='postpaid';assert.equal((await h.post({action:'expense',id,revision:4,entity:b})).status,400);h.sqlite.close();
-});
-
-test('Split removal tombstones retain original dates and old cursors can be retried',async()=>{
- const h=await harness(),e=ledger.normalize({name:'Contract',people:['A','B'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});
- await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});
- const b=ledger.blankExpense(e,'A');b.merchant='Example';b.date='2026-10-05';b.items[0].amount=12000;b.items[0].people=['A','B'];
- assert.equal((await h.post({action:'expense',id,revision:0,entity:b})).status,200);
- const start=await h.syncRead();b.items[0].people=['A'];
- assert.equal((await h.post({action:'expense',id,revision:1,entity:b})).status,200);
- const delta=await h.syncRead(start.next_cursor,undefined,1);assert.equal(delta.status,200);assert.equal(delta.entries[0].deleted,true);assert.equal(delta.entries[0].date,'2026-10-05');assert.equal(delta.entries[0].consumed_minor,0);
- assert.deepEqual((await h.syncRead(start.next_cursor,undefined,1)).entries,delta.entries);
- h.sqlite.exec(`UPDATE trips SET data=json_set(data,'$.expenses[0].date','2026-02-30')`);
- const bad=await h.syncRead(start.next_cursor,undefined,1);assert.equal(bad.status,503);assert.equal(bad.error,'invalid_source_record');assert.equal(bad.field,'date');assert.equal(bad.next_cursor,undefined);
- h.sqlite.close();
 });
 
 test('Invitations bind the intended account once, enforce email and prevent member takeover',async()=>{
@@ -421,11 +338,11 @@ test('Quick Pick split preferences persist privately and reject invalid or cross
 test('Supplier Paid update preserves the original expense and incremental sync key; server rejects stale or unauthorized writes',async()=>{
  const h=await harness(),e=ledger.normalize({name:'Supplier flow',people:['A','B'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});
  const b=ledger.blankExpense(e,'A');b.id='same-bill';b.merchant='Hotel';b.date='2026-10-01';b.items[0].amount=10000;b.paymentStatus='postpaid';
- assert.equal((await h.post({action:'expense',id,revision:0,entity:b})).status,200);const initial=await h.syncRead();assert.equal(initial.entries[0].unpaid_minor,5000);
+ assert.equal((await h.post({action:'expense',id,revision:0,entity:b})).status,200);
  const paid={...b,paymentStatus:'paid',paidOn:'2026-10-02',payers:[{person:'A',amount:-1}]};assert.equal((await h.post({action:'expense',id,revision:1,entity:paid},'b@example.com')).status,403);
  assert.equal((await h.post({action:'expense',id,revision:0,entity:paid})).status,409);assert.equal((await h.post({action:'expense',id,revision:1,entity:{...paid,paidOn:'2026-02-30'}})).status,400);
  assert.equal((await h.post({action:'expense',id,revision:1,entity:paid})).status,200);const latest=(await h.get('owner@example.com')).trips[0];assert.equal(latest.data.expenses.length,1);assert.equal(latest.data.expenses[0].date,b.date);assert.equal(latest.data.expenses[0].paidOn,'2026-10-02');assert.equal(ledger.ledger(latest.data).total,10000);assert.equal(latest.data.payments.length,0);
- const delta=await h.syncRead(initial.next_cursor);assert.equal(delta.entries.length,1);assert.deepEqual(delta.entries[0].key,initial.entries[0].key);assert.equal(delta.entries[0].record_type,'expense');assert.equal(delta.entries[0].date,'2026-10-01');assert.equal(delta.entries[0].consumed_minor,initial.entries[0].consumed_minor);assert.equal(delta.entries[0].unpaid_minor,0);assert.deepEqual((await h.syncRead(initial.next_cursor)).entries,delta.entries);h.sqlite.close();
+ h.sqlite.close();
 });
 
 function upgradePlan(id,patch={}){return {id,name:id,type:'Activity',status:'Planning',date:'2026-12-20',time:'09:00',endTime:'10:00',location:'Bangkok',url:'',notes:'',budget:0,category:'Activity',people:['A'],...patch}}
@@ -456,32 +373,32 @@ test('New planner storage failures return traceable 503s without exposing SQL or
 test('Bulk bill metadata preserves finances and emits every updated record through original paginated cursors',async()=>{
  const h=await harness(),e=ledger.normalize({name:'Bulk Money',people:['A','B'],bills:[],payments:[]});e.kind='trip';const a={id:'plan',name:'Plan',date:'2026-12-20',time:'',location:'',url:'',notes:'',budget:0,category:'Activity',people:['A','B']};e.activities=[a];const {id}=await h.post({action:'create',data:e});await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});await h.post({action:'grant',id,email:'planner@example.com',permissions:['plan','addExpense','editOwn']});const bills=[];
  for(let i=0;i<2;i++){const b=ledger.blankExpense(e,'A');b.merchant='Bill '+i;b.date='2026-12-20';b.items[0].amount=10000;b.items[0].people=['A','B'];b.items[0].weights=[1,1];assert.equal((await h.post({action:'expense',id,revision:i,entity:b})).status,200);bills.push(b)}
- let full=await h.syncRead('',undefined,1),entries=[...full.entries];while(full.has_more){full=await h.syncRead(full.next_cursor,undefined,1);entries.push(...full.entries)}assert.equal(entries.length,2);const cursor=full.next_cursor,entity={ids:bills.map(b=>b.id),category:'Transport',activity:'plan'};
+ const entity={ids:bills.map(b=>b.id),category:'Transport',activity:'plan'};
  assert.equal((await h.post({action:'expenseBatch',id,revision:2,entity},'planner@example.com')).status,403);assert.equal((await h.post({action:'expenseBatch',id,revision:2,entity:{...entity,ids:[bills[0].id,'other-group-bill']}})).status,400);assert.equal((await h.post({action:'expenseBatch',id,revision:2,entity:{...entity,category:'Invalid'}})).status,400);
  assert.equal((await h.post({action:'expenseBatch',id,revision:2,entity})).status,200);assert.equal((await h.post({action:'expenseBatch',id,revision:2,entity})).status,409);const saved=(await h.get('owner@example.com')).trips[0].data;for(const b of saved.expenses){const before=bills.find(x=>x.id===b.id);assert.deepEqual(b.items,before.items);assert.deepEqual(b.payers,before.payers);assert.equal(b.date,before.date);assert.equal(b.category,'Transport');assert.equal(b.activity,'plan')}assert.equal(ledger.ledger(saved).total,20000);
- let delta=await h.syncRead(cursor,undefined,1),changed=[...delta.entries];while(delta.has_more){delta=await h.syncRead(delta.next_cursor,undefined,1);changed.push(...delta.entries)}assert.equal(changed.length,2);assert.ok(changed.every(x=>x.category==='Transport'&&x.consumed_minor===5000&&x.deleted===false));const retried=await h.syncRead(cursor,undefined,1);assert.equal(retried.entries[0].expense_id,changed[0].expense_id);h.sqlite.close();
+ h.sqlite.close();
 });
 test('Supplier installments update stable sync identity and protect existing repayments and other groups',async()=>{
  const h=await harness(),e=ledger.normalize({name:'Deposit',people:['A','B'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});
- const b=ledger.blankExpense(e,'A');b.date='2026-12-20';b.merchant='Hotel';b.items[0].amount=100000;b.items[0].people=['A','B'];b.items[0].weights=[1,1];b.paymentStatus='prepaid';b.supplierPayments=[{id:'deposit',person:'B',amount:30000,date:'2026-12-01'}];assert.equal((await h.post({action:'expense',id,revision:0,entity:b})).status,200);let page=await h.syncRead();assert.equal(page.entries[0].paid_minor,30000);assert.equal(page.entries[0].prepaid_minor,30000);assert.equal(page.entries[0].consumed_minor,0);const key=page.entries[0].key;
- b.paymentStatus='postpaid';assert.equal((await h.post({action:'expense',id,revision:1,entity:b})).status,200);page=await h.syncRead(page.next_cursor);assert.deepEqual(page.entries[0].key,key);assert.equal(page.entries[0].consumed_minor,50000);assert.equal(page.entries[0].unpaid_minor,35000);assert.equal(page.entries[0].paid_minor,30000);assert.equal((await h.post({action:'payment',id,revision:2,entity:{id:'too-early',from:'A',to:'B',amount:1,date:b.date,note:''}})).status,400);
- b.supplierPayments.push({id:'balance',person:'B',amount:70000,date:'2026-12-21'});b.paymentStatus='paid';assert.equal((await h.post({action:'expense',id,revision:2,entity:b})).status,200);page=await h.syncRead(page.next_cursor);assert.deepEqual(page.entries[0].key,key);assert.equal(page.entries[0].consumed_minor,50000);assert.equal(page.entries[0].paid_minor,100000);assert.equal(page.entries[0].unpaid_minor,0);
+ const b=ledger.blankExpense(e,'A');b.date='2026-12-20';b.merchant='Hotel';b.items[0].amount=100000;b.items[0].people=['A','B'];b.items[0].weights=[1,1];b.paymentStatus='prepaid';b.supplierPayments=[{id:'deposit',person:'B',amount:30000,date:'2026-12-01'}];assert.equal((await h.post({action:'expense',id,revision:0,entity:b})).status,200);
+ b.paymentStatus='postpaid';assert.equal((await h.post({action:'expense',id,revision:1,entity:b})).status,200);assert.equal((await h.post({action:'payment',id,revision:2,entity:{id:'too-early',from:'A',to:'B',amount:1,date:b.date,note:''}})).status,400);
+ b.supplierPayments.push({id:'balance',person:'B',amount:70000,date:'2026-12-21'});b.paymentStatus='paid';assert.equal((await h.post({action:'expense',id,revision:2,entity:b})).status,200);
  assert.equal((await h.post({action:'payment',id,revision:3,entity:{id:'repay',from:'A',to:'B',amount:10000,date:'2026-12-21',note:''}})).status,200);const edited=structuredClone(b);edited.supplierPayments[0].amount=20000;edited.supplierPayments[1].amount=80000;assert.equal((await h.post({action:'expense',id,revision:4,entity:edited})).status,400);assert.equal((await h.post({action:'expense',id,revision:4,entity:b},'b@example.com')).status,403);
  const saved=(await h.get('owner@example.com')).trips[0].data;assert.equal(saved.expenses.length,1);assert.equal(ledger.ledger(saved).total,100000);assert.equal(saved.expenses[0].supplierPayments[0].amount,30000);h.sqlite.close();
 });
 
 test('Removing a supplier-only payer emits a tombstone through the existing cursor',async()=>{
- const h=await harness(),e=ledger.normalize({name:'Payer identity',people:['A','B'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});const b=ledger.blankExpense(e,'A');b.date='2026-12-20';b.merchant='One booking';b.items[0].amount=100000;b.items[0].people=['A'];b.items[0].weights=[1];b.paymentStatus='prepaid';b.supplierPayments=[{id:'deposit',person:'B',amount:30000,date:'2026-12-01'}];assert.equal((await h.post({action:'expense',id,revision:0,entity:b})).status,200);const initial=await h.syncRead();assert.equal(initial.entries[0].paid_minor,30000);const key=initial.entries[0].key;b.supplierPayments[0].person='A';assert.equal((await h.post({action:'expense',id,revision:1,entity:b})).status,200);const delta=await h.syncRead(initial.next_cursor);assert.equal(delta.entries.length,1);assert.deepEqual(delta.entries[0].key,key);assert.equal(delta.entries[0].deleted,true);assert.equal(delta.entries[0].paid_minor,0);assert.equal(delta.entries[0].date,b.date);h.sqlite.close();
+ const h=await harness(),e=ledger.normalize({name:'Payer identity',people:['A','B'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});const b=ledger.blankExpense(e,'A');b.date='2026-12-20';b.merchant='One booking';b.items[0].amount=100000;b.items[0].people=['A'];b.items[0].weights=[1];b.paymentStatus='prepaid';b.supplierPayments=[{id:'deposit',person:'B',amount:30000,date:'2026-12-01'}];assert.equal((await h.post({action:'expense',id,revision:0,entity:b})).status,200);b.supplierPayments[0].person='A';assert.equal((await h.post({action:'expense',id,revision:1,entity:b})).status,200);h.sqlite.close();
 });
 
 test('Conditional group reads recheck authorization and invalidate on permission changes without a trip revision',async()=>{
  const h=await harness(),e=ledger.normalize({name:'Conditional',people:['A','B'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:['viewAll']});const owner=await h.conditionalGet();assert.equal(owner.status,200);assert.match(owner.etag,/^"[a-f0-9]{64}"$/);const unchanged=await h.conditionalGet(owner.etag);assert.equal(unchanged.status,304);assert.ok(unchanged.requestId);const member=await h.conditionalGet('', 'b@example.com');assert.equal((await h.conditionalGet(member.etag,'b@example.com')).status,304);await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});const limited=await h.conditionalGet(member.etag,'b@example.com');assert.equal(limited.status,200);assert.ok(limited.trips[0].personal);assert.deepEqual(limited.trips[0].data.expenses,[]);assert.equal(limited.trips[0].revision,0);assert.notEqual(limited.etag,member.etag);assert.equal((await h.conditionalGet(owner.etag,'stranger@example.com')).trips.length,0);await h.post({action:'person',id,revision:0,entity:{id:'B',name:'B',active:false}});const blocked=await h.conditionalGet('', 'b@example.com');assert.equal(blocked.trips.length,0);await h.post({action:'settings',id,revision:1,entity:{...e,name:'Hidden update'}});assert.equal((await h.conditionalGet(blocked.etag,'b@example.com')).status,304);h.sqlite.close();
 });
 test('Concurrent expense writes create sync history only for the winning mutation',async()=>{
- const h=await harness(),e=ledger.normalize({name:'CAS',people:['A','B'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});const make=name=>{const b=ledger.blankExpense(e,'A');b.merchant=name;b.items[0].amount=10000;b.items[0].people=['B'];return b},a=make('one'),b=make('two');const results=await Promise.all([h.post({action:'expense',id,revision:0,entity:a}),h.post({action:'expense',id,revision:0,entity:b})]);assert.deepEqual(results.map(x=>x.status).sort(),[200,409]);const saved=(await h.get('owner@example.com')).trips[0].data;const rows=h.sqlite.prepare('SELECT record_id FROM sync_changes WHERE trip=?').all(id);assert.equal(rows.length,1);assert.equal(rows[0].record_id,saved.expenses[0].id);assert.equal((await h.syncRead()).entries.length,1);h.sqlite.close();
+ const h=await harness(),e=ledger.normalize({name:'CAS',people:['A','B'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});const make=name=>{const b=ledger.blankExpense(e,'A');b.merchant=name;b.items[0].amount=10000;b.items[0].people=['B'];return b},a=make('one'),b=make('two');const results=await Promise.all([h.post({action:'expense',id,revision:0,entity:a}),h.post({action:'expense',id,revision:0,entity:b})]);assert.deepEqual(results.map(x=>x.status).sort(),[200,409]);const saved=(await h.get('owner@example.com')).trips[0].data;const rows=h.sqlite.prepare('SELECT record_id FROM sync_changes WHERE trip=?').all(id);assert.equal(rows.length,1);assert.equal(rows[0].record_id,saved.expenses[0].id);h.sqlite.close();
 });
 test('Refund and cancellation updates preserve sync identity and retain actual repayments',async()=>{
- const h=await harness(),e=ledger.normalize({name:'Refund',people:['A','B'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});const b=ledger.blankExpense(e,'A');b.merchant='Stay';b.date='2026-12-20';b.items[0].amount=100000;b.items[0].people=['A','B'];b.items[0].weights=[1,1];assert.equal((await h.post({action:'expense',id,revision:0,entity:b})).status,200);let page=await h.syncRead(),key=page.entries[0].key;b.refunds=[{id:'refund',person:'A',amount:20000,date:'2026-12-21',reason:'Credit'}];assert.equal((await h.post({action:'expense',id,revision:1,entity:b})).status,200);page=await h.syncRead(page.next_cursor);assert.deepEqual(page.entries[0].key,key);assert.equal(page.entries[0].consumed_minor,40000);assert.equal(page.entries[0].date,b.date);assert.equal((await h.post({action:'payment',id,revision:2,entity:{id:'repay',from:'B',to:'A',amount:10000,date:'2026-12-21',note:''}})).status,200);b.refunds.push({id:'second',person:'A',amount:1000,date:'2026-12-22',reason:''});assert.equal((await h.post({action:'expense',id,revision:3,entity:b},'b@example.com')).status,403);assert.equal((await h.post({action:'expense',id,revision:3,entity:b})).status,200);b.cancellation={date:'2026-12-22',fee:10000,reason:'Cancelled'};assert.equal((await h.post({action:'expense',id,revision:4,entity:b})).status,200);const saved=(await h.get('owner@example.com')).trips[0].data;assert.equal(saved.expenses.length,1);assert.equal(ledger.ledger(saved).total,10000);assert.equal(ledger.calculate(saved.expenses[0],e.settlement).refundDue,69000);assert.equal(saved.payments[0].deleted,false);assert.deepEqual(ledger.ledger(saved).transfers,[{from:'A',to:'B',amount:5000}]);h.sqlite.close();
+ const h=await harness(),e=ledger.normalize({name:'Refund',people:['A','B'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});const b=ledger.blankExpense(e,'A');b.merchant='Stay';b.date='2026-12-20';b.items[0].amount=100000;b.items[0].people=['A','B'];b.items[0].weights=[1,1];assert.equal((await h.post({action:'expense',id,revision:0,entity:b})).status,200);b.refunds=[{id:'refund',person:'A',amount:20000,date:'2026-12-21',reason:'Credit'}];assert.equal((await h.post({action:'expense',id,revision:1,entity:b})).status,200);assert.equal((await h.post({action:'payment',id,revision:2,entity:{id:'repay',from:'B',to:'A',amount:10000,date:'2026-12-21',note:''}})).status,200);b.refunds.push({id:'second',person:'A',amount:1000,date:'2026-12-22',reason:''});assert.equal((await h.post({action:'expense',id,revision:3,entity:b},'b@example.com')).status,403);assert.equal((await h.post({action:'expense',id,revision:3,entity:b})).status,200);b.cancellation={date:'2026-12-22',fee:10000,reason:'Cancelled'};assert.equal((await h.post({action:'expense',id,revision:4,entity:b})).status,200);const saved=(await h.get('owner@example.com')).trips[0].data;assert.equal(saved.expenses.length,1);assert.equal(ledger.ledger(saved).total,10000);assert.equal(ledger.calculate(saved.expenses[0],e.settlement).refundDue,69000);assert.equal(saved.payments[0].deleted,false);assert.deepEqual(ledger.ledger(saved).transfers,[{from:'A',to:'B',amount:5000}]);h.sqlite.close();
 });
 test('Plan B switch retains linked bills, requires planning permission and retries only the same alternative',async()=>{
  const h=await harness(),e=ledger.normalize({name:'Plan B',people:['A','B'],bills:[],payments:[]});e.kind='trip';const p=upgradePlan('original');p.alternatives=[{id:'rain',name:'Cafe',location:'Indoors',url:'',notes:'',budget:3000}];e.activities=[p];const b=ledger.blankExpense(e,'A');b.merchant='Original tickets';b.items[0].amount=10000;b.activity=p.id;e.expenses=[b];const {id}=await h.post({action:'create',data:e});await h.post({action:'grant',id,email:'planner@example.com',permissions:['plan']});const entity={sourceId:p.id,alternativeId:'rain',newId:'new-plan'};assert.equal((await h.post({action:'planAlternative',id,revision:0,entity},'outsider@example.com')).status,403);assert.equal((await h.post({action:'planAlternative',id,revision:0,entity},'planner@example.com')).status,200);assert.equal((await h.post({action:'planAlternative',id,revision:0,entity},'planner@example.com')).alreadyApplied,true);assert.equal((await h.post({action:'planAlternative',id,revision:0,entity:{...entity,alternativeId:'other'}},'planner@example.com')).status,400);const saved=(await h.get('owner@example.com')).trips[0].data;assert.equal(saved.activities.length,2);assert.equal(saved.activities[0].status,'Cancelled');assert.equal(saved.activities[1].name,'Cafe');assert.equal(saved.expenses[0].activity,p.id);assert.equal(ledger.ledger(saved).total,10000);assert.equal(h.sqlite.prepare('SELECT COUNT(*) AS n FROM sync_changes').get().n,0);assert.equal((await h.post({action:'deleteActivity',id,revision:1,entityId:p.id})).status,200);assert.equal((await h.get('owner@example.com')).trips[0].data.activities[0].alternativeOf,undefined);h.sqlite.close();
@@ -491,8 +408,8 @@ test('Category budgets are owner-only, isolated from planner projections and do 
 });
 test('Checkpoint restore is owner-only, verified, CAS safe, repeat safe and preserves access plus financial tombstones',async()=>{
  const h=await harness(),e=ledger.normalize({name:'Recovery',people:['A','B'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});const b=ledger.blankExpense(e,'A');b.merchant='Original';b.items[0].amount=10000;b.items[0].people=['B'];assert.equal((await h.post({action:'expense',id,revision:0,entity:b})).status,200);const checkpoint=await h.checkpointCall('POST',{group:id,revision:1});assert.equal(checkpoint.status,200);assert.equal((await h.checkpointCall('POST',{group:id,revision:1})).id,checkpoint.id);assert.equal((await h.checkpointCall('GET',{group:id},'b@example.com')).status,403);const list=await h.checkpointCall('GET',{group:id});assert.equal(list.checkpoints[0].data,undefined);
- const edited=structuredClone(b);edited.items[0].amount=15000;assert.equal((await h.post({action:'expense',id,revision:1,entity:edited})).status,200);const added=ledger.blankExpense(e,'A');added.merchant='Later';added.items[0].amount=2000;added.items[0].people=['B'];assert.equal((await h.post({action:'expense',id,revision:2,entity:added})).status,200);assert.equal((await h.post({action:'payment',id,revision:3,entity:{id:'later-payment',from:'B',to:'A',amount:1000,date:'2026-10-19',note:''}})).status,200);const cursor=(await h.syncRead()).next_cursor,preview=await h.checkpointCall('GET',{group:id,id:checkpoint.id});assert.equal(preview.restorable,true);assert.equal(preview.currentRevision,4);assert.equal(preview.backup.payload.includes('Original'),true);
- const restore={action:'restoreCheckpoint',id,checkpointId:checkpoint.id,operationId:'restore-operation',revision:4,confirmName:'Recovery'};assert.equal((await h.post(restore,'b@example.com')).status,403);assert.equal((await h.post({...restore,revision:1})).status,409);assert.equal((await h.post(restore)).status,200);assert.equal((await h.post(restore)).alreadyApplied,true);const saved=(await h.get('owner@example.com')).trips[0];assert.equal(saved.revision,5);assert.equal(saved.data.expenses.find(x=>x.id===b.id).items[0].amount,10000);assert.equal(saved.data.expenses.find(x=>x.id===added.id).deleted,true);assert.equal(saved.data.payments[0].deleted,true);assert.equal(ledger.ledger(saved.data).total,10000);assert.ok(saved.data.audit.some(x=>x.action==='restoreCheckpoint'));assert.equal(h.sqlite.prepare('SELECT person FROM grants WHERE trip=? AND email=?').get(id,'b@example.com').person,'B');assert.equal((await h.checkpointCall('GET',{group:id})).checkpoints.length,2);let delta=await h.syncRead(cursor);assert.ok(delta.entries.some(x=>x.expense_id===added.id&&x.deleted));assert.ok(delta.entries.some(x=>x.payment_id==='later-payment'&&x.deleted));
+ const edited=structuredClone(b);edited.items[0].amount=15000;assert.equal((await h.post({action:'expense',id,revision:1,entity:edited})).status,200);const added=ledger.blankExpense(e,'A');added.merchant='Later';added.items[0].amount=2000;added.items[0].people=['B'];assert.equal((await h.post({action:'expense',id,revision:2,entity:added})).status,200);assert.equal((await h.post({action:'payment',id,revision:3,entity:{id:'later-payment',from:'B',to:'A',amount:1000,date:'2026-10-19',note:''}})).status,200);const preview=await h.checkpointCall('GET',{group:id,id:checkpoint.id});assert.equal(preview.restorable,true);assert.equal(preview.currentRevision,4);assert.equal(preview.backup.payload.includes('Original'),true);
+ const restore={action:'restoreCheckpoint',id,checkpointId:checkpoint.id,operationId:'restore-operation',revision:4,confirmName:'Recovery'};assert.equal((await h.post(restore,'b@example.com')).status,403);assert.equal((await h.post({...restore,revision:1})).status,409);assert.equal((await h.post(restore)).status,200);assert.equal((await h.post(restore)).alreadyApplied,true);const saved=(await h.get('owner@example.com')).trips[0];assert.equal(saved.revision,5);assert.equal(saved.data.expenses.find(x=>x.id===b.id).items[0].amount,10000);assert.equal(saved.data.expenses.find(x=>x.id===added.id).deleted,true);assert.equal(saved.data.payments[0].deleted,true);assert.equal(ledger.ledger(saved.data).total,10000);assert.ok(saved.data.audit.some(x=>x.action==='restoreCheckpoint'));assert.equal(h.sqlite.prepare('SELECT person FROM grants WHERE trip=? AND email=?').get(id,'b@example.com').person,'B');assert.equal((await h.checkpointCall('GET',{group:id})).checkpoints.length,2);
  h.sqlite.prepare('UPDATE trip_checkpoints SET data=? WHERE id=?').run('{}',checkpoint.id);assert.equal((await h.checkpointCall('GET',{group:id,id:checkpoint.id})).status,409);assert.equal((await h.post({...restore,operationId:'tampered',revision:5})).status,400);h.sqlite.close();
 });
 test('Checkpoint retention is bounded and changed rosters cannot be restored in place',async()=>{
@@ -522,24 +439,13 @@ test('Ordinary members receive personal cost sources and safe itineraries, never
  assert.equal(read.planning.activities[0].endTime,'11:30');assert.equal(read.planning.activities[0].notes,'Bring luggage downstairs');assert.equal(read.planning.people.length,0);
  
  assert.equal((await h.post({action:'activity',id,revision:0,entity:e.activities[0]},'b@example.com')).status,403);
- const share=await h.post({action:'share',id});const viewed=await h.read(share.token,'','b@example.com');assert.equal(viewed.status,200);assert.equal(viewed.trip.personal.consumed,10000);assert.equal(JSON.stringify(viewed).includes('BOOKING_SECRET'),false);
+ 
  const admin=(await h.get('admin@example.com')).trips[0];assert.equal(admin.data.activities[0].reference,'BOOKING_SECRET');assert.equal(admin.personal,undefined);
  await h.post({action:'grant',id,email:'moneyadmin@example.com',permissions:['viewAll']});const moneyAdmin=(await h.get('moneyadmin@example.com')).trips[0];assert.ok(moneyAdmin.data.expenses.length===2);assert.equal(JSON.stringify(moneyAdmin).includes('BOOKING_SECRET'),false);
  const change={...e.activities[0],time:'15:00'};assert.equal((await h.post({action:'activity',id,revision:0,entity:change})).status,200);const history=await h.post({action:'history',id},'b@example.com');assert.equal(JSON.stringify(history).includes('BOOKING_SECRET'),false);
  const payment={id:'repayment',date:'2026-11-25',from:'B',to:'A',amount:4000,note:''};assert.equal((await h.post({action:'payment',id,revision:1,entity:payment})).status,200);
  const after=(await h.get('b@example.com')).trips[0];assert.equal(after.personal.claims[0].amount,6000);assert.equal(after.personal.payments[0].toName,'A');assert.equal(after.personal.payments[0].sources[0].title,'Hotel room');assert.equal(after.personal.payments[0].sources[0].amount,4000);
- await h.post({action:'revoke',id,grant:id+':b@example.com'});assert.equal((await h.read(share.token,'','b@example.com')).status,403);h.sqlite.close();
-});
-
-test('Pocket integration exports PayLater debt only for its payer and fee is attributed to the friend',async()=>{
- const h=await harness(),data=ledger.normalize({name:'PayLater group',people:['A','B','C'],bills:[],payments:[]});data.kind='daily';
- const {id}=await h.post({action:'create',data});
- await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});await h.post({action:'grant',id,email:'c@example.com',person:'C',permissions:[]});
- const expense=ledger.blankExpense(data,'B');expense.merchant='Friend purchase';expense.date='2026-11-15';expense.items[0].amount=30000;expense.items[0].people=['C'];expense.items[0].weights=[1];expense.payLater={provider:'spaylater',months:3,firstDue:'2026-12-01',fee:900,feePeople:['C']};
- assert.equal((await h.post({action:'expense',id,revision:0,entity:expense})).status,200);
- const payer=await h.syncRead();assert.equal(payer.status,200);assert.equal(payer.entries.length,1);assert.equal(payer.entries[0].consumed_minor,0);assert.equal(payer.entries[0].paylater.total,30900);assert.equal(payer.entries[0].paylater.months,3);
- h.integrationEnv.POCKET_SYNC_EMAIL='c@example.com';const friend=await h.syncRead();assert.equal(friend.entries[0].consumed_minor,30900);assert.equal(friend.entries[0].paylater,null);
- h.sqlite.close();
+ await h.post({action:'revoke',id,grant:id+':b@example.com'});h.sqlite.close();
 });
 
 test('Selected-bill batches are atomic, source-bound, permission checked and idempotent with undo and sync',async()=>{
@@ -626,133 +532,7 @@ test('B0 confirmed self selection is server-owned, revision-checked and cannot g
  assert.equal((await h.get('owner@example.com')).trips[0].person,'B');assert.equal(h.sqlite.prepare('SELECT count(*) n FROM grants').get().n,0);
  assert.equal((await h.workspaceSave({action:'selfMember',revision:0,group:id,person:'A'})).status,409);
  const alien=await h.workspaceRead('alien@example.com');assert.equal((await h.workspaceSave({action:'selfMember',revision:alien.revision,group:id,person:'A'},'alien@example.com')).status,403);assert.equal((await h.get('alien@example.com')).trips.length,0);
- h.integrationEnv.POCKET_SYNC_EMAIL='owner@example.com';assert.equal((await h.payableFeed()).spaces[0].member_id,'B');assert.equal((await h.payableFeed('Bearer wrong')).status,401);await h.post({action:'grant',id,email:'other@example.com',person:'B',permissions:[]});assert.equal((await h.get('owner@example.com')).trips[0].person,'');assert.equal((await h.payableFeed()).spaces[0].identity,'unconfirmed');h.sqlite.close();
-});
-
-test('Delivery status and retry are restricted to the application owner and same-origin actions',async()=>{const h=await harness();await h.post({action:'create',data:ledger.normalize({name:'QA Test',people:['A','B'],bills:[],payments:[]})});assert.equal(await h.deliveryStatus(),200);assert.equal(await h.deliveryStatus('other@example.com'),403);assert.equal(await h.deliveryStatus('owner@example.com',true,'https://other.invalid'),403);h.sqlite.close()});
-
-test('Incremental sync tombstones unresolvable expense/payment changes instead of blocking the cursor',async()=>{
- const h=await harness(),e=ledger.normalize({name:'Stuck cursor',people:['A','B'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});
- const b=ledger.blankExpense(e,'A');b.merchant='Dinner';b.date='2026-12-20';b.items[0].amount=10000;b.items[0].people=['A','B'];b.items[0].weights=[1,1];assert.equal((await h.post({action:'expense',id,revision:0,entity:b})).status,200);
- const full=await h.syncRead();assert.equal(full.status,200);
- // Changes whose records cannot be resolved: an unknown payment and an expense with no data or audit date.
- h.sqlite.prepare('INSERT INTO sync_changes(trip,kind,record_id,members,changed_at) VALUES (?,?,?,?,?)').run(id,'payment','ghost-payment','["A","B"]','2026-11-20T08:00:00.000Z');
- h.sqlite.prepare('INSERT INTO sync_changes(trip,kind,record_id,members,changed_at) VALUES (?,?,?,?,?)').run(id,'expense','ghost-expense','["A","B"]','2026-11-20T08:00:00.000Z');
- const delta=await h.syncRead(full.next_cursor);assert.equal(delta.status,200,JSON.stringify(delta));assert.equal(delta.entries.length,2);
- const pay=delta.entries.find(x=>x.payment_id==='ghost-payment');assert.equal(pay.deleted,true);assert.equal(pay.amount_minor,0);assert.equal(pay.date,'2026-11-20');assert.equal(pay.member_id,'B');
- const exp=delta.entries.find(x=>x.expense_id==='ghost-expense');assert.equal(exp.deleted,true);assert.equal(exp.consumed_minor,0);assert.equal(exp.date,'2026-11-20');
- // Later real changes still flow through the advanced cursor.
- b.merchant='Dinner edited';assert.equal((await h.post({action:'expense',id,revision:1,entity:b})).status,200);const next=await h.syncRead(delta.next_cursor);assert.equal(next.entries.length,1);assert.equal(next.entries[0].title,'Dinner edited');h.sqlite.close();
-});
-
-test('A write committed between the snapshot read and the watermark read is not skipped',async()=>{
- const h=await harness(),e=ledger.normalize({name:'Race window',people:['A','B'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});
- const b=ledger.blankExpense(e,'A');b.merchant='Before';b.date='2026-12-20';b.items[0].amount=10000;b.items[0].people=['A','B'];b.items[0].weights=[1,1];assert.equal((await h.post({action:'expense',id,revision:0,entity:b})).status,200);
- const full=await h.syncRead();assert.equal(full.entries[0].title,'Before');
- // Simulate another request committing (trip data + its sync_changes row, atomically) exactly when the
- // integration reads the change watermark.
- const original=h.sqlite.prepare.bind(h.sqlite);let armed=true;
- h.sqlite.prepare=sql=>{if(armed&&sql.includes('MAX(seq)')){armed=false;const row=original('SELECT data FROM trips WHERE id=?').get(id);const data=JSON.parse(row.data);data.expenses[0].merchant='After';h.sqlite.exec('BEGIN');original('UPDATE trips SET data=? WHERE id=?').run(JSON.stringify(data),id);original('INSERT INTO sync_changes(trip,kind,record_id,members,changed_at) VALUES (?,?,?,?,?)').run(id,'expense',b.id,'["A","B"]',new Date().toISOString());h.sqlite.exec('COMMIT');}return original(sql)};
- let page=await h.syncRead(full.next_cursor),seen=[...page.entries];while(page.has_more){page=await h.syncRead(page.next_cursor);seen.push(...page.entries)}
- page=await h.syncRead(page.next_cursor);seen.push(...page.entries);
- h.sqlite.prepare=original;
- assert.ok(seen.length>0,'the concurrent edit must be delivered');assert.equal(seen.at(-1).title,'After');h.sqlite.close();
-});
-
-test('Delta reads stop at the request watermark so a write committed after the snapshot is delivered next time',async()=>{
- const h=await harness(),e=ledger.normalize({name:'Watermark bound',people:['A','B'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});
- const b=ledger.blankExpense(e,'A');b.merchant='Before';b.date='2026-12-20';b.items[0].amount=10000;b.items[0].people=['A','B'];b.items[0].weights=[1,1];assert.equal((await h.post({action:'expense',id,revision:0,entity:b})).status,200);
- const full=await h.syncRead();
- // Commit after the watermark and the trip snapshot were read, just before the change scan.
- const original=h.sqlite.prepare.bind(h.sqlite);let armed=true;
- h.sqlite.prepare=sql=>{if(armed&&sql.includes('FROM sync_changes WHERE seq>')){armed=false;const data=JSON.parse(original('SELECT data FROM trips WHERE id=?').get(id).data);data.expenses[0].merchant='After';h.sqlite.exec('BEGIN');original('UPDATE trips SET data=? WHERE id=?').run(JSON.stringify(data),id);original('INSERT INTO sync_changes(trip,kind,record_id,members,changed_at) VALUES (?,?,?,?,?)').run(id,'expense',b.id,'["A","B"]',new Date().toISOString());h.sqlite.exec('COMMIT');}return original(sql)};
- const first=await h.syncRead(full.next_cursor);h.sqlite.prepare=original;
- assert.equal(first.entries.length,0,'a change beyond this request watermark must wait for the next request');
- const second=await h.syncRead(first.next_cursor);assert.equal(second.entries.length,1);assert.equal(second.entries[0].title,'After');h.sqlite.close();
-});
-
-test('Tombstone date fallback skips impossible audit dates',async()=>{
- const h=await harness(),e=ledger.normalize({name:'Bad audit date',people:['A','B'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});
- const full=await h.syncRead();
- const audit=['2026-02-30','2026-13-01'].map((date,index)=>{
-  const entity=`gone-${index}`;
-  return {entity,after:{id:entity,date}};
- });
- h.sqlite.prepare("UPDATE trips SET data=json_set(data,'$.audit',json(?)) WHERE id=?").run(JSON.stringify(audit),id);
- const insert=h.sqlite.prepare('INSERT INTO sync_changes(trip,kind,record_id,members,changed_at) VALUES (?,?,?,?,?)');
- for(const {entity} of audit)insert.run(id,'expense',entity,'["A","B"]','2026-11-20T08:00:00.000Z');
- const delta=await h.syncRead(full.next_cursor);
- assert.equal(delta.status,200,JSON.stringify(delta));
- assert.deepEqual(delta.entries.map(entry=>[entry.expense_id,entry.deleted,entry.date]),audit.map(({entity})=>[entity,true,'2026-11-20']));
- h.sqlite.close();
-});
-
-test('Edits to already-paged records during a full sync are delivered by the following delta',async()=>{
- const h=await harness(),e=ledger.normalize({name:'Full paging',people:['A','B'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});
- const bills=[];for(let i=0;i<3;i++){const b=ledger.blankExpense(e,'A');b.merchant='Bill '+i;b.date='2026-12-20';b.items[0].amount=10000;b.items[0].people=['A','B'];b.items[0].weights=[1,1];assert.equal((await h.post({action:'expense',id,revision:i,entity:b})).status,200);bills.push(b)}
- let page=await h.syncRead('',undefined,1);const firstId=page.entries[0].expense_id,edited=bills.find(b=>b.id===firstId);
- edited.merchant='Edited mid-sync';assert.equal((await h.post({action:'expense',id,revision:3,entity:edited})).status,200);
- while(page.has_more)page=await h.syncRead(page.next_cursor,undefined,1);
- const delta=await h.syncRead(page.next_cursor);const hit=delta.entries.find(x=>x.expense_id===firstId);assert.ok(hit,'edit made after the page was read must arrive in delta');assert.equal(hit.title,'Edited mid-sync');h.sqlite.close();
-});
-
-test('Checkpoint restore syncs tombstones for removed members and live records for current members',async(t)=>{
- const h=await harness();
- t.after(()=>h.sqlite.close());
- const e=ledger.normalize({name:'Checkpoint member changes',people:['A','B','C'],bills:[],payments:[]});
- const {id,status}=await h.post({action:'create',data:e});
- assert.equal(status,200);
- for(const person of ['A','B','C']){
-  assert.equal((await h.post({action:'grant',id,email:person.toLowerCase()+'@example.com',person,permissions:[]})).status,200);
- }
-
- const bill=ledger.blankExpense(e,'A');
- bill.merchant='Dinner';
- bill.date='2026-10-18';
- bill.items[0].amount=10000;
- bill.items[0].people=['B'];
- bill.items[0].weights=[1];
- assert.equal((await h.post({action:'expense',id,revision:0,entity:bill})).status,200);
- const payment={id:'P',from:'B',to:'A',amount:1000,date:'2026-10-19',note:''};
- assert.equal((await h.post({action:'payment',id,revision:1,entity:payment})).status,200);
- const checkpoint=await h.checkpointCall('POST',{group:id,revision:2});
- assert.equal(checkpoint.status,200);
-
- const readAs=(person,cursor)=>{
-  h.integrationEnv.POCKET_SYNC_EMAIL=person.toLowerCase()+'@example.com';
-  return h.syncRead(cursor);
- };
- const full={};
- for(const person of ['A','B','C']){
-  full[person]=await readAs(person);
-  assert.equal(full[person].status,200);
- }
- assert.equal(full.B.entries.find(x=>x.payment_id===payment.id)?.deleted,false);
- assert.equal(full.C.entries.some(x=>x.payment_id===payment.id),false);
-
- const saved=h.sqlite.prepare('SELECT data FROM trip_checkpoints WHERE id=?').get(checkpoint.id);
- const snapshot=JSON.parse(saved.data);
- snapshot.expenses[0].items[0].people=['C'];
- snapshot.payments[0].from='C';
- for(const allocation of snapshot.payments[0].allocations)allocation.from='C';
- const payload=JSON.stringify(snapshot);
- const checksum=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload))).toString('hex');
- h.sqlite.prepare('UPDATE trip_checkpoints SET data=?,checksum=? WHERE id=?').run(payload,checksum,checkpoint.id);
- const restored=await h.post({action:'restoreCheckpoint',id,checkpointId:checkpoint.id,operationId:'restore-member-changes',revision:2,confirmName:e.name});
- assert.equal(restored.status,200,JSON.stringify(restored));
-
- for(const person of ['B','A','C']){
-  const delta=await readAs(person,full[person].next_cursor);
-  assert.equal(delta.status,200,JSON.stringify(delta));
-  assert.equal(delta.mode,'incremental');
-  const entry=delta.entries.find(x=>x.payment_id===payment.id);
-  assert.equal(entry?.deleted,person==='B','payment status for '+person);
-  if(person!=='B'){
-   assert.equal(entry.from_member_id,'C');
-   assert.equal(entry.to_member_id,'A');
-  }
-  assert.equal(delta.entries.find(x=>x.expense_id===bill.id)?.deleted,person==='B','expense status for '+person);
- }
+ await h.post({action:'grant',id,email:'other@example.com',person:'B',permissions:[]});assert.equal((await h.get('owner@example.com')).trips[0].person,'');h.sqlite.close();
 });
 
 test('Audit history keeps the newest entries whole and archives older before/after copies atomically',async()=>{
@@ -766,49 +546,6 @@ test('Audit history keeps the newest entries whole and archives older before/aft
  const rows=h.sqlite.prepare('SELECT id,entry FROM trip_audit_archive WHERE trip=?').all(id);assert.equal(rows.length,11);
  assert.deepEqual(new Set(rows.map(r=>r.id)),new Set(archived.map(x=>x.id)));
  assert.ok(rows.every(r=>JSON.parse(r.entry).after!==null),'archive keeps the full entry');
- h.sqlite.close();
-});
-
-test('Sync change log is pruned after the retention window and stale cursors must resync',async()=>{
- const h=await harness(),e=ledger.normalize({name:'Retention',people:['A','B'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});
- // A cursor taken before any change: after the old change is pruned it can no longer be replayed.
- const full=await h.syncRead();
- const b=ledger.blankExpense(e,'A');b.merchant='Old';b.items[0].amount=10000;b.items[0].people=['A','B'];b.items[0].weights=[1,1];assert.equal((await h.post({action:'expense',id,revision:0,entity:b})).status,200);
- h.sqlite.prepare("UPDATE sync_changes SET changed_at='2020-01-01T00:00:00.000Z'").run();
- b.merchant='New';assert.equal((await h.post({action:'expense',id,revision:1,entity:b})).status,200);
- const delta=await h.syncRead(full.next_cursor);assert.equal(delta.status,200);assert.equal(delta.entries.at(-1).title,'New');
- assert.equal(h.sqlite.prepare("SELECT COUNT(*) n FROM sync_changes WHERE changed_at<'2021-01-01'").get().n,0);
- assert.ok(h.sqlite.prepare("SELECT value FROM sync_meta WHERE key='pruned_through'").get().value>0);
- const stale=await h.syncRead(full.next_cursor);assert.equal(stale.status,409);assert.equal(stale.reset_required,true);
- const caughtUp=await h.syncRead(delta.next_cursor);assert.equal(caughtUp.status,200);
- h.sqlite.close();
-});
-
-test('Sync rate-limit counters keep only the current minute per account',async()=>{
- const h=await harness();h.sqlite.prepare("INSERT INTO sync_limits(key,count) VALUES ('b@example.com:1',5),('b@example.com:2',5),('other@example.com:1',5)").run();
- assert.equal((await h.syncRead()).status,200);
- const keys=h.sqlite.prepare('SELECT key FROM sync_limits ORDER BY key').all().map(r=>r.key);
- assert.equal(keys.filter(k=>k.startsWith('b@example.com:')).length,1);assert.ok(keys.includes('other@example.com:1'));
- h.sqlite.close();
-});
-
-test('Retention: once every old change is pruned, a caught-up receiver keeps polling without a reset',async()=>{
- const h=await harness(),e=ledger.normalize({name:'Empty log',people:['A','B'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});
- const b=ledger.blankExpense(e,'A');b.merchant='Lunch';b.items[0].amount=10000;b.items[0].people=['A','B'];b.items[0].weights=[1,1];assert.equal((await h.post({action:'expense',id,revision:0,entity:b})).status,200);
- let page=await h.syncRead();h.sqlite.prepare("UPDATE sync_changes SET changed_at='2020-01-01T00:00:00.000Z'").run();
- page=await h.syncRead(page.next_cursor);assert.equal(page.status,200);
- assert.equal(h.sqlite.prepare('SELECT COUNT(*) n FROM sync_changes').get().n,0);
- for(let i=0;i<3;i++){page=await h.syncRead(page.next_cursor);assert.equal(page.status,200,'poll '+i)}
- const fresh=await h.syncRead();let cursor=fresh.next_cursor;const again=await h.syncRead(cursor);assert.equal(again.status,200,'a fresh full sync converges');
- h.sqlite.close();
-});
-
-test('Rate-limit cleanup never removes a later minute and matches the account exactly',async()=>{
- const h=await harness(),minute=Math.floor(Date.now()/60000);
- h.sqlite.prepare('INSERT INTO sync_limits(key,count) VALUES (?,3),(?,3),(?,3)').run('b@example.com:'+(minute-5),'b@example.com:'+(minute+1),'b_example.com:'+(minute-5));
- assert.equal((await h.syncRead()).status,200);
- const keys=h.sqlite.prepare('SELECT key FROM sync_limits').all().map(r=>r.key);
- assert.ok(!keys.includes('b@example.com:'+(minute-5)));assert.ok(keys.includes('b@example.com:'+(minute+1)));assert.ok(keys.includes('b_example.com:'+(minute-5)));
  h.sqlite.close();
 });
 

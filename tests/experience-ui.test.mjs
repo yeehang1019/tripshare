@@ -245,7 +245,7 @@ test('New Trip creation is above trip context, separate from plan additions, and
  const creation=source.indexOf('className={"workspace-create-bar"');assert.ok(creation>0);assert.ok(creation<source.indexOf('className="mobile-context-row"',creation));assert.ok(creation<source.indexOf('className="topline"',creation));
  assert.equal((source.match(/onClick=\{\(\)=>startNewEvent\('trip'\)\}/g)||[]).length,1);
  assert.doesNotMatch(source,/className="event-switch"/);
- assert.match(source,/if\(editing.current\)setConfirm\(\{title:'Create a new space\?'/);assert.match(source,/!shared&&loaded&&canCreateEvents&&<div className=\{\"workspace-create-bar\"/);
+ assert.match(source,/if\(editing.current\)setConfirm\(\{title:'Create a new space\?'/);assert.match(source,/loaded&&canCreateEvents&&<div className=\{\"workspace-create-bar\"/);
 });
 
 test('Responsive Trip rules use viewport width, safe areas and readable controls from 320 through 480 CSS pixels',()=>{

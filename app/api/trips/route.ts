@@ -247,10 +247,6 @@ async function postTrip(r: Request,context:RequestContext) {
         .prepare("SELECT id,email,permissions,person FROM grants WHERE trip=?")
         .bind(row.id)
         .all();
-      const shares = await db
-        .prepare("SELECT token,pin FROM shares WHERE trip=?")
-        .bind(row.id)
-        .all();
 
       const invitations=await db.prepare('SELECT token,person,email,expires_at,accepted_email FROM member_invitations WHERE trip=? AND expires_at>?').bind(row.id,Date.now()).all();
       return response({
@@ -259,13 +255,9 @@ async function postTrip(r: Request,context:RequestContext) {
           ...x,
           permissions: JSON.parse(x.permissions),
         })),
-        shares: shares.results.map((x: any) => ({
-          token: x.token,
-          hasPin: !!x.pin,
-        })),
       });
     }
-    if (["grant", "revoke", "share", "closeShare"].includes(b.action)) {
+    if (["grant", "revoke"].includes(b.action)) {
       if (!a.owner)
         return response({ error: "Only the owner can change access" }, 403);
       if (b.action === "grant") {
@@ -310,24 +302,6 @@ async function postTrip(r: Request,context:RequestContext) {
         ]);
         return response({ ok: true });
       }
-      if (b.action === "closeShare") {
-        await db.prepare("DELETE FROM shares WHERE trip=?").bind(row.id).run();
-        return response({ ok: true });
-      }
-      const token = crypto.randomUUID() + crypto.randomUUID();
-      const pin = String(b.pin || "");
-      if (pin && !/^\d{6,12}$/.test(pin))
-        throw new InputError("Use a 6–12 digit PIN or leave blank");
-      const pinHash = pin ? await hashPin(pin, token) : "";
-      await db.batch([
-        db.prepare("DELETE FROM shares WHERE trip=?").bind(row.id),
-        db
-          .prepare(
-            "INSERT INTO shares(token,trip,pin,failures,locked_until) VALUES(?,?,?,0,0)",
-          )
-          .bind(token, row.id, pinHash),
-      ]);
-      return response({ token });
     }
     let data = normalize(JSON.parse(row.data));
     context.group=row.id;context.action=typeof b.action==='string'&&/^[a-zA-Z]{1,40}$/.test(b.action)?b.action:'invalid';

@@ -53,7 +53,7 @@ import {renderPersonalMoney} from './personal-money-view';
 import {renderExpensesTab} from './expenses-panel';
 import {renderSettlement} from './settlement-panel';
 import {renderSettings} from './settings-panel';
-export default function TripApp({ shared = false, authenticatedEmail = "", authenticatedAccount = "", authenticatedSession = "" }: { shared?: boolean; authenticatedEmail?: string; authenticatedAccount?:string; authenticatedSession?: string }) {
+export default function TripApp({ authenticatedEmail = "", authenticatedAccount = "", authenticatedSession = "" }: { authenticatedEmail?: string; authenticatedAccount?:string; authenticatedSession?: string }) {
   const [records, setRecords] = useState<RecordT[]>([]),
     [id, setId] = useState(""),
     [me, setMe] = useState(""),
@@ -77,10 +77,7 @@ export default function TripApp({ shared = false, authenticatedEmail = "", authe
     [end, setEnd] = useState(""),
     [cat, setCat] = useState("All"),
     [merchant, setMerchant] = useState(""),
-    [pin, setPin] = useState(""),
-    [needsPin, setNeedsPin] = useState(false),
-    [shareToken, setShareToken] = useState(""),
-    [accessInfo, setAccessInfo] = useState<any>({ grants: [], shares: [] }),
+    [accessInfo, setAccessInfo] = useState<any>({ grants: [] }),
     [target, setTarget] = useState(""),
     [targetPerson, setTargetPerson] = useState(""),
     [role, setRole] = useState("Member · own data only"),
@@ -130,14 +127,14 @@ export default function TripApp({ shared = false, authenticatedEmail = "", authe
   const [routeReady,setRouteReady]=useState(false);
   const navigationCursor=useRef({url:'',index:0,ready:false}),restoringPop=useRef(false),approvedPop=useRef(false),applyingPop=useRef(false),routeLoading=useRef(false);
   const popHandler=useRef<(event:PopStateEvent)=>void>(()=>{});
-  const allowedFor=(record:RecordT|undefined)=>workspaceDestinations(record,shared);
+  const allowedFor=(record:RecordT|undefined)=>workspaceDestinations(record,false);
   const [activityFilter,setActivityFilter]=useState("");
   const [plannerDirty,setPlannerDirty]=useState(false);
   const [toolsDirty,setToolsDirty]=useState(false),[toolsEpoch,setToolsEpoch]=useState(0);
   const [plannerSelection,setPlannerSelection]=useState<{day:string;type:string;mode?:'day'|'bookings'}>({day:"",type:"All"});
   const [payerFilter,setPayerFilter]=useState(""),[statusFilter,setStatusFilter]=useState("All");
   const [templateDirty,setTemplateDirty]=useState(false);
-  const workspace=useWorkspace(authenticatedSession,!shared);
+  const workspace=useWorkspace(authenticatedSession,true);
   const [templateSource,setTemplateSource]=useState<Expense|null>(null);
   const [inviteToken,setInviteToken]=useState(''),[invitePrompt,setInvitePrompt]=useState(false),[newInviteLink,setNewInviteLink]=useState('');
   const [expenseLimit,setExpenseLimit]=useState(50);
@@ -152,24 +149,21 @@ export default function TripApp({ shared = false, authenticatedEmail = "", authe
     });
   }
 
-  useEffect(()=>{const invitation=new URLSearchParams(window.location.hash.slice(1)).get('invite');if(invitation&&!shared){setInviteToken(invitation);setInvitePrompt(true);history.replaceState(null,'',window.location.pathname+window.location.search)}},[shared]);
+  useEffect(()=>{const invitation=new URLSearchParams(window.location.hash.slice(1)).get('invite');if(invitation&&true){setInviteToken(invitation);setInvitePrompt(true);history.replaceState(null,'',window.location.pathname+window.location.search)}},[]);
   function celebrateSave(message='Expense saved.',kind:SuccessKind='expense',rowId?:string){feedback(workspace.data.sound,false);successFeedback(message,kind,rowId)}
  const rec = records.find((x) => x.id === id&&!x.directoryOnly) || records.filter(x=>!x.directoryOnly)[0],
     e = (isTripSection(tab)?rec?.planning:undefined)||rec?.data;
-  const space:Space=e?.kind==='trip'&&rec&&(shared||!rec.personal||!!rec.planning)?'trip':'money';
-  const localScope=!shared&&user&&rec?.id?makeDraftScope(user,rec.id):undefined;
-  const can = (p: Permission) => !shared && !!rec?.permissions.includes(p);
-  const isMember = !!rec && !shared && !rec.owner && rec.permissions.length === 0 && !!rec.person;
-  const canViewGroup = !!rec && !rec.personal && (shared || rec.owner || rec.permissions.includes("viewAll") || rec.permissions.includes("editAll"));
+  const space:Space=e?.kind==='trip'&&rec&&(!rec.personal||!!rec.planning)?'trip':'money';
+  const localScope=user&&rec?.id?makeDraftScope(user,rec.id):undefined;
+  const can = (p: Permission) => !!rec?.permissions.includes(p);
+  const isMember = !!rec && !rec.owner && rec.permissions.length === 0 && !!rec.person;
+  const canViewGroup = !!rec && !rec.personal && (rec.owner || rec.permissions.includes("viewAll") || rec.permissions.includes("editAll"));
   const canViewTrip=!!e&&e.kind==="trip"&&(canViewGroup||!!rec?.planning);
   const editing = useRef(false),
     accessLoaded = useRef(false);
   editing.current = !!(bill || activity || settings || payment || busy || toolsDirty || plannerDirty || templateDirty || supplierBill || expenseConflict || paymentConflict);
-  const token = useRef(""),
-    pinRef = useRef("");
-  pinRef.current = pin;
   function load(force=false,groupOverride?:string):Promise<any>{if(loading.current)return force?loading.current.then(()=>load(true,groupOverride)):loading.current;const work=performLoad(groupOverride);loading.current=work;return work.finally(()=>{if(loading.current===work)loading.current=null})}
-  const loadContext:LoadContext={requestEpoch,id,shared,diskCache,authenticatedAccount,authenticatedEmail,groupMemory,cachePending,setRecords,setLoaded,setLastSync,setSyncState,transport,authenticatedSession,groupDirectory,revokedAt,setCanCreateEvents,token,pinRef,setError,setProblemId,setNeedsPin,responseCache,setAllGroupsLoaded,setUser};
+  const loadContext:LoadContext={requestEpoch,id,shared:false,diskCache,authenticatedAccount,authenticatedEmail,groupMemory,cachePending,setRecords,setLoaded,setLastSync,setSyncState,transport,authenticatedSession,groupDirectory,revokedAt,setCanCreateEvents,setError,setProblemId,responseCache,setAllGroupsLoaded,setUser};
   function performLoad(groupOverride?:string){return loadTripData(loadContext,groupOverride)}
   useEffect(() => {
     const savedTheme = localStorage.getItem("tripshare-theme");
@@ -181,7 +175,7 @@ export default function TripApp({ shared = false, authenticatedEmail = "", authe
     const restoredPalette = resolvePalette(savedPalette);
     if (restoredPalette) setPalette(restoredPalette);
     if (["full", "smooth", "battery"].includes(savedMotion || "") && (upgradedMotion||savedMotion==="battery")) setMotionMode(savedMotion as MotionMode);
-    if (!shared && authenticatedSession) {
+    if (authenticatedSession) {
       fetch("/api/preferences", { headers: { "X-TripShare-Session": authenticatedSession } })
         .then((response) => response.ok ? response.json() : null)
         .then((preference:any) => {
@@ -193,7 +187,7 @@ export default function TripApp({ shared = false, authenticatedEmail = "", authe
         })
         .catch(() => {});
     }
-  }, [authenticatedSession, shared]);
+  }, [authenticatedSession]);
   useEffect(() => {
     const isStandalone =
       window.matchMedia("(display-mode: standalone)").matches ||
@@ -233,7 +227,7 @@ export default function TripApp({ shared = false, authenticatedEmail = "", authe
     setPalette(nextPalette);
     setTheme(nextTheme);
     setMotionMode(nextMotion);
-    if (!shared && authenticatedSession) {
+    if (authenticatedSession) {
       appearanceSaveQueue.current=appearanceSaveQueue.current.catch(()=>{}).then(()=>fetch("/api/preferences", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-TripShare-Session": authenticatedSession },
@@ -247,7 +241,7 @@ export default function TripApp({ shared = false, authenticatedEmail = "", authe
       if (!editing.current && !sending.current && document.visibilityState === "visible") load();
     }, 30000);
     return () => clearInterval(timer);
-  }, [shared]);
+  }, []);
   useEffect(() => {
     if (!e) return;
     const pref = rec.person;
@@ -263,28 +257,28 @@ export default function TripApp({ shared = false, authenticatedEmail = "", authe
     setCat("All");
     setMerchant("");
     setSettlementBillFilter('');setSettlementDirection('all');
-    setSettlementScope(!shared&&!!rec.person?"mine":"everyone");
+    setSettlementScope(!!rec.person?"mine":"everyone");
     if(!routeReady&&!applyingPop.current){const params=new URLSearchParams(window.location.search);setTab(readRoute(params,allowedFor(rec)))}
     setBill(null);
     setActivity(null);
 setPlannerDirty(false);setTemplateDirty(false);
     setSettings(null);
-    setAccessInfo({ grants: [], shares: [] });
+    setAccessInfo({ grants: [] });
     accessLoaded.current = false;
     setSupplierBill(null);setExpenseConflict(null);setPaymentConflict(null);setPayment(null);baselineBill.current=null;
     setFocusExpense('');
   }, [rec?.id]);
   useEffect(()=>{if(!editing.current)setMe(rec?.person||'')},[rec?.person]);
   useEffect(()=>{
-    if(!loaded||routeReady||shared)return;
+    if(!loaded||routeReady)return;
     const params=new URLSearchParams(window.location.search);
     const route=resolveSpaceRoute(records,params.get('space'),params.get('group'));
     if(route.record)setId(route.record.id);
     setTab(readRoute(params,allowedFor(route.record)));
     setFocusActivity(params.get('activity')||'');setRouteReady(true);
-  },[loaded,routeReady,shared]);
+  },[loaded,routeReady]);
   useEffect(()=>{
-    if(!routeReady||!loaded||shared)return;
+    if(!routeReady||!loaded)return;
     const url=new URL(window.location.href);
     if(rec?.id)url.searchParams.set('group',rec.id);else url.searchParams.delete('group');
     if((tab==='Itinerary'||tab==='Dashboard')&&focusActivity)url.searchParams.set('activity',focusActivity);else url.searchParams.delete('activity');
@@ -295,7 +289,7 @@ setPlannerDirty(false);setTemplateDirty(false);
     if(!cursor.ready||applyingPop.current){const index=applyingPop.current?(history.state?.tripshareIndex??cursor.index):0;history.replaceState({...history.state,tripshareIndex:index},'',path);navigationCursor.current={url:window.location.href,index,ready:true};applyingPop.current=false}
     else if(window.location.href!==url.href){const index=cursor.index+1;history.pushState({...history.state,tripshareIndex:index},'',path);navigationCursor.current={url:window.location.href,index,ready:true}}
 
-  },[tab,rec?.id,focusActivity,routeReady,loaded,shared]);
+  },[tab,rec?.id,focusActivity,routeReady,loaded]);
   popHandler.current=(event:PopStateEvent)=>{
     if(restoringPop.current){restoringPop.current=false;return}
     const target=window.location.href,cursor=navigationCursor.current,targetIndex=event.state?.tripshareIndex??0,delta=cursor.index-targetIndex;
@@ -303,7 +297,7 @@ setPlannerDirty(false);setTemplateDirty(false);
     approvedPop.current=false;
     void (async()=>{routeLoading.current=true;try{const params=new URL(target).searchParams,group=params.get('group');let targetRecord=records.find(r=>r.id===group);if(group&&(!targetRecord||targetRecord.directoryOnly)){const result=await load(true,group);if(!result)return;targetRecord=groupMemory.current.get(group)?.record}const route=resolveSpaceRoute(targetRecord?[targetRecord,...records.filter(r=>r.id!==targetRecord.id)]:records,params.get('space'),group);clearUnsavedInput();applyingPop.current=true;if(route.record)setId(route.record.id);setFocusActivity(params.get('activity')||'');setTab(readRoute(params,allowedFor(route.record)));navigationCursor.current={url:target,index:targetIndex,ready:true}}finally{routeLoading.current=false}})();
   };
-  useEffect(()=>{if(shared)return;const pop=(event:PopStateEvent)=>popHandler.current(event),leave=(event:BeforeUnloadEvent)=>{if(editing.current){event.preventDefault();event.returnValue=''}};window.addEventListener('popstate',pop);window.addEventListener('beforeunload',leave);return()=>{window.removeEventListener('popstate',pop);window.removeEventListener('beforeunload',leave)}},[shared]);
+  useEffect(()=>{const pop=(event:PopStateEvent)=>popHandler.current(event),leave=(event:BeforeUnloadEvent)=>{if(editing.current){event.preventDefault();event.returnValue=''}};window.addEventListener('popstate',pop);window.addEventListener('beforeunload',leave);return()=>{window.removeEventListener('popstate',pop);window.removeEventListener('beforeunload',leave)}},[]);
   useEffect(()=>{if(focusExpense){setStart("");setEnd("");setCat("All");setMerchant("");return;}if(tab==="My spending"){const [a,b]=monthBounds();setStart(a);setEnd(b);setCat("All");setMerchant("");}else if(tab==="Expenses"){setStart("");setEnd("");}},[tab,rec?.id,jumpEpoch]);
   useEffect(() => {
     if (tab === "Settings" && rec?.owner && !accessLoaded.current) {
@@ -315,7 +309,7 @@ setPlannerDirty(false);setTemplateDirty(false);
   }, [tab, rec?.id, rec?.owner]);
   const name = (p: string) => e?.people.find((x) => x.id === p)?.name || p;
   useEffect(()=>setExpenseLimit(50),[rec?.id,tab,start,end,cat,merchant,payerFilter,statusFilter]);
-  const hasPersonalAccess = !!e && (rec.owner || (!shared && e.people.some((p) => p.id === rec.person)));
+  const hasPersonalAccess = !!e && (rec.owner || (e.people.some((p) => p.id === rec.person)));
   const fmt = (n: number) => money(n, e?.settlement || "MYR");
   async function reviewLatestPlan(){
     if(busy)return false;setSyncState('refreshing');const snapshot=await load(true);
@@ -395,14 +389,12 @@ setPlannerDirty(false);setTemplateDirty(false);
       "noopener,noreferrer",
     );
   }
-  const viewLink = (t: string) =>
-    window.location.origin + "/view#key=" + encodeURIComponent(t);
   function shareText() {
     if (!e) return "";
     const heading = isMember
       ? `${name(me)}'s settlement`
       : `Settlement`;
-    return `${e.name}\n${heading}\n${outstandingText(outstandingSummary(e,visibleTransfers.map(t=>({...t,fromName:name(t.from),toName:name(t.to)})),{billId:settlementBillFilter,person:settlementScope==='mine'||isMember?me:undefined},sum?.calculations)) || "No outstanding balance"}${!isMember && accessInfo.shares[0] ? "\n\nView details: " + viewLink(accessInfo.shares[0].token) : shared ? "\n\nView details: " + window.location.href : ""}`;
+    return `${e.name}\n${heading}\n${outstandingText(outstandingSummary(e,visibleTransfers.map(t=>({...t,fromName:name(t.from),toName:name(t.to)})),{billId:settlementBillFilter,person:settlementScope==='mine'||isMember?me:undefined},sum?.calculations)) || "No outstanding balance"}`;
   }
   const calculations=useMemo(()=>new WeakMap<Expense,ReturnType<typeof calculate>>(),[e]);
   function billCalc(b:Expense){let value=calculations.get(b);if(!value){value=calculate(b,e!.settlement);calculations.set(b,value)}return value}
@@ -423,7 +415,7 @@ setPlannerDirty(false);setTemplateDirty(false);
   const visiblePayments = e
     ? e.payments.filter((p) => !isMember || p.from === me || p.to === me)
     : [];
-  const crossGroupBalances = useMemo(()=>!shared&&tab==="Settlement" ? records.flatMap((record) => {
+  const crossGroupBalances = useMemo(()=>tab==="Settlement" ? records.flatMap((record) => {
     const memberId = record.person;
     if (!memberId || !record.data.people.some((person) => person.id === memberId)) return [];
     const groupLedger = record.personal ? null : ledger(record.data);
@@ -443,14 +435,14 @@ setPlannerDirty(false);setTemplateDirty(false);
       pay: transfers.filter((transfer) => transfer.from === memberId).reduce((total, transfer) => total + transfer.amount, 0),
       receive: transfers.filter((transfer) => transfer.to === memberId).reduce((total, transfer) => total + transfer.amount, 0),
     }];
-  }) : [],[shared,tab,records,me]);
+  }) : [],[tab,records,me]);
   const crossGroupTotals = Object.entries(crossGroupBalances.reduce<Record<string, { pay: number; receive: number }>>((totals, group) => {
     const currency = totals[group.currency] ||= { pay: 0, receive: 0 };
     currency.pay += group.pay;
     currency.receive += group.receive;
     return totals;
   }, {}));
-  const unselectedOwnerGroups = !shared ? records.filter(record=>record.owner&&!crossGroupBalances.some(group=>group.id===record.id)).length:0;
+  const unselectedOwnerGroups = records.filter(record=>record.owner&&!crossGroupBalances.some(group=>group.id===record.id)).length;
   useEffect(()=>{setExpenseMine(false);setSettlementDirection('all');setSelectedSettlement('')},[rec?.id]);
   useEffect(()=>{if(tab!=='Expenses')setExpenseMine(false);if(tab!=='Settlement'){setSelectedSettlement('');setSettlementDirection('all')}},[tab]);
   const filtered =
@@ -494,7 +486,7 @@ setPlannerDirty(false);setTemplateDirty(false);
     });
   function removeExpenseFromList(b:Expense){const linked=e!.payments.filter(p=>!p.deleted).flatMap(p=>p.allocations||[]).some(a=>a.expense===b.id&&a.amount>0);ask('Delete expense?',tr(linked?'{name} has a recorded repayment. The linked amount is set aside with this expense and will not reduce newer expenses. You can restore it from Recently deleted.':'{name} will be excluded from balances. You can restore it from Recently deleted.',{name:b.merchant}),'deleteExpense',b.id)}
   async function restoreExpense(b:Expense){if(await send('restoreExpense',{entityId:b.id}))setNotice('Expense restored.')}
-  const expenseRowsContext:ExpenseRowsContext={tr,billCalc,e,setConfirm,edit,me,shared,rec,user,busy,openSupplierPayment,removeExpenseFromList,can,duplicateExpense,setTemplateSource,name,fmt,settlementRowsByBill,canViewGroup,switchSpace};
+  const expenseRowsContext:ExpenseRowsContext={tr,billCalc,e,setConfirm,edit,me,shared:false,rec,user,busy,openSupplierPayment,removeExpenseFromList,can,duplicateExpense,setTemplateSource,name,fmt,settlementRowsByBill,canViewGroup,switchSpace};
   function expenseRows(list: Expense[], personalOnly = false, expanded=false, closePreview?:()=>void) {return renderExpenseRows(expenseRowsContext,list,personalOnly,expanded,closePreview)}
   function expenseFilters(showSearch:boolean){if(!e)return null;return <ExpenseFilters e={e} showSearch={showSearch} start={start} setStart={setStart} end={end} setEnd={setEnd} cat={cat} setCat={setCat} payerFilter={payerFilter} setPayerFilter={setPayerFilter} statusFilter={statusFilter} setStatusFilter={setStatusFilter} activityFilter={activityFilter} setActivityFilter={setActivityFilter} merchant={merchant} setMerchant={setMerchant} setExpenseMine={setExpenseMine} setPlannerSelection={setPlannerSelection}/>}
   function navigate(next:string,direction:'all'|'owe'|'owed'='all'){
@@ -503,7 +495,7 @@ setPlannerDirty(false);setTemplateDirty(false);
       if(next==='Settlement'){
         const personalDirection=hasPersonalAccess&&me?direction:'all';
         setSettlementDirection(personalDirection);
-        setSettlementScope(isMember||personalDirection!=='all'||(!shared&&!!rec.person)?'mine':'everyone');
+        setSettlementScope(isMember||personalDirection!=='all'||(!!rec.person)?'mine':'everyone');
         setSettlementBillFilter('');
       }
       clearUnsavedInput();setFocusExpense('');setActivityFilter('');setFocusActivity('');setTab(next);
@@ -527,7 +519,7 @@ setPlannerDirty(false);setTemplateDirty(false);
   }
   // `?new=trip|group` (from the Spaces page) opens the create-space form once, then clears the parameter.
   const newRequested=useRef(false);
-  useEffect(()=>{if(newRequested.current||shared||!loaded||!canCreateEvents)return;const want=new URLSearchParams(window.location.search).get('new');if(want!=='trip'&&want!=='group')return;newRequested.current=true;const url=new URL(window.location.href);url.searchParams.delete('new');history.replaceState(history.state,'',url);startNewEvent(want==='trip'?'trip':'daily')},[loaded,canCreateEvents,shared]);
+  useEffect(()=>{if(newRequested.current||false||!loaded||!canCreateEvents)return;const want=new URLSearchParams(window.location.search).get('new');if(want!=='trip'&&want!=='group')return;newRequested.current=true;const url=new URL(window.location.href);url.searchParams.delete('new');history.replaceState(history.state,'',url);startNewEvent(want==='trip'?'trip':'daily')},[loaded,canCreateEvents]);
   // Opens the itinerary or the expenses of the current space, optionally focused on one plan.
   function switchSpace(next:Space,activityId=''){
     const target=next==='trip'?(activityId?'Itinerary':'Dashboard'):rec?.personal?'My spending':activityId?'Expenses':'Dashboard';
@@ -535,7 +527,7 @@ setPlannerDirty(false);setTemplateDirty(false);
     const run=()=>{clearUnsavedInput();setFocusExpense('');setFocusActivity(next==='trip'?activityId:'');setActivityFilter(next==='money'?activityId:'');setTab(target)};
     if(editing.current)setConfirm({title:'Leave unsaved input?',description:'Open editors will close. Expense and plan drafts remain recoverable on this browser.',run});else run();
   }
-  const destinations=!shared?allowedFor(rec):workspaceDestinations(rec,true);
+  const destinations=allowedFor(rec);
   const spaceRecords=records;
   const confirmationDialog=(<AlertDialog
         open={!!confirm}
@@ -564,26 +556,10 @@ setPlannerDirty(false);setTemplateDirty(false);
       </AlertDialog>);
   function homeCharts(){const allBills=e!.expenses.filter(b=>!b.deleted);return <HomeCharts owner={!!rec.owner} category={donut(false,allBills)} daily={bars('date',false,allBills)} categoryBars={bars('category',false,allBills)} upfront={()=><div className="bars">{Object.entries(sum!.people).map(([id,p])=><p className="split-row" key={id}><span>{name(id)}</span><b>{fmt(p.paid)}</b></p>)}</div>}/>}
 
-  const invitationFlow=<div className="invitation-flow">{invitePrompt&&<section className="panel invitation-prompt"><h2>{tr('Join your friends')}</h2><p>{tr('Join using the name selected for you. You\'ll see your own spending and payments.')}</p><button className="primary" disabled={busy} onClick={async()=>{if(await send("acceptInvite",{token:inviteToken})){setInvitePrompt(false);setInviteToken("");setNotice("Joined.")}}}>Accept as {user}</button><button className="secondary" onClick={()=>{setInvitePrompt(false);setInviteToken("")}}>{tr('Dismiss')}</button></section>}{needsPin && (
-          <section className="panel narrow invitation-prompt">
-            <h1>{tr('Join your friends')}</h1>
-            <p>{tr('Enter the PIN shared with you.')}</p>
-            <Field label={tr("Trip PIN")}>
-              <input
-                type="password"
-                inputMode="numeric"
-                value={pin}
-                onChange={(v) => setPin(v.target.value)}
-              />
-            </Field>
-            <button className="primary" onClick={() => load()}>
-              {tr('View trip')}
-            </button>
-          </section>
-        )}</div>;
-  const shellHeader=<ShellHeader name={e?.name||'TripShare'} records={spaceRecords} selected={rec?.id||''} onGroup={choose} onCreateTrip={!shared&&loaded&&canCreateEvents?()=>startNewEvent('trip'):undefined} onCreateMoney={!shared&&loaded&&canCreateEvents?()=>startNewEvent('daily'):undefined} spaceDetails={tab==='Expenses'&&focusExpense&&<button type="button" className="icon-button space-details-toggle" onClick={()=>setDetailsOpen(!railOpen)} aria-label={tr("Space details")} aria-expanded={railOpen} aria-controls="workspace-context-rail"><PanelRight size={18} aria-hidden="true"/></button>} profile={<><div className="profile-identity"><UserRound size={28}/><div><b>{user||'Read-only'}</b><p>{rec?.owner?'Owner':rec?.personal?'Member':'Admin'}</p></div></div>{e&&rec?.owner&&<Field label={tr("Viewing")}><Pick label={tr("Viewing member")} value={me} options={e.people} onChange={person=>{setMe(person);localStorage.setItem('tripshare-person-'+rec.id,person)}}/>{me&&me!==rec.person&&<button className="secondary" disabled={workspace.busy} onClick={async()=>{if(await workspace.save({action:'selfMember',group:rec.id,person:me}))await load(true)}}>{tr('Confirm this member is me')}</button>}{!rec.person&&<small>{tr('Your identity is unconfirmed. Choose your own name and confirm.')}</small>}</Field>}<button className="secondary" onClick={()=>setAppearanceOpen(true)}><Palette size={18}/>{tr('Appearance')}</button></>}/>;
+  const invitationFlow=<div className="invitation-flow">{invitePrompt&&<section className="panel invitation-prompt"><h2>{tr('Join your friends')}</h2><p>{tr('Join using the name selected for you. You\'ll see your own spending and payments.')}</p><button className="primary" disabled={busy} onClick={async()=>{if(await send("acceptInvite",{token:inviteToken})){setInvitePrompt(false);setInviteToken("");setNotice("Joined.")}}}>Accept as {user}</button><button className="secondary" onClick={()=>{setInvitePrompt(false);setInviteToken("")}}>{tr('Dismiss')}</button></section>}</div>;
+  const shellHeader=<ShellHeader name={e?.name||'TripShare'} records={spaceRecords} selected={rec?.id||''} onGroup={choose} onCreateTrip={loaded&&canCreateEvents?()=>startNewEvent('trip'):undefined} onCreateMoney={loaded&&canCreateEvents?()=>startNewEvent('daily'):undefined} spaceDetails={tab==='Expenses'&&focusExpense&&<button type="button" className="icon-button space-details-toggle" onClick={()=>setDetailsOpen(!railOpen)} aria-label={tr("Space details")} aria-expanded={railOpen} aria-controls="workspace-context-rail"><PanelRight size={18} aria-hidden="true"/></button>} profile={<><div className="profile-identity"><UserRound size={28}/><div><b>{user||'Read-only'}</b><p>{rec?.owner?'Owner':rec?.personal?'Member':'Admin'}</p></div></div>{e&&rec?.owner&&<Field label={tr("Viewing")}><Pick label={tr("Viewing member")} value={me} options={e.people} onChange={person=>{setMe(person);localStorage.setItem('tripshare-person-'+rec.id,person)}}/>{me&&me!==rec.person&&<button className="secondary" disabled={workspace.busy} onClick={async()=>{if(await workspace.save({action:'selfMember',group:rec.id,person:me}))await load(true)}}>{tr('Confirm this member is me')}</button>}{!rec.person&&<small>{tr('Your identity is unconfirmed. Choose your own name and confirm.')}</small>}</Field>}<button className="secondary" onClick={()=>setAppearanceOpen(true)}><Palette size={18}/>{tr('Appearance')}</button></>}/>;
   const chrome=<WorkspaceChrome records={spaceRecords} selected={rec?.id||""} onGroup={choose} onAppearance={()=>setAppearanceOpen(true)} onNavigate={navigate} destinations={rec?.owner?destinations.filter(item=>item!=="Simple itinerary"):destinations} tab={tab} style={workspace.data.style} palette={paletteLabels[palette]} event={e} member={!!rec?.personal} railOpen={railOpen} onRailClose={()=>setDetailsOpen(false)} space={space} selectedDetail={tab==='Expenses'&&focusExpense&&e&&filtered.some(b=>b.id===focusExpense)?<><button className="text-button" onClick={()=>{const id=focusExpense;setFocusExpense('');requestAnimationFrame(()=>document.querySelector<HTMLElement>('[data-expense-id="'+CSS.escape(id)+'"]')?.focus()||document.querySelector<HTMLElement>('.expense-stream')?.focus())}}>{tr('Close details')}</button>{expenseRows(filtered.filter(b=>b.id===focusExpense),false,true)}</>:undefined}/>;
-  const appearance=<AppearancePanel open={appearanceOpen} onOpenChange={setAppearanceOpen} workspace={workspace} palette={palette} labels={paletteLabels} mode={theme} motion={motionMode} onChange={(p,m,v,changed)=>saveAppearance(p as PaletteName,m as ThemeMode,v as MotionMode,changed)} shared={shared}/>;
+  const appearance=<AppearancePanel open={appearanceOpen} onOpenChange={setAppearanceOpen} workspace={workspace} palette={palette} labels={paletteLabels} mode={theme} motion={motionMode} shared={false} onChange={(p,m,v,changed)=>saveAppearance(p as PaletteName,m as ThemeMode,v as MotionMode,changed)}/>;
   const moneyReviews=<>
     {supplierBill&&<SupplierPayment key={supplierBill.expense.id} expense={supplierBill.expense} event={rec.entryContext||e!} busy={busy} onCancel={()=>setSupplierBill(null)} onSave={async entity=>{if(await send('expense',{entity,revision:supplierBill.revision})){setNotice('Payment saved.');celebrateSave('Payment saved.','payment');return true}return false}}/>}
     {expenseConflict&&<ExpenseConflict key={expenseConflict.record.revision+expenseConflict.mine.id} base={expenseConflict.base} mine={expenseConflict.mine} latest={expenseConflict.latest} event={expenseConflict.record.entryContext||expenseConflict.record.data} onCancel={()=>setExpenseConflict(null)} onApply={entity=>{
@@ -592,8 +568,8 @@ setPlannerDirty(false);setTemplateDirty(false);
     }}/ >}
     {paymentConflict&&<PaymentConflict payment={paymentConflict.payment} before={paymentConflict.before} event={paymentConflict.record.data} busy={busy} onCancel={()=>{const latest=paymentConflict.record;setRecords(rows=>rows.map(row=>row.id===latest.id?latest:row));setDraftRevision(latest.revision);setPaymentConflict(null)}} onRecorded={()=>{const latest=paymentConflict.record;setRecords(rows=>rows.map(row=>row.id===latest.id?latest:row));setPayment(null);setPaymentConflict(null);setNotice('Balances updated.')}} onRetry={async()=>{const conflict=paymentConflict;if(await send('payment',{entity:conflict.payment,revision:conflict.record.revision})){setPayment(null);setPaymentConflict(null);setNotice('Payment recorded.');celebrateSave('Payment recorded.','payment')}}}/ >}
   </>;
-  const syncStatusUI=!shared&&loaded&&rec&&localScope?<SaveStatus reference={problemId} state={syncState} last={lastSync} retry={()=>{if(!busy){setSyncState('refreshing');load()}}}/ >:null;
-  const recoveryUI=!shared&&loaded&&rec&&localScope?<>{(canViewGroup||!!rec.ownEntries?.length)&&<MoneyTools key={rec.id+':money:'+toolsEpoch} controlledOpen={tab==='Tools'} hideLauncher onOpenChange={open=>{if(!open)setTab('More')}} event={rec.personal?{...(rec.entryContext||rec.planning||rec.data),expenses:rec.ownEntries||[]}:rec.data} canBatch={can('editAll')} busy={busy} revision={rec.revision} canBudget={rec.owner} onBudget={(entity,revision)=>send('categoryBudgets',{entity,revision}).then(Boolean)} onRefresh={()=>load(true).then(Boolean)} disabled={editing.current} onDirty={setToolsDirty} saveError={error} onEdit={b=>{if(allowed(rec.permissions,'expense',user,b))edit(b);else{setTab("Expenses");setFocusExpense(b.id);setJumpEpoch(v=>v+1);setStart("");setEnd("");setCat("All");setMerchant("")}}} onApply={(entity,revision)=>send('expenseBatch',{entity,revision:revision??rec.revision}).then(Boolean)}/ >}</>:null;
+  const syncStatusUI=loaded&&rec&&localScope?<SaveStatus reference={problemId} state={syncState} last={lastSync} retry={()=>{if(!busy){setSyncState('refreshing');load()}}}/ >:null;
+  const recoveryUI=loaded&&rec&&localScope?<>{(canViewGroup||!!rec.ownEntries?.length)&&<MoneyTools key={rec.id+':money:'+toolsEpoch} controlledOpen={tab==='Tools'} hideLauncher onOpenChange={open=>{if(!open)setTab('More')}} event={rec.personal?{...(rec.entryContext||rec.planning||rec.data),expenses:rec.ownEntries||[]}:rec.data} canBatch={can('editAll')} busy={busy} revision={rec.revision} canBudget={rec.owner} onBudget={(entity,revision)=>send('categoryBudgets',{entity,revision}).then(Boolean)} onRefresh={()=>load(true).then(Boolean)} disabled={editing.current} onDirty={setToolsDirty} saveError={error} onEdit={b=>{if(allowed(rec.permissions,'expense',user,b))edit(b);else{setTab("Expenses");setFocusExpense(b.id);setJumpEpoch(v=>v+1);setStart("");setEnd("");setCat("All");setMerchant("")}}} onApply={(entity,revision)=>send('expenseBatch',{entity,revision:revision??rec.revision}).then(Boolean)}/ >}</>:null;
   async function loadAcrossGroups(){if(allGroupsBusy)return;setAllGroupsBusy(true);requestEpoch.current++;try{const r=await fetch('/api/trips',{signal:AbortSignal.timeout(20000),headers:authenticatedSession?{'X-TripShare-Session':authenticatedSession}:{}});const j:any=await r.json();if(!r.ok)throw Error(j.error||'Could not load across groups');
       // This response can arrive after a newer current-space refresh. A strictly newer copy in
       // memory wins (its ETag stays valid); an equal revision is replaced, because permissions can
@@ -603,13 +579,13 @@ setPlannerDirty(false);setTemplateDirty(false);
       const visible=(j.trips as RecordT[]).filter(r=>!(revokedAt.current.get(r.id)! >= startedAt));
       for(const record of visible){const existing=groupMemory.current.get(record.id);if(existing&&existing.record.revision>record.revision)continue;groupMemory.current.set(record.id,{record,etag:''})}
       groupDirectory.current=visible.map((r:RecordT)=>({...r,directoryOnly:true,data:directoryEvent(r.data.name,r.data.kind)}));setRecords(groupDirectory.current.map(d=>groupMemory.current.get(d.id)?.record||d));setAllGroupsLoaded(true)}catch(e){setError((e as Error).message)}finally{setAllGroupsBusy(false)}}
-  useEffect(()=>{if(loaded&&!shared&&tab==='Dashboard'&&canViewGroup&&!allGroupsLoaded&&!allGroupsBusy){const timer=setTimeout(()=>{if(!editing.current)loadAcrossGroups()},250);return()=>clearTimeout(timer)}},[loaded,tab,space,allGroupsLoaded]);
-  function spendingOverview() { return !shared ? allGroupsLoaded?<PersonalHub records={records} workspace={workspace} onGroup={choose} viewerKey={me}/>:<section className="panel"><h2>{tr('Across all spaces')}</h2><p>{tr('Load your spending across all spaces.')}</p><button className="primary" disabled={allGroupsBusy} onClick={loadAcrossGroups}>{allGroupsBusy?'Loading…':'Load my overview'}</button></section> : null; }
+  useEffect(()=>{if(loaded&&true&&tab==='Dashboard'&&canViewGroup&&!allGroupsLoaded&&!allGroupsBusy){const timer=setTimeout(()=>{if(!editing.current)loadAcrossGroups()},250);return()=>clearTimeout(timer)}},[loaded,tab,space,allGroupsLoaded]);
+  function spendingOverview() { return allGroupsLoaded?<PersonalHub records={records} workspace={workspace} onGroup={choose} viewerKey={me}/>:<section className="panel"><h2>{tr('Across all spaces')}</h2><p>{tr('Load your spending across all spaces.')}</p><button className="primary" disabled={allGroupsBusy} onClick={loadAcrossGroups}>{allGroupsBusy?'Loading…':'Load my overview'}</button></section>; }
   if(rec?.personal&&!rec.permissions.length){return renderMemberItinerary({rec,space,appearance,setAppearanceOpen,choose,records,switchSpace,error,plannerSelection,setPlannerSelection,busy,load})}
-  if(rec?.personal&&!isTripSection(tab)){return renderPersonalMoney({rec,start,end,cat,statusFilter,merchant,payerFilter,activityFilter,e,space,railOpen,chrome,appearance,moneyReviews,confirmationDialog,shared,editing,load,motionMode,workspace,shellHeader,notice,undoExpense,busy,send,setUndoExpense,setNotice,syncStatusUI,loaded,authenticatedSession,recoveryUI,invitationFlow,error,can,bill,requestAdd,requestCloseBill,billDirty,localScope,draftRevision,editorEpoch,openPreparedExpense,templateSource,setTemplateDirty,setTemplateSource,saveExpense,tab,destinations,navigate,templateDirty,jumpEpoch,focusExpense,spendingOverview,choose,records,fmt,setStart,setEnd,setMerchant,setCat,setStatusFilter,setPayerFilter,id,setFocusExpense,openSupplierPayment,setConfirm,clearUnsavedInput,edit,user})}
+  if(rec?.personal&&!isTripSection(tab)){return renderPersonalMoney({rec,start,end,cat,statusFilter,merchant,payerFilter,activityFilter,e,space,railOpen,chrome,appearance,moneyReviews,confirmationDialog,shared:false,editing,load,motionMode,workspace,shellHeader,notice,undoExpense,busy,send,setUndoExpense,setNotice,syncStatusUI,loaded,authenticatedSession,recoveryUI,invitationFlow,error,can,bill,requestAdd,requestCloseBill,billDirty,localScope,draftRevision,editorEpoch,openPreparedExpense,templateSource,setTemplateDirty,setTemplateSource,saveExpense,tab,destinations,navigate,templateDirty,jumpEpoch,focusExpense,spendingOverview,choose,records,fmt,setStart,setEnd,setMerchant,setCat,setStatusFilter,setPayerFilter,id,setFocusExpense,openSupplierPayment,setConfirm,clearUnsavedInput,edit,user})}
   const railActive=tab==='Expenses'&&!!focusExpense&&!!e&&filtered.some(b=>b.id===focusExpense);
-  return <CopyAudience owner={!!rec?.owner}><div data-space={space} data-rail={railActive?'on':'off'} className={"app workspace-app phase3c"+(tab==='Expenses'?' expenses-wide':tab==='Settlement'?' settlement-view':'')+(!shared?" money-nav-shell":"")+(space==='trip'&&['Dashboard','Itinerary','Checklist','Simple itinerary'].includes(tab)?' trip-entry-workspace':'')+(railOpen?" rail-open":"")}>
-      <MotionLayer onRefresh={!shared?()=>editing.current?Promise.resolve(false):load(true):undefined} scene={`${rec?.id || "empty"}-${tab}-${workspace.data.style}-${palette}`} mode={motionMode} style={workspace.data.style} palette={completeThemes.find(t=>t.style===workspace.data.style)!.palette} />
+  return <CopyAudience owner={!!rec?.owner}><div data-space={space} data-rail={railActive?'on':'off'} className={"app workspace-app phase3c"+(tab==='Expenses'?' expenses-wide':tab==='Settlement'?' settlement-view':'')+(" money-nav-shell")+(space==='trip'&&['Dashboard','Itinerary','Checklist','Simple itinerary'].includes(tab)?' trip-entry-workspace':'')+(railOpen?" rail-open":"")}>
+      <MotionLayer onRefresh={()=>editing.current?Promise.resolve(false):load(true)} scene={`${rec?.id || "empty"}-${tab}-${workspace.data.style}-${palette}`} mode={motionMode} style={workspace.data.style} palette={completeThemes.find(t=>t.style===workspace.data.style)!.palette} />
       {chrome}{appearance}{moneyReviews}
       {shellHeader}
       <AlertDialog open={installHelp} onOpenChange={setInstallHelp}>
@@ -626,7 +602,7 @@ setPlannerDirty(false);setTemplateDirty(false);
         </AlertDialogContent>
       </AlertDialog>
       <main>
-        {!shared&&loaded&&canCreateEvents&&<div className={"workspace-create-bar"+(["More","Settings"].includes(tab)?" workspace-create-visible":"")} aria-label={tr("Create a new workspace")}><span>{tr('Workspace')}</span><div><button className="secondary" disabled={busy} onClick={()=>startNewEvent('trip')}><Plus size={16}/> {tr('New Trip')}</button>{space==='money'&&<button className="secondary" disabled={busy} onClick={()=>startNewEvent('daily')}><Plus size={16}/> {tr('Money')}</button>}</div></div>}
+        {loaded&&canCreateEvents&&<div className={"workspace-create-bar"+(["More","Settings"].includes(tab)?" workspace-create-visible":"")} aria-label={tr("Create a new workspace")}><span>{tr('Workspace')}</span><div><button className="secondary" disabled={busy} onClick={()=>startNewEvent('trip')}><Plus size={16}/> {tr('New Trip')}</button>{space==='money'&&<button className="secondary" disabled={busy} onClick={()=>startNewEvent('daily')}><Plus size={16}/> {tr('Money')}</button>}</div></div>}
         <div className="mobile-context-row">
         {e&&rec.owner&&<div className="mobile-viewing"><label htmlFor="mobile-viewing-member">{tr('Viewing')}</label><Pick id="mobile-viewing-member" label={tr("Viewing member")} value={me} onChange={person=>{setMe(person);localStorage.setItem("tripshare-person-"+rec.id,person)}} options={e.people}/></div>}</div>
         {recoveryUI}
@@ -647,7 +623,7 @@ setPlannerDirty(false);setTemplateDirty(false);
             </button>
           </div>
         )}
-        {!loaded && !needsPin && (
+        {!loaded && (
           <HomeSkeleton/>
         )}
         {loaded && (
@@ -655,9 +631,7 @@ setPlannerDirty(false);setTemplateDirty(false);
             <div className="topline">
               <div>
                 {space!=="trip"&&<p className="eyebrow">
-                  {shared
-                    ? "SHARED WITH YOU"
-                    : e?.kind === "daily"
+                  {e?.kind === "daily"
                       ? "EVERYDAY, TOGETHER"
                       : "YOUR SHARED ADVENTURE"}
                 </p>}
@@ -676,7 +650,7 @@ setPlannerDirty(false);setTemplateDirty(false);
                 )}
               </div>
             </div>
-            {e && destinations.length>1 && shared && (
+            {e && destinations.length>1 && false && (
               <Tabs
                 value={tab}
                 onValueChange={navigate}
@@ -703,11 +677,11 @@ setPlannerDirty(false);setTemplateDirty(false);
                 </TabsList>
               </Tabs>
             )}
-            {!shared&&["More","Tools"].includes(tab)&&<MoreMenu allowed={rec?.owner?destinations.filter(t=>t!=="Simple itinerary"):destinations} onNavigate={navigate}/>}{tab==="People & Access"&&rec?.owner&&<PeopleAccess key={rec.id} record={rec} onAction={send} onMemberPreview={e?.kind==='trip'&&destinations.includes('Simple itinerary')?()=>navigate('Simple itinerary'):undefined}/>}
+            {["More","Tools"].includes(tab)&&<MoreMenu allowed={rec?.owner?destinations.filter(t=>t!=="Simple itinerary"):destinations} onNavigate={navigate}/>}{tab==="People & Access"&&rec?.owner&&<PeopleAccess key={rec.id} record={rec} onAction={send} onMemberPreview={e?.kind==='trip'&&destinations.includes('Simple itinerary')?()=>navigate('Simple itinerary'):undefined}/>}
             
             {tab === "My spending" && <details className="focus-analytics"><summary>{tr('Across all spaces')}</summary>{spendingOverview()}</details>}
 
-            {!shared && ((canCreateEvents && (!e || creating)) || (rec?.owner && !!settings)) && (
+            {((canCreateEvents && (!e || creating)) || (rec?.owner && !!settings)) && (
               <section className="panel">
                 <h2>
                   {creating || !e
@@ -889,7 +863,7 @@ setPlannerDirty(false);setTemplateDirty(false);
                 })()}
               </section>
             )}
-            {!shared && !e && !canCreateEvents && loaded && (
+            {!e && !canCreateEvents && loaded && (
               <section className="panel empty">
                 <ShieldCheck size={30} />
                 <h2>{tr('No event access yet')}</h2>
@@ -900,7 +874,7 @@ setPlannerDirty(false);setTemplateDirty(false);
               <>
                 {tab === "Dashboard" && canViewGroup && !(space==="trip"&&can("plan")) && <MoneyHome key={rec.id} onSettle={direction=>navigate('Settlement',direction)} trips={records.filter(r=>!r.directoryOnly&&r.data.kind==='trip').map(r=>({id:r.id,name:r.data.name,start:r.data.start}))} onTrip={id=>choose(id)} event={e} person={hasPersonalAccess?me:undefined} onNavigate={navigate} onExpense={expense=>{setFocusExpense(expense);navigate('Expenses')}} charts={homeCharts()}/>}
                 {tab==='Dashboard'&&canViewGroup&&e.kind==='trip'&&<details className="money-funding-summary"><summary>{tr('Trip funding · linked plan estimates')}</summary><TravelFunding event={e}/></details>}
-                {!shared&&canViewGroup&&e.kind==='trip'&&['Trip Plan','Expenses','Dashboard','Settlement'].includes(tab)&&<AgongFund key={rec.id} event={e} canRecord={!!rec.owner} busy={busy} onRecord={async entity=>!!(await send('agongContribution',{entity}))} onChangeContribution={async (id,amount)=>!!(await send('changeAgongContribution',{entity:{id,amount}}))}
+                {canViewGroup&&e.kind==='trip'&&['Trip Plan','Expenses','Dashboard','Settlement'].includes(tab)&&<AgongFund key={rec.id} event={e} canRecord={!!rec.owner} busy={busy} onRecord={async entity=>!!(await send('agongContribution',{entity}))} onChangeContribution={async (id,amount)=>!!(await send('changeAgongContribution',{entity:{id,amount}}))}
                   onChangeBatch={async (id,amount)=>!!(await send('changeAgongBatch',{entity:{id,amount}}))}
                   onMovement={async entity=>!!(await send('agongMovement',{entity}))}
                   onUndoMovement={async id=>!!(await send('undoAgongMovement',{entity:{id}}))}/>}
@@ -922,9 +896,9 @@ setPlannerDirty(false);setTemplateDirty(false);
                     onDelete={id=>ask("Remove this plan?","Linked expenses remain in your ledger.","deleteActivity",id)}
                     onExpense={a=>add("simple",a,true)} focusActivity={focusActivity} onOpenMoney={id=>switchSpace("money",id)} onShare={whatsapp}/ >}</>
                 )}
-                {((tab === "Expenses" && canViewGroup) || (tab === "My spending" && hasPersonalAccess)) && renderExpensesTab({tr,busy,restoreExpense:shared?undefined:restoreExpense,tab,e,fmt,billCalc,hasPersonalAccess,me,name,filtered,activityFilter,switchSpace,setActivityFilter,merchant,setMerchant,cat,start,end,expenseMine,payerFilter,statusFilter,setCat,setStart,setEnd,setExpenseMine,setPayerFilter,setStatusFilter,expenseFilters,navigate,sum,donut,bars,rec,focusExpense,setFocusExpense,expenseRows,edit,shared,user,removeExpenseFromList,jumpEpoch})}
-                {tab === "Settlement" && renderSettlement({tr,setSettlementScope,settlementScope,settlementCount,settlementBillFilter,settlementReviews,settlementDirection,name,me,selectedSettlementBill,setSettlementBillFilter,visibleTransfers,isMember,navigate,sum,e,rec,authenticatedSession,whatsapp,shareText,can,shared,allGroupsLoaded,loadAcrossGroups,crossGroupBalances,allGroupsBusy,crossGroupTotals,choose,unselectedOwnerGroups,records,setSelectedSettlement,busy,fmt,load,groupMemory,visiblePayments,ask})}
-                {tab === "Settings" && !shared && rec.owner && renderSettings({e,accessInfo,can,setTarget,setTargetPerson,setRole,setPermissions,busy,send,memberName,setMemberName,setNotice,name,ask,rec,setConfirm,setId,setTab,setBill,setActivity,setPayment,setSettings,setPlannerDirty,setTemplateDirty,setCreating,setTemplateSource,billCalc,fmt,setError,settings,bill,payment,activity,plannerDirty,templateDirty,authenticatedSession,setToolsDirty,navigate,user})}
+                {((tab === "Expenses" && canViewGroup) || (tab === "My spending" && hasPersonalAccess)) && renderExpensesTab({tr,busy,restoreExpense:restoreExpense,tab,e,fmt,billCalc,hasPersonalAccess,me,name,filtered,activityFilter,switchSpace,setActivityFilter,merchant,setMerchant,cat,start,end,expenseMine,payerFilter,statusFilter,setCat,setStart,setEnd,setExpenseMine,setPayerFilter,setStatusFilter,expenseFilters,navigate,sum,donut,bars,rec,focusExpense,setFocusExpense,expenseRows,edit,shared:false,user,removeExpenseFromList,jumpEpoch})}
+                {tab === "Settlement" && renderSettlement({tr,setSettlementScope,settlementScope,settlementCount,settlementBillFilter,settlementReviews,settlementDirection,name,me,selectedSettlementBill,setSettlementBillFilter,visibleTransfers,isMember,navigate,sum,e,rec,authenticatedSession,whatsapp,shareText,can,shared:false,allGroupsLoaded,loadAcrossGroups,crossGroupBalances,allGroupsBusy,crossGroupTotals,choose,unselectedOwnerGroups,records,setSelectedSettlement,busy,fmt,load,groupMemory,visiblePayments,ask})}
+                {tab === "Settings" && rec.owner && renderSettings({e,accessInfo,can,setTarget,setTargetPerson,setRole,setPermissions,busy,send,memberName,setMemberName,setNotice,name,ask,rec,setConfirm,setId,setTab,setBill,setActivity,setPayment,setSettings,setPlannerDirty,setTemplateDirty,setCreating,setTemplateSource,billCalc,fmt,setError,settings,bill,payment,activity,plannerDirty,templateDirty,authenticatedSession,setToolsDirty,navigate,user})}
               </>
             )}
           </>
@@ -932,13 +906,11 @@ setPlannerDirty(false);setTemplateDirty(false);
         <footer>
           <span className="footer-brand">{tr('tripshare')}<span className="brand-dot">.</span><i className="spectrum-line"/></span>
           <p>
-            {shared
-              ? "Read-only · Never send money without checking the recipient."
-              : "Shared moments. Clear balances. Your own rhythm."}
+            {"Shared moments. Clear balances. Your own rhythm."}
           </p>
         </footer>
       </main>
-      {!shared&&<BottomNav loading={!loaded||!rec||!!rec.directoryOnly} tab={tab} allowed={destinations} onNavigate={navigate} pending={sum?.transfers.filter(t=>t.from===me||t.to===me).length||0}/>}
+      {<BottomNav loading={!loaded||!rec||!!rec.directoryOnly} tab={tab} allowed={destinations} onNavigate={navigate} pending={sum?.transfers.filter(t=>t.from===me||t.to===me).length||0}/>}
       {can('addExpense')&&!bill&&!payment&&!settings&&<button className="mobile-quick-add primary" onClick={requestAdd} aria-label={tr("Add expense")}><Plus size={23}/></button>}
       {confirmationDialog}
     </div></CopyAudience>;
