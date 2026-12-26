@@ -181,3 +181,32 @@
 :root:root:root .workspace-app .trip-planner .home-expense span>b,:root:root:root .workspace-app .trip-planner .home-expense small{display:block}
 :root:root:root .workspace-app .trip-planner .home-expense small{font-size:12.5px;color:var(--text-secondary)}
 @media(max-width:360px){:root:root:root .workspace-app .trip-planner>.money-home>.home-balances{grid-template-columns:minmax(0,1fr)}}
+
+/* ---- Expense editor: tighter, with every choice looking tappable. ---- */
+:root:root:root .workspace-editor-sheet .expense-editor .editor-form-header{margin-bottom:10px!important;text-align:left}
+:root:root:root .workspace-editor-sheet .expense-editor .expense-details-fields{margin:10px 0!important;gap:10px}
+:root:root:root .workspace-editor-sheet .expense-editor .expense-details-fields label.field{margin:0!important;gap:6px}
+:root:root:root .workspace-editor-sheet .expense-editor .edit-row{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:0 12px;margin:8px 0!important}
+:root:root:root .workspace-editor-sheet .expense-editor .edit-row>*{border:0!important;margin-block:0!important}
+:root:root:root .workspace-editor-sheet .expense-editor .editor-category-section{margin:8px 0!important}
+:root:root:root .workspace-editor-sheet aside.preview .xr-split{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0}
+:root:root:root .workspace-editor-sheet aside.preview .xr-split>span{min-width:0;overflow-wrap:anywhere}
+:root:root:root .workspace-editor-sheet aside.preview .xr-split>b{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:600px){:root:root:root .workspace-editor-sheet .expense-editor .expense-details-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}}
+@media(max-width:360px){:root:root:root .workspace-editor-sheet .expense-editor .expense-details-fields{grid-template-columns:minmax(0,1fr)!important}}
+:root:root:root .workspace-editor-sheet .expense-editor .expense-details-fields>.edit-row{grid-column:1 / -1;margin:0!important}
+/* Split members as full-width rows, so long names have room. */
+:root:root:root .workspace-editor-sheet .expense-editor :has(>.split-person){display:flex!important;flex-direction:column;gap:8px}
+:root:root:root .workspace-editor-sheet .expense-editor button.split-person{display:grid!important;grid-template-columns:24px 36px minmax(0,1fr);align-items:center;column-gap:10px;width:100%!important;max-width:none!important;height:auto!important;min-height:56px;aspect-ratio:auto!important;border-radius:14px!important;padding:8px 12px!important;text-align:left}
+:root:root:root .workspace-editor-sheet .expense-editor button.split-person .person-copy{display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0;text-align:left;overflow-wrap:anywhere}
+:root:root:root .workspace-editor-sheet .expense-editor button.split-person .person-copy small{flex:none;white-space:nowrap}
+/* Plan types in two columns: seven choices fit on one screen. */
+:root:root:root .plan-type-choices{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}
+:root:root:root .plan-type-choices>button{align-items:flex-start;min-height:88px;height:100%}
+/* Plan form: one close button, plain header, date and time side by side. */
+:root:root:root .plan-editor-sheet:has(.plan-editor .section-title .text-button)>button.absolute{display:none}
+:root:root:root .plan-editor-sheet .plan-editor>.section-title{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0 0 4px!important;display:flex;align-items:center;justify-content:space-between;gap:12px}
+:root:root:root .plan-editor-sheet .plan-editor>.section-title>.text-button{min-height:44px;min-width:56px}
+@media(min-width:361px){:root:root:root .plan-editor-sheet .plan-editor-body>.fields{grid-template-columns:repeat(2,minmax(0,1fr))!important;column-gap:10px}
+ :root:root:root .plan-editor-sheet .plan-editor-body>.fields>:has([role=combobox],input:not([type=date]):not([type=time])),:root:root:root .plan-editor-sheet .plan-editor-body>.fields>:not(label){grid-column:1 / -1}
+ :root:root:root .plan-editor-sheet .plan-editor-body>.fields input:is([type=date],[type=time]){min-width:0;width:100%;padding-inline:8px}}

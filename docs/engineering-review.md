@@ -1,3 +1,12 @@
+# Redesign stage 5: expense and plan editors (2026-12-27)
+
+- Expense editor: description/date side by side on phones, payer and split as tappable card rows, split members as full-width rows (long names no longer overflow), preview amounts aligned, "3 · Review" translated.
+- Plan editor: seven-plus types in two columns, date/time pairs side by side, one Cancel (the duplicate X is hidden), remaining form labels translated, Insurance has its own description.
+- No ledger, API, schema or permission change. Nothing was saved during QA.
+- Verified: full tests, tsc, build; local QA spaces at 375 and 1280 (partly dark), no horizontal overflow; flight form Save reachable and hit-testable at 375.
+- Not verified: itemized bill, More options (currency/receipt/business payment), editing an existing bill or plan, saving, real phones and keyboards.
+- Verdict: KEEP / IMPROVE LATER (delete legacy CSS next).
+
 # Redesign stage 4: trip Overview (2026-12-27)
 
 - Order is now owe/owed, trip card, today, budget, upcoming, recent, charts, details; funding estimates and Agong fund moved below. CSS order only (DOM order unchanged, so keyboard/screen-reader order still follows the old sequence).

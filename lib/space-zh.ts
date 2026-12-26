@@ -516,4 +516,5 @@ export const zhSpace:Record<string,string>={
  "To pay":"你要付",
  "To receive":"别人要给你",
  "Your balance":"你的余额",
+ "3 · Review":"3 · 核对",
 };
