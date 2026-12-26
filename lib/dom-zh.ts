@@ -2,6 +2,7 @@
 import {zhErrors} from './error-zh';
 export const zhExtra:Record<string,string>={
   ...zhErrors,
+  'Items':'项目',
   'Travelling now':'旅行进行中','See the day’s arrangements in your itinerary.':'到行程页查看当天安排。','Nothing planned for today.':'今天还没有安排。','Flexible time':'时间不定',
   'Add to':'添加到','. This does not create a new trip or a Money expense.':'。不会新建旅行，也不会记账。','A place, visit or activity':'地点、参观或活动','Meal or restaurant':'用餐或餐厅','Train, bus, car or transfer':'火车、巴士、汽车或接送','Check-in, checkout & rooms':'入住、退房和房间','Airports, flight times & booking':'机场、航班时间和订票','Free time':'自由时间','Keep a time slot open':'留一段空档','Note':'备注','A reminder for this trip':'这次旅行的提醒','Insurance':'保险','complete':'已完成','records':'条记录',
   'Shared moments. Clear balances. Your own rhythm.':'共同的时光，清楚的账目，属于你的节奏。',

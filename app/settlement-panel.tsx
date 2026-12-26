@@ -89,9 +89,9 @@ export function renderSettlement(ctx:SettlementContext){
 
                     </div>
                     <div className="panel settlement-side">
-                      <details className="settlement-net-balances">
+                      <details className="settlement-net-balances" open={settlementScope === "everyone"}>
                       <summary><Wallet size={18} aria-hidden="true"/>{settlementScope === "mine" ? tr("Your net balance in this space") : tr("Space net balances")}</summary>
-                      {Object.entries(sum!.people).filter(([p])=>settlementScope === "everyone" || p === me).map(([p, v]) => (
+                      {Object.entries(sum!.people).filter(([p])=>settlementScope === "everyone" || p === me).map(([p, v], _i, shown) => (
                         <div className="balance-row" key={p}>
                           <span className="avatar">{name(p).slice(0,2)}</span>
                           <span>{name(p)}</span>
@@ -99,6 +99,7 @@ export function renderSettlement(ctx:SettlementContext){
                             {v.balance < 0 ? tr("Pays")+" " : v.balance > 0 ? tr("Receives")+" " : tr("Settled")+" "}
                             {fmt(Math.abs(v.balance))}
                           </b>
+                          <i className={"balance-bar "+(v.balance < 0 ? "owes" : v.balance > 0 ? "receives" : "zero")} aria-hidden="true"><i style={{width:(100*Math.abs(v.balance)/Math.max(1,...shown.map(([,x])=>Math.abs(x.balance))))+"%"}}/></i>
                         </div>
                       ))}
                       </details>

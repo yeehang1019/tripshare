@@ -513,4 +513,7 @@ export const zhSpace:Record<string,string>={
  "No sign-in":"未开通登录",
  "consumed":"消费"," and ":"、",
  "Choose a member":"选择成员",
+ "To pay":"你要付",
+ "To receive":"别人要给你",
+ "Your balance":"你的余额",
 };

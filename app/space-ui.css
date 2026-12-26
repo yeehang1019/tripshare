@@ -26,3 +26,64 @@
 :root:root:root .workspace-app .stat.featured{background:var(--primary)!important}
 /* Empty states used a fixed dark green that disappeared on the dark background. */
 :root:root:root .workspace-app .empty,:root:root:root .workspace-app .empty h2,:root:root:root .workspace-app .empty h3,:root:root:root .workspace-app .empty p,:root:root:root .workspace-app .empty svg{color:var(--text-secondary)!important}
+
+/* ---- Redesigned Expenses and Settle up ---- */
+:root:root:root .workspace-app .space-hero{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:18px!important;margin:0 0 14px;border-radius:24px!important;background:var(--surface)!important;border:1px solid var(--border)!important;box-shadow:0 8px 28px rgba(20,28,60,.08)!important}
+:root:root:root .workspace-app .space-hero h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+:root:root:root .workspace-app .space-hero-balance{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 28px}
+:root:root:root .workspace-app .space-hero-balance p{margin:0;display:flex;flex-direction:column;gap:2px}
+:root:root:root .workspace-app .space-hero-balance small,:root:root:root .workspace-app .space-hero-note{font-size:13px!important;color:var(--text-secondary)}
+:root:root:root .workspace-app .space-hero-balance strong{font-size:30px!important;line-height:1.15;letter-spacing:-.8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+:root:root:root .workspace-app .space-hero .is-owe strong{color:var(--color-negative)}
+:root:root:root .workspace-app .space-hero .is-lent strong{color:var(--color-positive)}
+:root:root:root .workspace-app .space-hero-balance button{margin-left:auto;min-height:44px;border-radius:999px;display:inline-flex;gap:6px;align-items:center;padding-inline:18px}
+:root:root:root .workspace-app .space-hero-month{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px 24px;padding-top:12px;border-top:1px solid var(--border);color:var(--text-secondary);font-size:13px}
+:root:root:root .workspace-app .space-hero-month span{display:flex;gap:8px;align-items:baseline}
+:root:root:root .workspace-app .space-hero-month b{color:var(--text);font-size:15px;font-variant-numeric:tabular-nums}
+
+/* One card per day: rows are separated by hairlines, not boxed one by one. */
+:root:root:root .workspace-app .expense-stream .day-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;overflow:hidden}
+:root:root:root .workspace-app .expense-stream .day-card .stream-line{border:0!important;border-radius:0;margin:0;background:transparent!important}
+:root:root:root .workspace-app .expense-stream .day-card>*+* .stream-line{border-top:1px solid var(--border)!important}
+:root:root:root .workspace-app .expense-stream .expense-date{padding:14px 6px 6px}
+:root:root:root .workspace-app .expense-stream .expense-date strong{font-weight:500}
+@media(max-width:1023px){:root:root:root .workspace-app .expense-stream .expense-row-menu{display:none}
+ :root:root:root .workspace-app .expense-stream .stream-row{padding-inline:2px!important}}
+
+/* Who is up and who is down, at a glance. */
+:root:root:root .workspace-app .settlement-net-balances .balance-row{flex-wrap:wrap;row-gap:6px}
+:root:root:root .workspace-app .balance-row .balance-bar{flex-basis:100%;height:6px;border-radius:999px;background:var(--border);overflow:hidden}
+:root:root:root .workspace-app .balance-row .balance-bar>i{display:block;height:100%;border-radius:999px}
+:root:root:root .workspace-app .balance-row .balance-bar.receives>i{background:var(--color-positive)}
+:root:root:root .workspace-app .balance-row .balance-bar.owes>i{background:var(--color-negative)}
+:root:root:root .workspace-app .balance-row b.owes{color:var(--color-negative)}
+:root:root:root .workspace-app .balance-row b.receives{color:var(--color-positive)}
+
+/* Settle up: the totals read like the Expenses hero, each receiver is a card. */
+:root:root:root .workspace-app .settlement-page:has(.settle-metrics) .settlement-hero{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:root:root:root .workspace-app .settle-v2 .settle-metrics{gap:12px;margin-block:12px}
+:root:root:root .workspace-app .settle-v2 .settle-metrics>div{background:var(--surface)!important;border:1px solid var(--border)!important;border-radius:24px!important;padding:18px!important;box-shadow:0 8px 28px rgba(20,28,60,.08)}
+:root:root:root .workspace-app .settle-v2 .settle-metrics>div *{white-space:nowrap}
+:root:root:root .workspace-app .settle-v2 .settle-metrics strong,:root:root:root .workspace-app .settle-v2 .settle-metrics b{font-size:28px!important;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+:root:root:root .workspace-app .settle-v2 .settlement-recipient.settle-section,:root:root:root .workspace-app .settle-v2 .settlement-compact-list>.settle-section{background:var(--surface)!important;border:1px solid var(--border)!important;border-radius:20px!important;padding:4px 12px!important;margin-bottom:12px;overflow:hidden}
+:root:root:root .workspace-app .settle-v2 .settle-section .swipe-shell+.swipe-shell{border-top:1px solid var(--border)}
+/* Phones: name with the amount under it, one action on the right. */
+@media(max-width:600px){
+ :root:root:root .workspace-app .settle-v2 .settle-row-main{display:grid!important;grid-template-columns:minmax(0,1fr);gap:2px;min-width:0}
+ :root:root:root .workspace-app .settle-v2 .settle-row-main .amount-pay,:root:root:root .workspace-app .settle-v2 .settle-row-main>strong{padding-left:46px;text-align:left;justify-self:start;white-space:nowrap}
+ :root:root:root .workspace-app .settle-v2 .settle-row-main .payment-person-trigger{justify-content:flex-start;text-align:left;width:100%}
+}
+@media(max-width:600px){:root:root:root .workspace-app .settle-v2 article.settle-row{grid-template-columns:minmax(0,1fr) auto!important;align-items:center}
+ :root:root:root .workspace-app .settle-v2 article.settle-row .settle-act{width:auto!important;justify-self:end}}
+:root:root:root .workspace-app .expense-stream .day-card :is(.swipe-shell,.swipe-content){background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important}
+@media(max-width:600px){
+ :root:root:root .workspace-app .settle-v2 article.settle-row .settle-row-main{grid-template-columns:minmax(0,1fr) auto!important;column-gap:8px;align-items:center}
+ :root:root:root .workspace-app .settle-v2 article.settle-row .settle-row-main>.payment-person-trigger{grid-column:1;grid-row:1}
+ :root:root:root .workspace-app .settle-v2 article.settle-row .settle-row-main>strong{grid-column:1;grid-row:2}
+ :root:root:root .workspace-app .settle-v2 article.settle-row .settle-row-main>.settle-act{grid-column:2;grid-row:1 / span 2;align-self:center;justify-self:end;width:auto!important}
+}
+@media(max-width:600px){
+ :root:root:root .workspace-app .settle-v2 article.settle-row .payment-person-trigger{display:grid!important;grid-template-columns:36px minmax(0,1fr);column-gap:10px;align-items:center;min-width:0}
+ :root:root:root .workspace-app .settle-v2 article.settle-row .payment-person-trigger>strong{grid-column:2;justify-self:start;text-align:left;white-space:nowrap}
+ :root:root:root .workspace-app .settle-v2 article.settle-row .payment-person-trigger>span{text-align:left;overflow-wrap:anywhere}
+}

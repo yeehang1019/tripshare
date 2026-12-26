@@ -1,3 +1,13 @@
+# Redesign stage 1: Expenses and Settle up (2026-12-27)
+
+- Expenses opens with what you owe / are owed (existing transfers, confirmed member only), then month total and share; one card per day; the per-row menu is hidden on phones (Edit/Delete remain in the bill details and swipe).
+- Settle up: totals card styled like Expenses, receiver groups as cards, net balance bars per person (open by default in Everyone), phone rows keep the action on the right.
+- Presentation only; no ledger, API, schema or permission change.
+- Verified: 337/337, tsc, build; local QA space at 375 and 1280, light and dark, no horizontal overflow; selection mode still shows checkboxes.
+- Not verified: a trip space with these pages, shared-member view, very large lists, real phones.
+- Not done: space Home, More, People, Settings, itinerary, editor redesign; legacy CSS (globals.css/overrides.css) is still underneath space-ui.css.
+- Verdict: KEEP / IMPROVE LATER.
+
 # Dead routes removed, Chinese errors, dark-mode sweep (2026-12-27)
 
 - Removed: PIN share links (/view, api/view, share actions), Pocket integration v1/v2 and payable-delivery routes, their libraries, sync status component and tests (about 700 lines). Tables and the internal sync_changes writes remain (no migration).
