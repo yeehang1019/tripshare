@@ -1,3 +1,11 @@
+# Redesign stage 3: More, People, Settings (2026-12-27)
+
+- Grouped cards on More; flat member rows on People and Settings (fixes the misaligned names); Delete space is red and set apart.
+- CSS only; no behaviour, permission or data change.
+- Verified: full tests, build; local QA Money space at 375 (light; More/People also dark) and 1280 light, no horizontal overflow or undersized buttons in the checked pages.
+- Not verified: member access editor, rename/email dialogs, delete confirmation, trip space, personal-member view, real phones.
+- Verdict: KEEP / IMPROVE LATER (Settings still duplicates member controls from People).
+
 # Redesign stage 2: space Home (2026-12-27)
 
 - Order: owe/owed cards, next trip, recent expenses (category icons), this month, charts. Two columns at >=1100px.

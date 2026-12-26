@@ -120,3 +120,31 @@
  :root:root:root .workspace-app .money-home>.home-recent{grid-column:1!important}
  :root:root:root .workspace-app .money-home>.home-snapshot{grid-column:2!important}
 }
+
+/* ---- Redesigned More, People and Settings ---- */
+:root:root:root .workspace-app .money-more.panel{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+:root:root:root .workspace-app .money-more>h2{font-size:22px!important;margin:4px 0 12px}
+:root:root:root .workspace-app .money-more .workspace-more-group{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:4px 14px;margin:0 0 12px}
+:root:root:root .workspace-app .money-more .workspace-more-group h3{font-size:12px!important;color:var(--text-secondary);padding:10px 0 2px;margin:0;border:0}
+:root:root:root .workspace-app .money-more .workspace-more-row{min-height:56px;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;margin:0!important;padding-inline:0!important}
+:root:root:root .workspace-app .money-more .workspace-more-row+.workspace-more-row{border-top:1px solid var(--border)!important}
+
+:root:root:root .workspace-app :is(.people-access.panel,.two-col>.panel,.two-col~section.panel){background:var(--surface)!important;border:1px solid var(--border)!important;border-radius:20px!important;box-shadow:none!important;padding:16px!important}
+:root:root:root .workspace-app .people-access .person-access-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:12px 0!important;margin:0!important;background:transparent!important;box-shadow:none!important;border:0!important;border-top:1px solid var(--border)!important;border-radius:0!important}
+:root:root:root .workspace-app .people-access .person-access-row>.person-identity{grid-column:1 / -1;justify-content:flex-start;text-align:left;width:100%;background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important}
+:root:root:root .workspace-app .people-access .person-access-row>div{grid-column:1;min-width:0}
+:root:root:root .workspace-app .people-access .person-access-row>button.compact{width:auto!important;min-height:44px;margin:0!important}
+
+:root:root:root .workspace-app .two-col .member-access-row{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:12px 0!important;margin:0!important;border:0!important;border-bottom:1px solid var(--border)!important;background:transparent!important;box-shadow:none!important;border-radius:0!important}
+:root:root:root .workspace-app .two-col .member-access-row>span:first-child{flex:1 1 180px;min-width:0;text-align:left;overflow-wrap:anywhere}
+:root:root:root .workspace-app .two-col .member-access-row>.member-row-actions{display:flex;gap:8px;flex:0 0 auto;margin:0}
+:root:root:root .workspace-app .two-col{gap:12px}
+:root:root:root .workspace-app .two-col~section.panel{margin-top:12px}
+:root:root:root .workspace-app .two-col .member-access-row{flex-direction:row!important;text-align:left}
+:root:root:root .workspace-app .two-col .member-access-row>span:first-child{flex:1 1 100%!important;align-items:flex-start}
+:root:root:root .workspace-app .people-access .person-access-row>.person-identity{grid-column:1;grid-row:1}
+:root:root:root .workspace-app .people-access .person-access-row>div{grid-column:1 / -1;grid-row:2;padding-left:46px}
+:root:root:root .workspace-app .people-access .person-access-row>button.compact{grid-column:2;grid-row:1}
+:root:root:root .workspace-app .people-access .person-access-row>button.compact~button.compact{grid-column:1 / -1;grid-row:3;justify-self:start;margin-left:46px!important}
+:root:root:root .workspace-app .two-col>.panel>button.danger-text{float:right;color:var(--color-negative)!important}
+:root:root:root .workspace-app .two-col>.panel>button.danger-text *{color:inherit!important}
