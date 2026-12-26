@@ -59,7 +59,7 @@ function Shell({email,session}:{email:string;session:string}){
         {section==='home'&&<HomePage spaces={spaces} me={me} go={go} onSettle={()=>go('settle')} onOpenDue={setSettle} onEdit={row=>setEntry({open:true,row})}/>}
         {section==='spaces'&&<SpacesPage spaces={spaces} go={go}/>}
         {section==='settle'&&<SettlePage spaces={spaces}/>}
-        {section==='me'&&<MePage me={me} csvHref="/api/me?format=csv" onEdit={row=>setEntry({open:true,row})} onOpenDue={setSettle} onRule={row=>setRule({open:true,row})} onNewRule={()=>setRule({open:true})}
+        {section==='me'&&<MePage me={me} session={session} theme={theme} onSaved={saved} csvHref="/api/me?format=csv" onEdit={row=>setEntry({open:true,row})} onOpenDue={setSettle} onRule={row=>setRule({open:true,row})} onNewRule={()=>setRule({open:true})}
           onBudget={(category,currency)=>setBudget({category,currency})} onSkip={o=>void perform({action:'skip',id:o.id},'done.skipped')} onRestore={o=>void perform({action:'restore',id:o.id},'done.restored')}
           onRuleStatus={(r,status)=>{if(status==='ended'&&!confirm(t('rule.endConfirm',{title:r.title})))return;void perform({action:'rule_status',id:r.id,status,revision:r.revision},'done.saved')}}/>}
       </main>

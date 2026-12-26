@@ -103,3 +103,6 @@ button.nx-row,a.nx-row{cursor:pointer;text-decoration:none}
 .nx-due-main .nx-t{flex:1;min-width:0}.nx-due-main .nx-t b{display:block;font-weight:550;overflow-wrap:anywhere}.nx-due-main .nx-t small{display:block;color:var(--nx-sub);font-size:12.5px}
 .nx-due-amt{justify-self:end;text-align:right}.nx-due-skip{justify-self:end;min-height:44px}
 .nx-due-main:not(:has(~ .nx-due-skip)){grid-row:1}
+.nx-month{display:flex;align-items:center;gap:8px}.nx-month b{min-width:72px;text-align:center}.nx-month .nx-btn{min-width:44px;min-height:44px;padding:0}.nx-month select{margin-left:auto;min-height:44px;border-radius:14px;border:1px solid var(--nx-line);background:var(--nx-solid);padding:0 12px}
+.nx-plan-head{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:18px;text-align:left;cursor:pointer;color:inherit;font:inherit}.nx-plan-head b,.nx-plan-head b .nx-amt{font-size:30px!important}.nx-plan-head small{color:var(--nx-sub)}
+.nx-plan-add b{display:flex;align-items:center;gap:6px}

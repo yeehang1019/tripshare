@@ -44,7 +44,7 @@ test('Settle lists counterparties per space and warns about unconfirmed identity
  assert.match(html,/你付给 ET/);assert.match(html,/YC 付给你/);assert.match(html,/THB 10\.00/);assert.match(html,/有 1 个空间还没确认/);assert.match(html,/group=s&amp;tab=settle/);
 });
 test('Me overview: month totals, budget progress, accessible controls; records escape titles',()=>{
- const html=wrap(React.createElement(pages.MePage,{me:me(),csvHref:'/api/me?format=csv',onEdit:noop,onOpenDue:noop,onRule:noop,onNewRule:noop,onBudget:noop,onSkip:noop,onRestore:noop,onRuleStatus:noop}));
+ const html=wrap(React.createElement(pages.MePage,{me:me(),initialTab:'overview',csvHref:'/api/me?format=csv',onEdit:noop,onOpenDue:noop,onRule:noop,onNewRule:noop,onBudget:noop,onSkip:noop,onRestore:noop,onRuleStatus:noop}));
  assert.match(html,/role="progressbar"/);assert.match(html,/aria-valuenow="100"/);assert.match(html,/nx-bar over/);assert.match(html,/role="tablist"/);assert.match(html,/RM 12\.50/);
  const hostile=wrap(React.createElement(pages.HomePage,{spaces:{records:[],balances:[]},me:me({transactions:[{...me().transactions[0],title:'<img src=x onerror=alert(1)>'}]}),go:noop,onSettle:noop,onOpenDue:noop,onEdit:noop}));
  assert.doesNotMatch(hostile,/<img src=x/);assert.match(hostile,/&lt;img/);

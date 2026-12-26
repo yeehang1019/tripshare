@@ -1,3 +1,12 @@
+# Salary plan (2026-12-27)
+
+- New first tab on Me: enter the month salary, assign it to set-aside lines and spending categories (amount or percent), see what is left, spend per category, copy last month, switch month.
+- Stored in the existing me_budgets table (categories salary and plan:<name>), owner-scoped; no migration. Shared space ledgers untouched.
+- Fixed: category budgets showed 0 spent for categories outside the top four.
+- Verified: full tests, tsc, build; local browser at 375 and desktop. Not verified: dark mode, real devices. Set-aside lines do not track spending.
+- Verdict: KEEP / IMPROVE LATER.
+
+
 # Explicit translations (2026-12-27)
 
 - Hard-coded English in the space screens now goes through tr()/trNow() (about 450 strings, 300+ newly translated). trFor also reads the older extra dictionary.

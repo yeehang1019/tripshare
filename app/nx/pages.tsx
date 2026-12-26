@@ -2,6 +2,7 @@
 import {useMemo,useState} from 'react';
 import {balanceTotals,unconfirmedSpaces,type BalanceRecord,type SpaceBalance} from '@/lib/space-balances';
 import {EXPENSE_CATEGORIES,budgetStatus,monthSummary,primaryCurrency,spentSameDays,type OccurrenceRow,type RuleRow,type TransactionRow} from '@/lib/personal-ledger';
+import {SalaryPlan} from './plan';
 import type {MessageKey} from '@/lib/i18n';
 import type {MeData} from './api';
 import {Money,MoneyLines} from './ui';
@@ -92,19 +93,20 @@ function Donut({items,currency}:{items:{label:string;value:number}[];currency:st
     <div className="nx-legend">{items.map((i,n)=><span key={i.label}><span><i style={{background:colours[n%5]}}/>{i.label}</span><Money amount={i.value} currency={currency}/></span>)}</div></div>;
 }
 
-type MeTab='overview'|'records'|'recurring';
-export function MePage({me,onEdit,onOpenDue,onRule,onNewRule,onBudget,onSkip,onRestore,onRuleStatus,csvHref}:{me:MeData|null;onEdit:(r:TransactionRow)=>void;onOpenDue:(o:OccurrenceRow)=>void;onRule:(r:RuleRow)=>void;onNewRule:()=>void;onBudget:(category:string,currency:string)=>void;onSkip:(o:OccurrenceRow)=>void;onRestore:(o:OccurrenceRow)=>void;onRuleStatus:(r:RuleRow,s:'active'|'paused'|'ended')=>void;csvHref:string}){
-  const {t}=useT(),[tab,setTab]=useState<MeTab>('overview'),[q,setQ]=useState('');
+type MeTab='plan'|'overview'|'records'|'recurring';
+export function MePage({me,session='',theme='',onSaved=()=>{},initialTab='plan',onEdit,onOpenDue,onRule,onNewRule,onBudget,onSkip,onRestore,onRuleStatus,csvHref}:{session?:string;theme?:string;onSaved?:(message:MessageKey)=>void;initialTab?:MeTab;me:MeData|null;onEdit:(r:TransactionRow)=>void;onOpenDue:(o:OccurrenceRow)=>void;onRule:(r:RuleRow)=>void;onNewRule:()=>void;onBudget:(category:string,currency:string)=>void;onSkip:(o:OccurrenceRow)=>void;onRestore:(o:OccurrenceRow)=>void;onRuleStatus:(r:RuleRow,s:'active'|'paused'|'ended')=>void;csvHref:string}){
+  const {t}=useT(),[tab,setTab]=useState<MeTab>(initialTab),[q,setQ]=useState('');
   const month=me?.today.slice(0,7)||'',[currencyPick,setCurrency]=useState('');
   const currencies=useMemo(()=>me?[...new Set(me.transactions.filter(r=>r.date.startsWith(month)).map(r=>r.currency))]:[],[me,month]);
   const currency=currencyPick||(me?primaryCurrency(me.transactions,month):'MYR');
-  const summary=useMemo(()=>me?monthSummary(me.transactions,month,currency):null,[me,month,currency]);
+  const summary=useMemo(()=>me?monthSummary(me.transactions,month,currency,Number.MAX_SAFE_INTEGER):null,[me,month,currency]);
   const visible=useMemo(()=>{if(!me)return [];const needle=q.trim().toLowerCase();return needle?me.transactions.filter(r=>[r.title,r.note,r.date,r.category,t(('cat.'+r.category) as MessageKey),String(r.amount/100)].some(x=>x.toLowerCase().includes(needle))):me.transactions},[me,q,t]);
   const [limit,setLimit]=useState(20);
   if(!me)return <div className="nx-stack"><div className="nx-skel"/><div className="nx-skel"/></div>;
   const skipped=me.occurrences.filter(o=>o.status==='skipped');
   return <div className="nx-stack">
-    <div className="nx-tabs" role="tablist" aria-label={t('nav.me')}>{(['overview','records','recurring'] as MeTab[]).map(x=><button key={x} role="tab" aria-selected={tab===x} onClick={()=>setTab(x)}>{t(('me.'+x) as MessageKey)}</button>)}</div>
+    <div className="nx-tabs" role="tablist" aria-label={t('nav.me')}>{(['plan','overview','records','recurring'] as MeTab[]).map(x=><button key={x} role="tab" aria-selected={tab===x} onClick={()=>setTab(x)}>{t(('me.'+x) as MessageKey)}</button>)}</div>
+    {tab==='plan'&&<SalaryPlan me={me} session={session} theme={theme} currency={currency} onCurrency={setCurrency} onSaved={onSaved}/>}
     {tab==='overview'&&summary&&<>
       {currencies.length>1&&<div className="nx-chips" role="group" aria-label={t('form.currency')}>{currencies.map(c=><button key={c} className="nx-chip" aria-pressed={c===currency} onClick={()=>setCurrency(c)}>{c}</button>)}</div>}
       <div className="nx-pair"><div className="nx-card nx-stat"><small>{t('me.spent')}</small><b><Money amount={summary.spent} currency={currency}/></b></div><div className="nx-card nx-stat"><small>{t('me.income')}</small><b className="nx-good"><Money amount={summary.income} currency={currency}/></b></div></div>

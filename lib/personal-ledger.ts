@@ -134,6 +134,36 @@ export function budgetStatus(spent: number, budget: number) {
   return { budget, spent, remaining: budget - spent, ratio: budget > 0 ? spent / budget : 0, over: spent > budget };
 }
 
+// ---------- salary plan ----------
+/** Stored next to the category budgets: the month's salary, and set-asides named by the owner. */
+export const SALARY = 'salary';
+export const PLAN_PREFIX = 'plan:';
+export const isPlanName = (name: string) => name.trim() === name && name.length > 0 && name.length <= 30;
+const budgetCategory = (value: unknown) => typeof value === 'string' && (value === 'all' || value === SALARY || (EXPENSE_CATEGORIES as readonly string[]).includes(value) || (value.startsWith(PLAN_PREFIX) && isPlanName(value.slice(PLAN_PREFIX.length))));
+
+/** How one month's salary is shared out. `spent` is null for set-asides, which have no matching records. */
+export function salaryPlan(budgets: Pick<BudgetRow, 'month' | 'currency' | 'category' | 'amount'>[], rows: SummaryRow[], month: string, currency: string) {
+  const mine = budgets.filter((b) => b.month === month && b.currency === currency);
+  const summary = monthSummary(rows, month, currency, Number.MAX_SAFE_INTEGER);
+  const spentOf = (c: string) => summary.categories.find((x) => x.category === c)?.value || 0;
+  const amountOf = (c: string) => mine.find((b) => b.category === c)?.amount || 0;
+  const salary = amountOf(SALARY);
+  const spending = EXPENSE_CATEGORIES.map((category) => ({ category: category as string, amount: amountOf(category), spent: spentOf(category) as number | null }));
+  const setAside = mine.filter((b) => b.category.startsWith(PLAN_PREFIX)).sort((a, b) => b.amount - a.amount || a.category.localeCompare(b.category))
+    .map((b) => ({ category: b.category, amount: b.amount, spent: null as number | null }));
+  const assigned = [...spending, ...setAside].reduce((n, x) => n + x.amount, 0);
+  return { salary, income: summary.income, spending, setAside, assigned, left: salary - assigned };
+}
+
+/** "20%" means 20 percent of the salary; anything else is read as an amount. Returns the text to save. */
+export function planAmount(text: string, salary: number, currency: string): string {
+  const value = text.trim(), percent = /^(\d{1,3}(?:\.\d{1,2})?)\s*%$/.exec(value);
+  if (!percent) return value;
+  const share = Math.round((salary * Number(percent[1])) / 100);
+  if (!salary || Number(percent[1]) > 100 || share <= 0) throw new PersonalError('amount_range');
+  return fromMinor(share, currency);
+}
+
 // ---------- CSV ----------
 const csvCell = (value: string | number) => {
   let text = String(value);
@@ -208,6 +238,7 @@ export async function perform(db: Db, owner: string, input: unknown, now = today
     case 'skip': return skip(db, owner, b);
     case 'restore': return restore(db, owner, b);
     case 'budget': return budget(db, owner, b);
+    case 'plan_copy': return copyPlan(db, owner, b);
     default: throw new PersonalError('action_invalid');
   }
 }
@@ -338,13 +369,21 @@ async function restore(db: Db, owner: string, b: Record<string, any>) {
 
 async function budget(db: Db, owner: string, b: Record<string, any>) {
   if (typeof b.month !== 'string' || !/^20\d\d-(0[1-9]|1[0-2])$/.test(b.month) || !(CURRENCIES as readonly string[]).includes(b.currency)) throw new PersonalError('budget_invalid');
-  if (!(b.category === 'all' || (EXPENSE_CATEGORIES as readonly string[]).includes(b.category))) throw new PersonalError('budget_invalid');
+  if (!budgetCategory(b.category)) throw new PersonalError('budget_invalid');
   if (b.amount === '' || b.amount === null) {
     await db.prepare('DELETE FROM me_budgets WHERE owner=? AND month=? AND currency=? AND category=?').bind(owner, b.month, b.currency, b.category).run();
     return { ok: true };
   }
   await db.prepare('INSERT INTO me_budgets (owner,month,currency,category,amount) VALUES (?,?,?,?,?) ON CONFLICT(owner,month,currency,category) DO UPDATE SET amount=excluded.amount')
     .bind(owner, b.month, b.currency, b.category, toMinor(b.amount, b.currency)).run();
+  return { ok: true };
+}
+
+/** Start a month from the previous one. Lines already filled in for this month are kept. */
+async function copyPlan(db: Db, owner: string, b: Record<string, any>) {
+  if (typeof b.month !== 'string' || !/^20\d\d-(0[1-9]|1[0-2])$/.test(b.month) || !(CURRENCIES as readonly string[]).includes(b.currency)) throw new PersonalError('budget_invalid');
+  await db.prepare("INSERT OR IGNORE INTO me_budgets (owner,month,currency,category,amount) SELECT owner,?,currency,category,amount FROM me_budgets WHERE owner=? AND month=? AND currency=? AND category!='all'")
+    .bind(b.month, owner, previousMonth(b.month), b.currency).run();
   return { ok: true };
 }
 
