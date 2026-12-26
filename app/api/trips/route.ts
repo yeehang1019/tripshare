@@ -2,6 +2,7 @@ import {agongBatches} from '@/lib/agong-activity';
 import {resolveSelfMember} from '@/lib/self-member';
 import {timedJSON,stringifyJSON} from '@/lib/response-metrics';
 import {env} from 'cloudflare:workers';
+import {snapshotSpace} from '@/lib/backup';
 import {alternativePlan} from '@/lib/plan-alternatives';
 import {recordedBatch,preparePaymentBatch,undoBatch} from '@/lib/settlement-recording';
 import {checksum,restoredGroup,checkpointDiff} from '@/lib/checkpoints';
@@ -388,6 +389,7 @@ async function postTrip(r: Request,context:RequestContext) {
       );
     if (b.action === 'deleteEvent') {
       if (b.confirmName !== data.name) throw new InputError('Event name confirmation does not match');
+      const store=(env as any).BACKUPS;if(store)await snapshotSpace(db,store,row.id);
       const results=await db.batch([
         db.prepare('DELETE FROM shares WHERE trip=? AND EXISTS (SELECT 1 FROM trips WHERE id=? AND revision=?)').bind(row.id,row.id,b.revision),
         db.prepare('DELETE FROM grants WHERE trip=? AND EXISTS (SELECT 1 FROM trips WHERE id=? AND revision=?)').bind(row.id,row.id,b.revision),

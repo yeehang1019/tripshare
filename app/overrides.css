@@ -957,3 +957,5 @@ html body,:root[data-theme=night] body{background-color:var(--background)!import
 .workspace-editor-sheet .expense-editor .advanced-options>summary>small{display:block!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .workspace-editor-sheet .expense-editor .advanced-options>summary{white-space:nowrap!important}
 .expense-editor .xr-split .edit-row-body>b{display:none}
+
+.recently-deleted summary{min-height:44px;display:flex;align-items:center;cursor:pointer}.recently-deleted ul{list-style:none;margin:0;padding:0}.recently-deleted li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line,rgba(128,128,128,.2))}.recently-deleted li span{display:flex;flex-direction:column;min-width:0}.recently-deleted li strong{overflow-wrap:anywhere}.recently-deleted li button{min-height:44px}

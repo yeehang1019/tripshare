@@ -478,4 +478,10 @@ export const zhSpace:Record<string,string>={
 'English':'English',
 // Categories
 'Food':'餐饮','Transport':'交通','Activity':'活动','Shopping':'购物','Grocery':'超市杂货','Accommodation':'住宿','Other':'其他',
+ "Recently deleted ({count})":"最近删除（{count}）",
+ "Restore":"恢复",
+ "Expense restored.":"账单已恢复。",
+ "Delete expense?":"删除账单？",
+ "{name} has a recorded repayment. The linked amount is set aside with this expense and will not reduce newer expenses. You can restore it from Recently deleted.":"{name} 有还款记录。关联的金额会随账单一起搁置，不会抵到新账单上。可以在“最近删除”里恢复。",
+ "{name} will be excluded from balances. You can restore it from Recently deleted.":"{name} 会从结算中移除。可以在“最近删除”里恢复。",
 };

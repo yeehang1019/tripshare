@@ -56,6 +56,8 @@ export type ExpensesTabContext={
   user:string;
   removeExpenseFromList:(b: Expense) => void;
   jumpEpoch:number;
+  busy?:boolean;
+  restoreExpense?:(b:Expense)=>void;
 };
 
 export function renderExpensesTab(ctx:ExpensesTabContext){
@@ -77,6 +79,7 @@ export function renderExpensesTab(ctx:ExpensesTabContext){
 <details className='focus-analytics'><summary>{tr('Spending insights · charts')}</summary><FocusSections label='Personal spending insights' sections={[{id:'insight-0',label:'Spending mix',render:()=> <div className='panel'><h2 className='card-title'><ChartPie size={20}/>{tr('My spending mix')}</h2>{donut(true)}</div>},{id:'insight-1',label:'Daily spending',render:()=> <div className='panel'><h2 className='card-title'><ChartColumn size={20}/>{tr('My daily spending')}</h2>{bars("date", true)}</div>},{id:'insight-2',label:'Top merchants',render:()=> <div className='panel'><h2 className='card-title'><Store size={20}/>{tr('My top merchants')}</h2>{bars("merchant", true)}</div>}]}/></details>
                       </>
                     )}
+                    {tab==='Expenses'&&ctx.restoreExpense&&(()=>{const removed=e.expenses.filter(b=>b.deleted&&(rec.owner||allowed(rec.permissions,'restoreExpense',user,b)));return removed.length?<details className="panel recently-deleted"><summary>{tr('Recently deleted ({count})',{count:removed.length})}</summary><ul>{removed.slice().reverse().map(b=><li key={b.id}><span><strong>{b.merchant}</strong><small>{b.date} · {fmt(billCalc(b).cashSettle)}</small></span><button type="button" className="secondary" disabled={ctx.busy} onClick={()=>ctx.restoreExpense!(b)}>{tr('Restore')}</button></li>)}</ul></details>:null})()}
                     <section className={`panel ${tab === "My spending" ? "personal-activity" : "expense-list-panel"}`}>
                       <div className="section-title">
                         <h2><ReceiptText size={20}/>{tr('Activity|list')}</h2>

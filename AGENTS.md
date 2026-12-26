@@ -1,5 +1,7 @@
 # TripShare engineering rules
 
+- Latest 2026-12-27 user authorization (supersedes older "show samples / ask before redesign" rules): the app may be redesigned from scratch, and design, interaction, logic and algorithms improved without asking, using comparable apps as reference. Delete unused code, routes, share links, duplicated CSS and lint debt. Still required: recorded money and existing balances must not silently change (any different settlement method is an opt-in view), real spaces stay read-only in QA, no irreversible deletion of user data or the old sites without the user, and report what was not verified.
+
 - Latest request: add visible Total settlement (per direction and current-scope grand total), plus each direction total in existing settlement share/copy text. Consume canonical transfer amounts only; do not alter ledger/API/schema/permissions or hard-code user example totals. Test only the changed display/formatter.
 
 - Latest 2026-11-04 UI correction: one publication for Expenses/Settlement/shell typography, 44px targets, accessible icon names, monthly expense summary, 20-row progressive loading, whole-row details/mobile swipe, filter sheet/chips, member cards and five-second Undo feedback. Presentation/interaction only: no ledger, permissions, API or schema changes. Only targeted checks on these components at 375/1280; do not rerun accepted Trip, History, Settings, Tools or Pocket Ledger logic. Preserve Glass/purple Glass, <=40KB gzip added JS, <=3 blur layers and reduced-motion handling.
