@@ -1,3 +1,10 @@
+# Home trip shortcut (2026-12-27)
+
+- Home shows the current, else next, else last trip with direct Itinerary / Expenses / Settle up links.
+- Read-only presentation from already loaded spaces; no data or API change. Verified: 341 tests, tsc, build, 375px local check.
+- Verdict: KEEP.
+
+
 # Salary plan (2026-12-27)
 
 - New first tab on Me: enter the month salary, assign it to set-aside lines and spending categories (amount or percent), see what is left, spend per category, copy last month, switch month.

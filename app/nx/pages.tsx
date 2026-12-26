@@ -1,7 +1,7 @@
 'use client';
 import {useMemo,useState} from 'react';
-import {balanceTotals,unconfirmedSpaces,type BalanceRecord,type SpaceBalance} from '@/lib/space-balances';
-import {EXPENSE_CATEGORIES,budgetStatus,monthSummary,primaryCurrency,spentSameDays,type OccurrenceRow,type RuleRow,type TransactionRow} from '@/lib/personal-ledger';
+import {featuredTrip,balanceTotals,unconfirmedSpaces,type BalanceRecord,type SpaceBalance} from '@/lib/space-balances';
+import {EXPENSE_CATEGORIES,budgetStatus,today as localToday,monthSummary,primaryCurrency,spentSameDays,type OccurrenceRow,type RuleRow,type TransactionRow} from '@/lib/personal-ledger';
 import {SalaryPlan} from './plan';
 import type {MessageKey} from '@/lib/i18n';
 import type {MeData} from './api';
@@ -44,7 +44,10 @@ export function HomePage({spaces,me,onSettle,onOpenDue,onEdit,go}:{spaces:Spaces
   const currency=me?primaryCurrency(me.transactions,today.slice(0,7)):'MYR';
   const spent=me?spentSameDays(me.transactions,today,currency):null;
   const delta=spent&&spent.previous>0?Math.round((spent.current-spent.previous)/spent.previous*100):null;
+  const trip=spaces?featuredTrip(spaces.records,today||localToday()):null;
   return <div className="nx-stack">
+    {trip&&<div className="nx-card nx-pad nx-trip"><a href={spaceHref(trip.record.id)}><small className="nx-muted">{t(('trip.'+trip.state) as MessageKey,{n:trip.days})}</small><b>{trip.record.data.name}</b></a>
+      <div><a className="nx-btn pri" href={spaceHref(trip.record.id,'itinerary')}>{t('trip.plan')}</a><a className="nx-btn" href={spaceHref(trip.record.id,'expenses')}>{t('trip.money')}</a><a className="nx-btn" href={spaceHref(trip.record.id,'settle')}>{t('nav.settle')}</a></div></div>}
     {spaces?<Balances balances={spaces.balances} records={spaces.records}/>:<div className="nx-skel"/>}
     {spaces&&spaces.balances.length>0&&<button className="nx-btn" onClick={onSettle}>{t('home.goSettle')}</button>}
     {me?<div className="nx-card nx-pad"><small className="nx-muted">{t('home.monthSpend')} · {currency}</small>

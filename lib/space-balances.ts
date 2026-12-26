@@ -33,3 +33,15 @@ export function balanceTotals(rows:SpaceBalance[]){
 
 /** Spaces the user belongs to but has not confirmed an identity in: their balances are unknown, not zero. */
 export const unconfirmedSpaces=(records:BalanceRecord[],rows:SpaceBalance[])=>records.filter(r=>!rows.some(x=>x.id===r.id));
+
+/** The trip to open from Home: the one happening now, else the next one, else the last one. */
+export function featuredTrip(records:BalanceRecord[],today:string){
+  const day=(a:string,b:string)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/86400000);
+  const trips=records.filter(r=>r.data.kind==='trip'&&r.data.start&&r.data.end);
+  const now=trips.filter(r=>r.data.start<=today&&today<=r.data.end).sort((a,b)=>b.data.start.localeCompare(a.data.start))[0];
+  if(now)return {record:now,state:'now' as const,days:day(now.data.start,today)+1};
+  const next=trips.filter(r=>r.data.start>today).sort((a,b)=>a.data.start.localeCompare(b.data.start))[0];
+  if(next)return {record:next,state:'next' as const,days:day(today,next.data.start)};
+  const last=trips.sort((a,b)=>b.data.end.localeCompare(a.data.end))[0];
+  return last?{record:last,state:'past' as const,days:day(last.data.end,today)}:null;
+}

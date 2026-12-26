@@ -53,3 +53,13 @@ test('The bare address opens the new shell; any space or legacy link still opens
  const page=readFileSync(new URL('../app/page.tsx',import.meta.url),'utf8');
  assert.match(page,/GlobalApp/);for(const k of ['space','group','simple','activity','tab','view','new'])assert.match(page,new RegExp("'"+k+"'"));assert.match(page,/section/);
 });
+
+test('Home trip card picks the current trip, then the next, then the last one', async () => {
+  const { featuredTrip } = await vite.ssrLoadModule('/lib/space-balances.ts');
+  const trip = (id, start, end) => ({ id, person: 'p', data: { kind: 'trip', start, end } });
+  const all = [trip('old', '2026-01-01', '2026-01-03'), trip('next', '2027-02-01', '2027-02-05'), trip('now', '2026-12-26', '2026-12-30')];
+  assert.deepEqual([featuredTrip(all, '2026-12-27').record.id, featuredTrip(all, '2026-12-27').days], ['now', 2]);
+  assert.equal(featuredTrip(all.slice(0, 2), '2026-12-27').record.id, 'next');
+  assert.equal(featuredTrip(all.slice(0, 1), '2026-12-27').state, 'past');
+  assert.equal(featuredTrip([], '2026-12-27'), null);
+});
