@@ -1,5 +1,7 @@
 // Extra Chinese strings and patterns for the DOM safety net (lib/dom-translate.ts).
+import {zhErrors} from './error-zh';
 export const zhExtra:Record<string,string>={
+  ...zhErrors,
   'Shared moments. Clear balances. Your own rhythm.':'共同的时光，清楚的账目，属于你的节奏。',
   'Prepaid, not consumed:':'已预付、尚未消费：','· Planned total:':'· 计划总额：','. Estimates are planning figures and do not create expense debt.':'。预估只是规划数字，不会产生欠款。','Set up fund':'设置基金','Fund currency':'基金币种','Contribution amounts':'供款金额','Departure in':'距离出发','Overview':'概览','Add plan':'添加计划','Not set':'未设置','Not planned':'未计划','Status':'状态','Active':'进行中','Traveller':'旅行者','Timezone not set':'未设置时区','Plan status':'计划状态','Filter traveller':'按旅行者筛选','Plans list':'计划列表','Move up':'上移','Move down':'下移','+ Linked return flight':'+ 关联的回程航班',
   'Flight':'航班','Hotel':'酒店','Activity':'活动','Food':'餐饮','Transport':'交通','Shopping':'购物','Other':'其他','Outbound flight':'去程航班','Return flight':'回程航班','Booked':'已预订','Planned':'计划中','Cancelled':'已取消','Confirmed':'已确认','Everyone':'所有人',
@@ -19,6 +21,7 @@ export const zhExtra:Record<string,string>={
   'Not linked to an email':'未关联邮箱',
 };
 export const zhPatterns:Array<[RegExp,(m:RegExpMatchArray)=>string]>=[
+  [/^(.+) · Reference (\S+)$/,m=>`${zhErrors[m[1]]??m[1]} · 参考编号 ${m[2]}`],
   [/^Budget remaining (.+)$/,m=>`预算剩余 ${m[1]}`],
   [/^Each person · (.+)$/,m=>`每人 · ${m[1]}`],
   [/^(\d+) days? to go$/,m=>`还有 ${m[1]} 天`],
