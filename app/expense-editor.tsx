@@ -11,6 +11,7 @@ import {outstandingClaims} from '@/lib/ledger';
 import {formatRate,evenPercents,usableRate} from '@/lib/amount-expression';
 import { Pick, Field, Amount, Check, People, AmountIssues, RateInput } from "./trip-controls";
 import { X, UsersRound, Sparkles, ArrowRight, Utensils, Car, Ticket, ShoppingBag, ShoppingBasket, BedDouble, Receipt } from "lucide-react";
+function EditRow({label,summary,defaultOpen,className,children}:{label:string;summary:string;defaultOpen?:boolean;className?:string;children:React.ReactNode}){const [open,setOpen]=useState(!!defaultOpen);return <div className={`edit-row ${className||''}`}><button type="button" className="edit-row-head" aria-expanded={open} onClick={()=>setOpen(o=>!o)}><span>{label}</span><b>{summary}</b><span className="edit-row-chev" aria-hidden="true">{open?'⌃':'›'}</span></button><div className="edit-row-body" hidden={!open}>{children}</div></div>}
 export default function ExpenseEditor({
   event: e,
   initial,
@@ -218,7 +219,7 @@ export default function ExpenseEditor({
               onChange={(v) => update({ date: v.target.value })}
             />
           </Field>
-          <Field label={b.supplierPayments?"Default payer for new business payments":b.paymentStatus === 'postpaid' ? "Will be paid by" : "Paid by"}>
+          <EditRow className="payer-row" label={b.supplierPayments?"Default payer for new business payments":b.paymentStatus === 'postpaid' ? "Will be paid by" : "Paid by"} summary={b.agong?'Agong':b.payers.length>1?`${b.payers.length} people`:name(b.payers[0]?.person||'')} defaultOpen={!!b.agong||b.payers.length>1||(b.paymentStatus||'paid')!=='paid'||!!b.supplierPayments}>
             <div className="payer-avatar-row" aria-label="Who paid?">{e.people.map(p=><button type="button" className="payer-chip secondary" key={p.id} aria-pressed={b.payers[0]?.person===p.id} onClick={()=>selectPayer(p.id)}><MemberAvatar id={p.id} name={p.name}/><span>{p.name}</span></button>)}</div>
             <span className="payer-select-alternative"><Pick
               label={b.paymentStatus === 'postpaid' ? "Planned business payer" : "Paid by"}
@@ -228,8 +229,9 @@ export default function ExpenseEditor({
             /></span>
             {fund&&<button type="button" className="secondary agong-payer" aria-pressed={!!b.agong} disabled={!b.agong&&((b.paymentStatus||'paid')!=='paid'||!!b.supplierPayments||!!b.payLater||!!b.refunds?.length||!!b.cancellation||b.voucherContribution)} onClick={()=>update({agong:true,payers:[]})}>Agong（阿公钱） · {fund.currency}</button>}
             {b.agong&&fund&&c&&b.currency===fund.currency&&c.cashTotal<=fund.balance&&<small>Agong balance {money(fund.balance,fund.currency)} → {money(fund.balance-c.cashTotal,fund.currency)}</small>}
-          </Field>
+          </EditRow>
         </div>
+        <section className="editor-category-section"><h3>Category</h3><div className="editor-category-chips" role="group" aria-label="Expense category">{categories.map(category=>{const Icon=({Food:Utensils,Transport:Car,Activity:Ticket,Shopping:ShoppingBag,Grocery:ShoppingBasket,Accommodation:BedDouble} as Record<string,typeof Receipt>)[category]||Receipt;return <button type="button" className="secondary" key={category} aria-pressed={b.category===category} onClick={()=>update({category})}><Icon size={20}/><span>{category}</span></button>})}</div></section>
         {b.items.map((it, i) => (
           <div key={it.id} className="item">
             <div className="fields">
@@ -250,6 +252,7 @@ export default function ExpenseEditor({
                 />
               </Field>}
             </div>
+            <EditRow className="split-row" label="Split with" summary={`${it.split==='equal'?'Equally':it.split==='amount'?'By amount':it.split==='shares'?'By shares':'By percentage'} · ${it.people.length} ${it.people.length===1?'person':'people'}`} defaultOpen={b.mode==='itemized'||it.split!=='equal'}>
             <b>Split with · {it.people.length}</b>
             <People
               quickLabels amounts={b.mode==='simple'?c?.consumed:c?Object.fromEntries((c.lines[i]?.people||[]).map((id,j)=>[id,c!.lines[i].values[j]])):undefined} currency={b.mode==='simple'?e.settlement:b.currency}
@@ -386,6 +389,7 @@ export default function ExpenseEditor({
                 same proportions.
               </p>
             </details>
+            </EditRow>
           </div>
         ))}
         {b.mode === "itemized" && (
@@ -400,7 +404,6 @@ export default function ExpenseEditor({
             + Add item
           </button>
         )}
-        <section className="editor-category-section"><h3>Category</h3><div className="editor-category-chips" role="group" aria-label="Expense category">{categories.map(category=>{const Icon=({Food:Utensils,Transport:Car,Activity:Ticket,Shopping:ShoppingBag,Grocery:ShoppingBasket,Accommodation:BedDouble} as Record<string,typeof Receipt>)[category]||Receipt;return <button type="button" className="secondary" key={category} aria-pressed={b.category===category} onClick={()=>update({category})}><Icon size={20}/><span>{category}</span></button>})}</div></section>
         <details className="advanced-options" open={(b.paymentStatus || 'paid') !== 'paid' || rateNeedsConfirm || undefined}>
           <summary>More options <small>Currency and exchange rate</small></summary><div className="fields">          <Field label="Currency">
             <Pick

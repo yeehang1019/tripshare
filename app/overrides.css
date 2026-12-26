@@ -932,3 +932,27 @@ html body,:root[data-theme=night] body{background-color:var(--background)!import
 .workspace-app .settle-v2 .settle-row-main>.payment-person-trigger>strong{white-space:nowrap!important;flex:none!important;margin-inline-start:auto}
 .workspace-app .settle-v2 .settle-row-main>.payment-person-trigger>span{flex:1 1 0!important;min-width:0!important}
 .workspace-app .settle-v2 .settle-row-main>.payment-person-trigger>span>small{overflow-wrap:anywhere}
+/* Expense editor v2: compact rows */
+.expense-editor .edit-row{border-top:.5px solid var(--border,rgba(128,128,128,.25));margin:0}
+.expense-editor .edit-row-head{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 2px;background:none;border:0;border-radius:0;box-shadow:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.expense-editor .edit-row-head>span:first-child{color:var(--muted-foreground,#6b7280);font-size:14px;flex:none}
+.expense-editor .edit-row-head>b{margin-inline-start:auto;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.expense-editor .edit-row-chev{flex:none;opacity:.6;width:16px;text-align:center}
+.expense-editor .edit-row-body{padding:4px 0 12px}
+.expense-editor .edit-row-body[hidden]{display:none!important}
+.expense-editor .edit-row .payer-avatar-row{flex-wrap:wrap}
+.expense-editor .editor-category-section{margin:10px 0}
+.expense-editor .editor-category-section>h3{font-size:14px;font-weight:400;color:var(--muted-foreground,#6b7280);margin:0 0 6px}
+.expense-editor .editor-category-chips{display:flex!important;flex-wrap:nowrap;overflow-x:auto;gap:8px;scrollbar-width:none;padding-bottom:2px}
+.expense-editor .editor-category-chips>button{flex:none;min-height:44px;width:auto!important;flex-direction:row!important;gap:6px;padding:0 14px}
+.workspace-editor-sheet .expense-editor.simple .item{border:0!important;background:none!important;box-shadow:none!important;padding:0!important;margin:0!important;border-radius:0!important}
+.workspace-editor-sheet .expense-editor.simple .item>.fields{display:none}
+.workspace-editor-sheet .expense-editor .advanced-options{border:0!important;border-top:.5px solid var(--border,rgba(128,128,128,.25))!important;border-radius:0!important;background:none!important;box-shadow:none!important;padding:0!important;margin:0!important}
+.workspace-editor-sheet .expense-editor .advanced-options>summary{min-height:48px;padding:6px 2px;font-size:15px;display:flex;align-items:center;gap:10px;justify-content:flex-start;text-align:left}
+.workspace-editor-sheet .expense-editor .advanced-options>summary small{margin-inline-start:auto}
+.workspace-editor-sheet .expense-editor .advanced-options>summary{justify-content:flex-start!important;text-align:left!important}
+.workspace-editor-sheet .expense-editor .advanced-options>summary>small{margin-inline-start:auto!important;text-align:right}
+.workspace-editor-sheet .expense-editor .advanced-options>summary{display:flex!important;flex-flow:row nowrap!important;align-items:center!important}
+.workspace-editor-sheet .expense-editor .advanced-options>summary::after{position:static!important;margin-inline-start:8px;flex:none}
+.workspace-editor-sheet .expense-editor .advanced-options>summary>small{display:block!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.workspace-editor-sheet .expense-editor .advanced-options>summary{white-space:nowrap!important}
