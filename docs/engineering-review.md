@@ -1,3 +1,12 @@
+# Dead routes removed, Chinese errors, dark-mode sweep (2026-12-27)
+
+- Removed: PIN share links (/view, api/view, share actions), Pocket integration v1/v2 and payable-delivery routes, their libraries, sync status component and tests (about 700 lines). Tables and the internal sync_changes writes remain (no migration).
+- Added Chinese for the common server/validation messages (lib/error-zh.ts) and remaining strings found by a browser sweep in Money tools, My spending, Home, Trip home and the Add plan dialog. Fixed invisible text in dark mode on the highlighted total card and empty states.
+- Verified: 337/337, tsc, build; local QA spaces at 375 dark: Home, More, People, Settings, My spending, Money tools, Trip home, Itinerary, Checklist, Add plan. No horizontal overflow or undersized buttons on those.
+- Not verified: the strings and fixes added after the sweep were not re-scanned in the browser; editor dialogs for each plan type; light mode of these pages; real phones.
+- Open: full redesign of space screens, CSS de-duplication, lint debt, replacing the DOM translation net with tr(), rarely reachable integrity errors still English, 30-day Access session.
+- Verdict: KEEP / IMPROVE LATER.
+
 # Restore deleted bills, one look for shell and spaces (2026-12-27)
 
 - Shipped: "Recently deleted" list with Restore on Expenses (existing restoreExpense permission); a space is copied to the backup store before it is deleted; scripts/restore-backup.mjs writes restore SQL from a backup (preview by default). Space screens use the shell's colours; one saved light/dark choice for both, following the device when unset. Each bill row shows what you advanced or your share of it (per-bill, before repayments). Dark-mode selected scope was white on white, fixed. Stray status dot and the "Glass / Neon" caption removed.

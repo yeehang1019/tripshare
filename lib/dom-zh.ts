@@ -2,6 +2,8 @@
 import {zhErrors} from './error-zh';
 export const zhExtra:Record<string,string>={
   ...zhErrors,
+  'Travelling now':'旅行进行中','See the day’s arrangements in your itinerary.':'到行程页查看当天安排。','Nothing planned for today.':'今天还没有安排。','Flexible time':'时间不定',
+  'Add to':'添加到','. This does not create a new trip or a Money expense.':'。不会新建旅行，也不会记账。','A place, visit or activity':'地点、参观或活动','Meal or restaurant':'用餐或餐厅','Train, bus, car or transfer':'火车、巴士、汽车或接送','Check-in, checkout & rooms':'入住、退房和房间','Airports, flight times & booking':'机场、航班时间和订票','Free time':'自由时间','Keep a time slot open':'留一段空档','Note':'备注','A reminder for this trip':'这次旅行的提醒','Insurance':'保险','complete':'已完成','records':'条记录',
   'Shared moments. Clear balances. Your own rhythm.':'共同的时光，清楚的账目，属于你的节奏。',
   'Prepaid, not consumed:':'已预付、尚未消费：','· Planned total:':'· 计划总额：','. Estimates are planning figures and do not create expense debt.':'。预估只是规划数字，不会产生欠款。','Set up fund':'设置基金','Fund currency':'基金币种','Contribution amounts':'供款金额','Departure in':'距离出发','Overview':'概览','Add plan':'添加计划','Not set':'未设置','Not planned':'未计划','Status':'状态','Active':'进行中','Traveller':'旅行者','Timezone not set':'未设置时区','Plan status':'计划状态','Filter traveller':'按旅行者筛选','Plans list':'计划列表','Move up':'上移','Move down':'下移','+ Linked return flight':'+ 关联的回程航班',
   'Flight':'航班','Hotel':'酒店','Activity':'活动','Food':'餐饮','Transport':'交通','Shopping':'购物','Other':'其他','Outbound flight':'去程航班','Return flight':'回程航班','Booked':'已预订','Planned':'计划中','Cancelled':'已取消','Confirmed':'已确认','Everyone':'所有人',
@@ -21,6 +23,9 @@ export const zhExtra:Record<string,string>={
   'Not linked to an email':'未关联邮箱',
 };
 export const zhPatterns:Array<[RegExp,(m:RegExpMatchArray)=>string]>=[
+  [/^Day (\d+) of (\d+)$/,m=>`第 ${m[1]} 天，共 ${m[2]} 天`],
+  [/^(\d+) of (\d+) complete$/,m=>`已完成 ${m[1]} / ${m[2]}`],
+  [/^(\d+) records?$/,m=>`${m[1]} 条记录`],
   [/^(.+) · Reference (\S+)$/,m=>`${zhErrors[m[1]]??m[1]} · 参考编号 ${m[2]}`],
   [/^Budget remaining (.+)$/,m=>`预算剩余 ${m[1]}`],
   [/^Each person · (.+)$/,m=>`每人 · ${m[1]}`],

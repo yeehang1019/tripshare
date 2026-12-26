@@ -21,3 +21,8 @@
 :root:root:root .workspace-app .expense-stream .expense-date{background:transparent!important;box-shadow:none!important;border:0!important;padding-inline:4px}
 :root:root:root .workspace-app .expense-stream .stream-line{background:var(--surface)!important;border:1px solid var(--border)!important;border-radius:16px;margin-bottom:8px;box-shadow:none!important}
 :root:root:root .workspace-app .expense-stream .expense-day{background:transparent!important;box-shadow:none!important;border:0!important}
+/* The highlighted total card is filled with the primary colour: its text must contrast with it. */
+:root:root:root .workspace-app .stat.featured,:root:root:root .workspace-app .stat.featured *{color:var(--primary-foreground)!important}
+:root:root:root .workspace-app .stat.featured{background:var(--primary)!important}
+/* Empty states used a fixed dark green that disappeared on the dark background. */
+:root:root:root .workspace-app .empty,:root:root:root .workspace-app .empty h2,:root:root:root .workspace-app .empty h3,:root:root:root .workspace-app .empty p,:root:root:root .workspace-app .empty svg{color:var(--text-secondary)!important}
