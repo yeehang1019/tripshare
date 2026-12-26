@@ -1,3 +1,11 @@
+# Legacy CSS cleanup (2026-12-27)
+
+- Removed only provably inert CSS: 593 rules and 67 selectors that require a class no source file mentions, 253 declarations overridden later by the same selector and condition. globals.css 218KB to 172KB, overrides.css 147KB to 135KB.
+- Verification: computed styles of every element (incl. pseudo-elements) compared before/after for 19 views (Money and Trip pages, landing, expense/bill/selection/payment/plan dialogs) at 375 and 1280, light and dark: identical. Two baseline captures had caught the wrong theme and were re-taken from the old CSS.
+- Not covered by the comparison: hover/focus/pressed states, print, views not listed (invite, loading, error, member view). Removal rules do not depend on those states.
+- Not done: the files are still layered (space-ui.css over globals/overrides); merging them would need a rewrite.
+- Verdict: KEEP / IMPROVE LATER.
+
 # Redesign stage 5: expense and plan editors (2026-12-27)
 
 - Expense editor: description/date side by side on phones, payer and split as tappable card rows, split members as full-width rows (long names no longer overflow), preview amounts aligned, "3 · Review" translated.
