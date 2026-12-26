@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import {trNow as tr} from './space-lang';
 import {chatGPTSignInPath} from './chatgpt-auth-paths';
 export default function PublicLanding({returnTo}:{returnTo:string}){
  const [href,setHref]=useState(chatGPTSignInPath(returnTo));
@@ -23,9 +24,9 @@ export default function PublicLanding({returnTo}:{returnTo:string}){
   return()=>controller.abort();
  },[returnTo]);
  return <main className="public-landing"><section>
-  <h1>TripShare</h1>
-  <p>Plan trips and split expenses with friends.</p>
-  {invitation==='checking'?<p role="status">Checking invitation…</p>:invitation==='unavailable'?<p role="status">We couldn’t preview this invitation. Sign in to try it, or ask the sender for a new link.</p>:invitation&&<p><strong>{invitation.name}</strong> invited you to join <strong>{invitation.space}</strong>.</p>}
-  <a className="primary" href={href} target="_top">Sign in</a>
+  <h1>{tr('TripShare')}</h1>
+  <p>{tr('Plan trips and split expenses with friends.')}</p>
+  {invitation==='checking'?<p role="status">{tr('Checking invitation…')}</p>:invitation==='unavailable'?<p role="status">{tr('We couldn’t preview this invitation. Sign in to try it, or ask the sender for a new link.')}</p>:invitation&&<p><strong>{invitation.name}</strong> {tr('invited you to join')} <strong>{invitation.space}</strong>.</p>}
+  <a className="primary" href={href} target="_top">{tr('Sign in')}</a>
  </section></main>;
 }

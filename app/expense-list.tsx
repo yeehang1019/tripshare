@@ -1,5 +1,6 @@
 'use client';
 import {useTr} from './space-lang';
+import {trNow as tr} from './space-lang';
 import type {Tr} from '@/lib/space-i18n';
 import type {Dispatch,SetStateAction} from 'react';
 import {ArrowRight,Check as CheckIcon,Copy,MapPinned,Receipt,SlidersHorizontal,Users} from 'lucide-react';
@@ -55,11 +56,11 @@ export function renderExpenseRows(ctx:ExpenseRowsContext,list:Expense[],personal
                   removeExpenseFromList(b);
                 }}
               >
-                Delete
+                {tr('Delete')}
               </button>
             )}
             {!shared && can("addExpense") && (
-              <><button className="text-button" onClick={() => {closePreview?.();duplicateExpense(b)}}><Copy size={15}/> Duplicate</button><button className="text-button" onClick={()=>{closePreview?.();setTemplateSource(b);edit(b)}}>{tr('Save to Quick Picks')}</button></>
+              <><button className="text-button" onClick={() => {closePreview?.();duplicateExpense(b)}}><Copy size={15}/> {tr('Duplicate')}</button><button className="text-button" onClick={()=>{closePreview?.();setTemplateSource(b);edit(b)}}>{tr('Save to Quick Picks')}</button></>
             )}
           </div>);
       return (
@@ -79,7 +80,7 @@ export function renderExpenseRows(ctx:ExpenseRowsContext,list:Expense[],personal
             <span className="expense-amount">
               <b>{personalOnly ? fmt(shownAmount) : money(shownAmount, b.currency)}</b>
               {personalOnly && <small className="my-share-label">{tr('My share')}</small>}
-              {!personalOnly && linkedPayment > 0 && <small className="settled-label"><CheckIcon size={13} /> Repayment linked</small>}
+              {!personalOnly && linkedPayment > 0 && <small className="settled-label"><CheckIcon size={13} /> {tr('Repayment linked')}</small>}
               {!personalOnly && !linkedPayment && <small>{tr('View details')}</small>}
             </span>
           </summary>
@@ -141,7 +142,7 @@ export type ExpenseFiltersProps={
 export function ExpenseFilters({e,showSearch,start,setStart,end,setEnd,cat,setCat,payerFilter,setPayerFilter,statusFilter,setStatusFilter,activityFilter,setActivityFilter,merchant,setMerchant,setExpenseMine,setPlannerSelection}:ExpenseFiltersProps){
   const {tr}=useTr();
   return (<section className="filters expense-filters">
-                      <span className="filter-label"><SlidersHorizontal size={17} /> Filter</span>
+                      <span className="filter-label"><SlidersHorizontal size={17} /> {tr('Filter')}</span>
                       <Field label={tr("From")}>
                         <input
                           type="date"
@@ -177,7 +178,7 @@ export function ExpenseFilters({e,showSearch,start,setStart,end,setEnd,cat,setCa
                           setMerchant("");
                         }}
                       >
-                        Reset
+                        {tr('Reset')}
                       </button>
                     </section>);
 }

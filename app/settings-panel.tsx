@@ -1,5 +1,6 @@
 'use client';
 import {roles,Event as TripEvent,Expense,Activity} from '@/lib/ledger';
+import {trNow as tr} from './space-lang';
 import {Field} from './trip-controls';
 import {checksum} from '@/lib/checkpoints';
 import {Dispatch,SetStateAction} from 'react';
@@ -117,12 +118,12 @@ export function renderSettings(ctx:SettingsContext){
                                 }
                               }}
                             >
-                              Add member
+                              {tr('Add member')}
                             </button>
                             </>)}
                       </div>
                       <div className="panel">
-                        <h2>Settings</h2>
+                        <h2>{tr('Settings')}</h2>
                         {rec.owner&&<button className="secondary danger-text" disabled={busy} onClick={()=>{const eventId=rec.id,revision=rec.revision,eventName=e.name;setConfirm({title:`Delete ${eventName}?`,description:'Permanently delete this Trip / Money, including all expenses, repayment history, itinerary, bookings and checklist. Sharing links and admin access will also be removed. This cannot be undone.',run:async()=>{if(await send('deleteEvent',{id:eventId,revision,confirmName:eventName})){setId('');setTab('Dashboard');setBill(null);setActivity(null);setPayment(null);setSettings(null);setPlannerDirty(false);setTemplateDirty(false);setCreating(false);setNotice(eventName+' deleted.')}}})}}>Delete {e.kind==='trip'?'Trip':'Money'}</button>}
                         {rec.owner && (
                           <button
@@ -132,14 +133,14 @@ export function renderSettings(ctx:SettingsContext){
                               setSettings(structuredClone(e));
                             }}
                           >
-                            Edit settings
+                            {tr('Edit settings')}
                           </button>
                         )}
                         
                         
                       </div>
                     </section>
-                                        {rec.owner&&<section className="panel"><h2>Members and permissions</h2><p>Account sign-in connection, invitations and roles now have a dedicated workspace.</p><button className="secondary" onClick={()=>navigate('People & Access')}>Open People & Access</button></section>}
+                                        {rec.owner&&<section className="panel"><h2>{tr('Members and permissions')}</h2><p>{tr('Account sign-in connection, invitations and roles now have a dedicated workspace.')}</p><button className="secondary" onClick={()=>navigate('People & Access')}>Open People & Access</button></section>}
                     
                   </>
                 );

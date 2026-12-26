@@ -1,6 +1,7 @@
 'use client';
 
 import {useMemo,useRef,useState} from 'react';
+import {trNow as tr} from './space-lang';
 import {agongBalance,currencies,money,today,unit,type AgongMovement,type Event} from '@/lib/ledger';
 import {agongActivity,agongBatches} from '@/lib/agong-activity';
 import {evaluateAmount,toMinorUnits} from '@/lib/amount-expression';
@@ -120,7 +121,7 @@ export default function AgongFund({event,canRecord,busy,onRecord,onChangeContrib
     <summary><strong>Agong（阿公钱）</strong><span>{summary?money(summary.balance,fundCurrency):'Set up fund'}</span></summary>
     {summary&&<>
       <p className="muted">Contributed {fmt(summary.contributed)} · Spent {fmt(summary.spent)}{summary.refunded>0&&` · Refunded ${fmt(summary.refunded)}`}{summary.toppedUp>0&&` · Top-ups ${fmt(summary.toppedUp)}`}</p>
-      <ul aria-label="Agong settlement by member">
+      <ul aria-label={tr('Agong settlement by member')}>
         {netRows.map(row=><li className="agong-history-row" key={row.person}>
           <span><strong>{memberName(row.person)}</strong><small>Contributed {fmt(row.contributed)} · Share {fmt(row.share)}</small>
             {(row.refunded>0||row.toppedUp>0)&&<small>Refunded {fmt(row.refunded)} · Topped up {fmt(row.toppedUp)}</small>}</span>
@@ -132,68 +133,68 @@ export default function AgongFund({event,canRecord,busy,onRecord,onChangeContrib
           }}>{row.net>0?'Record refund':'Record top-up'}</button>}
         </li>)}
       </ul>
-      {movement&&<form className="agong-movement-form" aria-label="Record Agong settlement" onSubmit={event=>{event.preventDefault();void recordMovement()}}>
+      {movement&&<form className="agong-movement-form" aria-label={tr('Record Agong settlement')} onSubmit={event=>{event.preventDefault();void recordMovement()}}>
         <strong>{movement.kind==='refund'?'Refund to':'Top-up from'} {memberName(movement.person)}</strong>
         <div className="checks">
           <Field label={`Amount · ${fundCurrency}`}><input inputMode="decimal" value={movement.text} onChange={event=>setMovement({...movement,text:event.target.value})}/></Field>
           <Field label="Payment date"><input type="date" value={movement.date} onChange={event=>setMovement({...movement,date:event.target.value})}/></Field>
         </div>
         <p className="muted">Maximum {fmt(Math.max(0,movementLimit))}</p>
-        <div className="checks"><button type="submit" className="primary" disabled={busy||!movement.date||!validAmount(movementAmount)||movementAmount>movementLimit}>Save record</button><button type="button" className="text-button" disabled={busy} onClick={()=>setMovement(null)}>Cancel</button></div>
+        <div className="checks"><button type="submit" className="primary" disabled={busy||!movement.date||!validAmount(movementAmount)||movementAmount>movementLimit}>{tr('Save record')}</button><button type="button" className="text-button" disabled={busy} onClick={()=>setMovement(null)}>{tr('Cancel')}</button></div>
       </form>}
       <details className="agong-contributions">
         <summary>Fund activity · {activity.length}</summary>
-        <p className="muted">Same-day activity is ordered by entry type. Balances reflect the current records.</p>
-        <ul aria-label="Agong fund activity">
+        <p className="muted">{tr('Same-day activity is ordered by entry type. Balances reflect the current records.')}</p>
+        <ul aria-label={tr('Agong fund activity')}>
           {activity.slice(0,activityLimit).map(row=><li className="agong-history-row" key={row.id}>
             <span><strong>{row.kind}{row.title?' · '+row.title:row.person?' · '+memberName(row.person):''}</strong><small>{row.date}{row.voided?' · Reversed':''}</small></span>
             <span><strong>{(row.change>0?'+':'')+fmt(row.change)}</strong><small>Balance {fmt(row.balance)}</small></span>
-            {canRecord&&!row.voided&&row.id.startsWith('movement:')&&<button type="button" className="text-button" disabled={busy} onClick={()=>{setMessage('');setUndoId(row.id.slice('movement:'.length))}}>Reverse record</button>}
+            {canRecord&&!row.voided&&row.id.startsWith('movement:')&&<button type="button" className="text-button" disabled={busy} onClick={()=>{setMessage('');setUndoId(row.id.slice('movement:'.length))}}>{tr('Reverse record')}</button>}
           </li>)}
         </ul>
-        {activity.length>activityLimit&&<button type="button" className="text-button" onClick={()=>setActivityLimit(limit=>limit+20)}>Show more activity</button>}
+        {activity.length>activityLimit&&<button type="button" className="text-button" onClick={()=>setActivityLimit(limit=>limit+20)}>{tr('Show more activity')}</button>}
       </details>
     </>}
     {canRecord&&batches.length>0&&<details className="agong-contributions">
       <summary>Contribution batches · {batches.length}</summary>
-      <ul aria-label="Agong contribution batches">
+      <ul aria-label={tr('Agong contribution batches')}>
         {batches.slice(0,batchLimit).map(([id,entries])=><li className="agong-history-row" key={id}>
           <span><strong>{entries[0].date} · {entries.length} contributions</strong><small>{entries.map(entry=>memberName(entry.person)).join(', ')}</small><small>Total {fmt(entries.reduce((total,entry)=>total+entry.amount,0))}</small></span>
           {batchEdit?.id===id?<form className="checks" onSubmit={event=>{event.preventDefault();if(!busy&&validAmount(batchAmount))void applyBatch(id,batchAmount)}}>
             <Field label={`New amount per entry · ${fundCurrency}`}><input inputMode="decimal" value={batchEdit.text} onChange={event=>setBatchEdit({id,text:event.target.value})}/></Field>
-            <button className="primary" type="submit" disabled={busy||!validAmount(batchAmount)}>Save batch</button>
-            <button className="text-button" type="button" disabled={busy} onClick={()=>setBatchEdit(null)}>Cancel</button>
+            <button className="primary" type="submit" disabled={busy||!validAmount(batchAmount)}>{tr('Save batch')}</button>
+            <button className="text-button" type="button" disabled={busy} onClick={()=>setBatchEdit(null)}>{tr('Cancel')}</button>
           </form>:<div className="checks">
-            <button className="text-button" type="button" disabled={busy} onClick={()=>{setMessage('');setBatchEdit({id,text:entries.every(entry=>entry.amount===entries[0].amount)?String(entries[0].amount/unit(fundCurrency)):''})}}>Edit batch</button>
-            <button className="text-button danger-text" type="button" disabled={busy} onClick={()=>{setMessage('');setRemoveBatch(id)}}>Remove batch</button>
+            <button className="text-button" type="button" disabled={busy} onClick={()=>{setMessage('');setBatchEdit({id,text:entries.every(entry=>entry.amount===entries[0].amount)?String(entries[0].amount/unit(fundCurrency)):''})}}>{tr('Edit batch')}</button>
+            <button className="text-button danger-text" type="button" disabled={busy} onClick={()=>{setMessage('');setRemoveBatch(id)}}>{tr('Remove batch')}</button>
           </div>}
         </li>)}
       </ul>
-      {batches.length>batchLimit&&<button type="button" className="text-button" onClick={()=>setBatchLimit(limit=>limit+10)}>Show more batches</button>}
+      {batches.length>batchLimit&&<button type="button" className="text-button" onClick={()=>setBatchLimit(limit=>limit+10)}>{tr('Show more batches')}</button>}
     </details>}
     {canRecord&&contributions.length>0&&<details className="agong-contributions">
       <summary>Contribution history · {contributions.length}</summary>
-      <ul aria-label="Saved Agong contributions">
+      <ul aria-label={tr('Saved Agong contributions')}>
         {contributions.slice().reverse().slice(0,contributionLimit).map(entry=><li className="agong-history-row" key={entry.id}>
           <span><strong>{memberName(entry.person)}</strong><small>{entry.date} · {money(entry.amount,fundCurrency)}</small></span>
           {edit?.id===entry.id?<form className="checks" onSubmit={event=>{event.preventDefault();if(validEdit&&!busy)void changeContribution(entry.id,editAmount)}}>
             <Field label={`Amount · ${fundCurrency}`}><input inputMode="decimal" value={edit.text} onChange={event=>setEdit({id:entry.id,text:event.target.value})}/></Field>
-            <button className="primary" type="submit" disabled={!validEdit||busy}>Save</button>
-            <button className="text-button" type="button" disabled={busy} onClick={()=>setEdit(null)}>Cancel</button>
+            <button className="primary" type="submit" disabled={!validEdit||busy}>{tr('Save')}</button>
+            <button className="text-button" type="button" disabled={busy} onClick={()=>setEdit(null)}>{tr('Cancel')}</button>
           </form>:<div className="checks">
-            <button className="text-button" type="button" disabled={busy} onClick={()=>{setMessage('');setEdit({id:entry.id,text:String(entry.amount/unit(fundCurrency))})}}>Edit</button>
-            <button className="text-button danger-text" type="button" disabled={busy} onClick={()=>{setMessage('');setRemoveId(entry.id)}}>Delete</button>
+            <button className="text-button" type="button" disabled={busy} onClick={()=>{setMessage('');setEdit({id:entry.id,text:String(entry.amount/unit(fundCurrency))})}}>{tr('Edit')}</button>
+            <button className="text-button danger-text" type="button" disabled={busy} onClick={()=>{setMessage('');setRemoveId(entry.id)}}>{tr('Delete')}</button>
           </div>}
         </li>)}
       </ul>
-      {contributions.length>contributionLimit&&<button type="button" className="text-button" onClick={()=>setContributionLimit(limit=>limit+20)}>Show more contributions</button>}
+      {contributions.length>contributionLimit&&<button type="button" className="text-button" onClick={()=>setContributionLimit(limit=>limit+20)}>{tr('Show more contributions')}</button>}
     </details>}
     {message&&<p role="status">{message}</p>}
     <AlertDialog open={!!entryToRemove} onOpenChange={open=>{if(!open&&!busy)setRemoveId(null)}}>
       <AlertDialogContent>
-        <AlertDialogTitle>Delete Agong contribution?</AlertDialogTitle>
+        <AlertDialogTitle>{tr('Delete Agong contribution?')}</AlertDialogTitle>
         <AlertDialogDescription>{entryToRemove&&`${memberName(entryToRemove.person)} · ${money(entryToRemove.amount,fundCurrency)}. This will update the fund balance.`}</AlertDialogDescription>
-        <AlertDialogFooter><AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel><button type="button" className="secondary danger-text" disabled={busy} onClick={()=>{if(entryToRemove)void changeContribution(entryToRemove.id,null)}}>Delete contribution</button></AlertDialogFooter>
+        <AlertDialogFooter><AlertDialogCancel disabled={busy}>{tr('Cancel')}</AlertDialogCancel><button type="button" className="secondary danger-text" disabled={busy} onClick={()=>{if(entryToRemove)void changeContribution(entryToRemove.id,null)}}>{tr('Delete contribution')}</button></AlertDialogFooter>
         {message&&<p role="status">{message}</p>}
       </AlertDialogContent>
     </AlertDialog>
@@ -203,7 +204,7 @@ export default function AgongFund({event,canRecord,busy,onRecord,onChangeContrib
         <AlertDialogDescription>{batchToRemove
           ?`This removes ${batchToRemove.length} contributions and updates the fund balance.`
           :undoEntry&&`${memberName(undoEntry.person)} · ${fmt(undoEntry.amount)}. The record will remain visible as reversed.`}</AlertDialogDescription>
-        <AlertDialogFooter><AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+        <AlertDialogFooter><AlertDialogCancel disabled={busy}>{tr('Cancel')}</AlertDialogCancel>
           <button type="button" className="secondary danger-text" disabled={busy} onClick={async()=>{
             if(batchToRemove&&removeBatch){await applyBatch(removeBatch,null);return}
             if(!undoEntry)return;
@@ -215,19 +216,19 @@ export default function AgongFund({event,canRecord,busy,onRecord,onChangeContrib
         {message&&<p role="status">{message}</p>}
       </AlertDialogContent>
     </AlertDialog>
-    {canRecord&&<details className="agong-contributions"><summary>Add contributions</summary>
+    {canRecord&&<details className="agong-contributions"><summary>{tr('Add contributions')}</summary>
       <form onSubmit={event=>{event.preventDefault();void submit()}}>
         <fieldset disabled={busy}>
           {!summary&&<Field label="Fund currency"><Pick label="Fund currency" value={currency} options={currencies} onChange={setCurrency}/></Field>}
-          <Field label="Contribution amounts"><select value={mode} onChange={event=>setMode(event.target.value)}><option value="equal">Same amount per person</option><option value="custom">Different amounts</option></select></Field>
+          <Field label="Contribution amounts"><select value={mode} onChange={event=>setMode(event.target.value)}><option value="equal">{tr('Same amount per person')}</option><option value="custom">{tr('Different amounts')}</option></select></Field>
           {mode==='equal'&&<Field label={`Each person · ${fundCurrency}`}><input inputMode="decimal" value={equal} onChange={event=>setEqual(event.target.value)}/></Field>}
           <div className="agong-contribution-rows">
             {people.map(person=>mode==='equal'
               ?<label key={person.id}><input type="checkbox" checked={!excluded.includes(person.id)} onChange={event=>setExcluded(rows=>event.target.checked?rows.filter(id=>id!==person.id):[...rows,person.id])}/>{person.name}</label>
               :<Field key={person.id} label={person.name}><input inputMode="decimal" value={input[person.id]||''} onChange={event=>setInput({...input,[person.id]:event.target.value})}/></Field>)}
           </div>
-          <div className="checks"><button className="primary" type="submit" disabled={!valid||busy}>Record contributions</button>
-          <button className="text-button" type="button" onClick={resetDraft}>Clear entry</button></div>
+          <div className="checks"><button className="primary" type="submit" disabled={!valid||busy}>{tr('Record contributions')}</button>
+          <button className="text-button" type="button" onClick={resetDraft}>{tr('Clear entry')}</button></div>
         </fieldset>
       </form>
     </details>}

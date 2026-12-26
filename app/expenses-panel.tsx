@@ -1,5 +1,6 @@
 'use client';
 import {useTr} from './space-lang';
+import {trNow as tr} from './space-lang';
 import type {Tr} from '@/lib/space-i18n';
 import {monthBounds} from './workspace-design';
 import {validZone} from '@/lib/plan-time';
@@ -68,10 +69,10 @@ export function renderExpensesTab(ctx:ExpensesTabContext){
                     {tab === "My spending" && (
                       <>
                         <p>In {e.name}</p><section className="stats personal-stats">
-                          <button className="stat featured interactive-stat" onClick={()=>document.querySelector(".personal-activity")?.scrollIntoView({behavior:"smooth"})}><span><Receipt size={17}/> Total consumed</span><strong>{fmt(filtered.reduce((s,b)=>s+(billCalc(b).consumed[me]||0),0))}</strong><small>Open personal expense details →</small></button>
-                          <button className="stat interactive-stat" onClick={()=>document.querySelector(".personal-activity")?.scrollIntoView({behavior:"smooth"})}><span><Wallet size={17}/> Actually paid</span><strong>{fmt(filtered.reduce((s,b)=>s+(billCalc(b).paid[me]||0),0))}</strong><small>Review expenses paid upfront →</small></button>
-                          <button className="stat interactive-stat" onClick={()=>navigate("Settlement","owe")}><span><HandCoins size={17}/> You owe · this space</span><strong>{fmt(sum!.transfers.filter(t=>t.from===me).reduce((s,t)=>s+t.amount,0))}</strong><small>Open My Settlement →</small></button>
-                          <button className="stat interactive-stat" onClick={()=>navigate("Settlement","owed")}><span><UserRound size={17}/> You're owed · this space</span><strong>{fmt(sum!.transfers.filter(t=>t.to===me).reduce((s,t)=>s+t.amount,0))}</strong><small>Open My Settlement →</small></button>
+                          <button className="stat featured interactive-stat" onClick={()=>document.querySelector(".personal-activity")?.scrollIntoView({behavior:"smooth"})}><span><Receipt size={17}/> {tr('Total consumed')}</span><strong>{fmt(filtered.reduce((s,b)=>s+(billCalc(b).consumed[me]||0),0))}</strong><small>Open personal expense details →</small></button>
+                          <button className="stat interactive-stat" onClick={()=>document.querySelector(".personal-activity")?.scrollIntoView({behavior:"smooth"})}><span><Wallet size={17}/> {tr('Actually paid')}</span><strong>{fmt(filtered.reduce((s,b)=>s+(billCalc(b).paid[me]||0),0))}</strong><small>Review expenses paid upfront →</small></button>
+                          <button className="stat interactive-stat" onClick={()=>navigate("Settlement","owe")}><span><HandCoins size={17}/> {tr('You owe · this space')}</span><strong>{fmt(sum!.transfers.filter(t=>t.from===me).reduce((s,t)=>s+t.amount,0))}</strong><small>Open My Settlement →</small></button>
+                          <button className="stat interactive-stat" onClick={()=>navigate("Settlement","owed")}><span><UserRound size={17}/> {tr('You\'re owed · this space')}</span><strong>{fmt(sum!.transfers.filter(t=>t.to===me).reduce((s,t)=>s+t.amount,0))}</strong><small>Open My Settlement →</small></button>
                         </section>
 <details className='focus-analytics'><summary>{tr('Spending insights · charts')}</summary><FocusSections label='Personal spending insights' sections={[{id:'insight-0',label:'Spending mix',render:()=> <div className='panel'><h2 className='card-title'><ChartPie size={20}/>{tr('My spending mix')}</h2>{donut(true)}</div>},{id:'insight-1',label:'Daily spending',render:()=> <div className='panel'><h2 className='card-title'><ChartColumn size={20}/>{tr('My daily spending')}</h2>{bars("date", true)}</div>},{id:'insight-2',label:'Top merchants',render:()=> <div className='panel'><h2 className='card-title'><Store size={20}/>{tr('My top merchants')}</h2>{bars("merchant", true)}</div>}]}/></details>
                       </>

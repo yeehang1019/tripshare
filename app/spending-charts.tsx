@@ -1,5 +1,6 @@
 'use client';
 import {useTr} from './space-lang';
+import {trNow as tr} from './space-lang';
 import type {Expense} from '@/lib/ledger';
 import {chartSlices,OTHER_CATEGORIES} from '@/lib/amount-expression';
 
@@ -16,7 +17,7 @@ export function SpendingBars({bills,me,billCalc,fmt,personal,field,onPick}:Commo
       <span>{field==='category'?tr(label):label}</span><b>{fmt(value)}</b>
       <div><i style={{width:Math.max(value/max*100,1)+'%',background:sliceColors.slice(0,4)[index%4]}}/></div>
     </button>)}
-    {!sorted.length&&<p className="muted">No expenses yet. Add one with the + button.</p>}
+    {!sorted.length&&<p className="muted">{tr('No expenses yet. Add one with the + button.')}</p>}
   </div>;
 }
 

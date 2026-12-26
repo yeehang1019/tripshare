@@ -1,5 +1,6 @@
 "use client";
 import {useTr} from './space-lang';
+import {trNow as tr} from './space-lang';
 import {pairSettlement,type BillSettlement} from '@/lib/settlement-display';
 import {successFeedback,type SuccessKind} from '@/lib/ui-interactions';
 import HomeCharts from "./home-charts";
@@ -575,7 +576,7 @@ setPlannerDirty(false);setTemplateDirty(false);
               />
             </Field>
             <button className="primary" onClick={() => load()}>
-              View trip
+              {tr('View trip')}
             </button>
           </section>
         )}</div>;
@@ -615,7 +616,7 @@ setPlannerDirty(false);setTemplateDirty(false);
           <AlertDialogHeader>
             <AlertDialogTitle>{tr('Install TripShare')}</AlertDialogTitle>
             <AlertDialogDescription>
-              In Edge, open ⋯ › Apps › Install TripShare. On iPhone, open TripShare in Safari, tap Share, then Add to Home Screen.
+              {tr('In Edge, open ⋯ › Apps › Install TripShare. On iPhone, open TripShare in Safari, tap Share, then Add to Home Screen.')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -624,7 +625,7 @@ setPlannerDirty(false);setTemplateDirty(false);
         </AlertDialogContent>
       </AlertDialog>
       <main>
-        {!shared&&loaded&&canCreateEvents&&<div className={"workspace-create-bar"+(["More","Settings"].includes(tab)?" workspace-create-visible":"")} aria-label={tr("Create a new workspace")}><span>{tr('Workspace')}</span><div><button className="secondary" disabled={busy} onClick={()=>startNewEvent('trip')}><Plus size={16}/> New Trip</button>{space==='money'&&<button className="secondary" disabled={busy} onClick={()=>startNewEvent('daily')}><Plus size={16}/> Money</button>}</div></div>}
+        {!shared&&loaded&&canCreateEvents&&<div className={"workspace-create-bar"+(["More","Settings"].includes(tab)?" workspace-create-visible":"")} aria-label={tr("Create a new workspace")}><span>{tr('Workspace')}</span><div><button className="secondary" disabled={busy} onClick={()=>startNewEvent('trip')}><Plus size={16}/> {tr('New Trip')}</button>{space==='money'&&<button className="secondary" disabled={busy} onClick={()=>startNewEvent('daily')}><Plus size={16}/> {tr('Money')}</button>}</div></div>}
         <div className="mobile-context-row">
         {e&&rec.owner&&<div className="mobile-viewing"><label htmlFor="mobile-viewing-member">{tr('Viewing')}</label><Pick id="mobile-viewing-member" label={tr("Viewing member")} value={me} onChange={person=>{setMe(person);localStorage.setItem("tripshare-person-"+rec.id,person)}} options={e.people}/></div>}</div>
         {recoveryUI}
@@ -641,7 +642,7 @@ setPlannerDirty(false);setTemplateDirty(false);
             {tr(notice)}
             {undoExpense&&<button className="text-button" disabled={busy} onClick={async()=>{if(await send('deleteExpense',{entity:undoExpense.id})){setUndoExpense(null);setNotice('Expense undone.');successFeedback('Expense undone.','undo')}}}>{tr('Undo')}</button>}
             <button className="text-button" onClick={() => setNotice("")}>
-              Dismiss
+              {tr('Dismiss')}
             </button>
           </div>
         )}
@@ -669,7 +670,7 @@ setPlannerDirty(false);setTemplateDirty(false);
               <div className="topline-sync">{syncStatusUI}</div><div className="top-actions">
                 {can("addExpense") && !bill && (
                   <button className="primary desktop-add-expense" onClick={requestAdd}>
-                    <Plus size={18} /> Add expense
+                    <Plus size={18} /> {tr('Add expense')}
                   </button>
                 )}
               </div>
@@ -868,7 +869,7 @@ setPlannerDirty(false);setTemplateDirty(false);
                             }
                           }}
                         >
-                          Save event
+                          {tr('Save event')}
                         </button>
                         {e && (
                           <button
@@ -878,7 +879,7 @@ setPlannerDirty(false);setTemplateDirty(false);
                               setCreating(false);setTemplateSource(null);
                             }}
                           >
-                            Cancel
+                            {tr('Cancel')}
                           </button>
                         )}
                       </div>
