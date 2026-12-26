@@ -956,3 +956,4 @@ html body,:root[data-theme=night] body{background-color:var(--background)!import
 .workspace-editor-sheet .expense-editor .advanced-options>summary::after{position:static!important;margin-inline-start:8px;flex:none}
 .workspace-editor-sheet .expense-editor .advanced-options>summary>small{display:block!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .workspace-editor-sheet .expense-editor .advanced-options>summary{white-space:nowrap!important}
+.expense-editor .xr-split .edit-row-body>b{display:none}

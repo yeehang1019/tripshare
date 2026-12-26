@@ -219,7 +219,7 @@ export default function ExpenseEditor({
               onChange={(v) => update({ date: v.target.value })}
             />
           </Field>
-          <EditRow className="payer-row" label={b.supplierPayments?"Default payer for new business payments":b.paymentStatus === 'postpaid' ? "Will be paid by" : "Paid by"} summary={b.agong?'Agong':b.payers.length>1?`${b.payers.length} people`:name(b.payers[0]?.person||'')} defaultOpen={!!b.agong||b.payers.length>1||(b.paymentStatus||'paid')!=='paid'||!!b.supplierPayments}>
+          <EditRow className="xr-payer" label={b.supplierPayments?"Default payer for new business payments":b.paymentStatus === 'postpaid' ? "Will be paid by" : "Paid by"} summary={b.agong?'Agong':b.payers.length>1?`${b.payers.length} people`:name(b.payers[0]?.person||'')} defaultOpen={!!b.agong||b.payers.length>1||(b.paymentStatus||'paid')!=='paid'||!!b.supplierPayments}>
             <div className="payer-avatar-row" aria-label="Who paid?">{e.people.map(p=><button type="button" className="payer-chip secondary" key={p.id} aria-pressed={b.payers[0]?.person===p.id} onClick={()=>selectPayer(p.id)}><MemberAvatar id={p.id} name={p.name}/><span>{p.name}</span></button>)}</div>
             <span className="payer-select-alternative"><Pick
               label={b.paymentStatus === 'postpaid' ? "Planned business payer" : "Paid by"}
@@ -252,7 +252,7 @@ export default function ExpenseEditor({
                 />
               </Field>}
             </div>
-            <EditRow className="split-row" label="Split with" summary={`${it.split==='equal'?'Equally':it.split==='amount'?'By amount':it.split==='shares'?'By shares':'By percentage'} · ${it.people.length} ${it.people.length===1?'person':'people'}`} defaultOpen={b.mode==='itemized'||it.split!=='equal'}>
+            <EditRow className="xr-split" label="Split with" summary={`${it.split==='equal'?'Equally':it.split==='amount'?'By amount':it.split==='shares'?'By shares':'By percentage'} · ${it.people.length} ${it.people.length===1?'person':'people'}`} defaultOpen={b.mode==='itemized'||it.split!=='equal'}>
             <b>Split with · {it.people.length}</b>
             <People
               quickLabels amounts={b.mode==='simple'?c?.consumed:c?Object.fromEntries((c.lines[i]?.people||[]).map((id,j)=>[id,c!.lines[i].values[j]])):undefined} currency={b.mode==='simple'?e.settlement:b.currency}
@@ -693,7 +693,7 @@ export default function ExpenseEditor({
               <b>{money(c.total, e.settlement)}</b>
             </div>
             {Object.entries(c.consumed).map(([p, v]) => (
-              <div key={p} className="split-row">
+              <div key={p} className="xr-split">
                 <span>{name(p)}</span>
                 <b>{money(v, e.settlement)}</b>
               </div>
@@ -706,11 +706,11 @@ export default function ExpenseEditor({
               </div>
             )}
             <hr />
-            {c.service > 0 && <div className="split-row">
+            {c.service > 0 && <div className="xr-split">
               <span>Service</span>
               <b>{money(c.service, b.currency)}</b>
             </div>}
-            {c.tax > 0 && <div className="split-row">
+            {c.tax > 0 && <div className="xr-split">
               <span>Tax</span>
               <b>{money(c.tax, b.currency)}</b>
             </div>}
