@@ -1,4 +1,3 @@
-import {deliverPayables} from '../lib/payable-delivery';
 import {withAccessIdentity,type AccessEnv} from '../lib/access-identity';
 import {compressJSON} from '../lib/response-compression';
 import {measuredResponse} from '../lib/response-metrics';
@@ -47,7 +46,6 @@ const worker = {
     }
 
     const response=await compressJSON(request,await measuredResponse(request,()=>handler.fetch(request, env, ctx),ctx));
-    ctx.waitUntil(deliverPayables(env.DB,env).catch(()=>{}));
     return response;
   },
 };
