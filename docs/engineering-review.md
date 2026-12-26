@@ -1,3 +1,17 @@
+# Remaining pages in Chinese (branch feature/merged-app, version d9b72d96)
+
+Scope: display only. No ledger, API, schema or permission change.
+
+Shipped: tr() wrapped around JSX text and aria-label/placeholder/title in the trip planner, costs, Money tools, My spending, Agong fund, settings, itinerary and related components (~370 new Chinese entries, checked by tests/space-i18n.test.mjs). Components without the context hook use a module-level translator (trNow) and the provider remounts its children when the language changes. A DOM safety net (lib/dom-translate.ts, strings in lib/dom-zh.ts) translates remaining static English in text nodes and aria-label/placeholder/title while the language is Chinese; it never touches inputs, selects, textareas or user data, and logic never reads these strings.
+
+Checked locally at 375px on the copy of the real spaces (More, My spending, Money tools, People & Access, Settings, trip Home/Itinerary/Checklist): no remaining English UI text apart from member names and bill data; no horizontal overflow, no controls under 44px; English toggle restores English. Live read-only check of Settings: Chinese, no overflow. Full suite 355/355.
+
+Not verified: real phones, dark mode, 1280px after this pass, text in modals opened by actions I did not click (save errors, rare confirm dialogs), ui-copy messages in lib (server error text stays English).
+
+Known limit: the DOM net matches exact strings, so sentences that embed names or amounts need a pattern in lib/dom-zh.ts to be translated.
+
+Verdict: KEEP. IMPROVE LATER: replace the DOM net with tr() call sites page by page; translate lib/ui-copy messages.
+
 # Expense editor compact rows, Chinese space pages, profile tools (branch feature/merged-app, versions 3d92f58a, e8860711, dc8c9f09)
 
 Scope: presentation and navigation only. No ledger, API, schema or permission change.
