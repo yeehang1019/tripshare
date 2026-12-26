@@ -1,6 +1,7 @@
 import {withAccessIdentity,type AccessEnv} from '../lib/access-identity';
 import {compressJSON} from '../lib/response-compression';
 import {measuredResponse} from '../lib/response-metrics';
+import {backupDatabase} from '../lib/backup';
 /** Cloudflare Worker entry point for the vinext-starter template. */
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
@@ -8,6 +9,8 @@ import handler from "vinext/server/app-router-entry";
 interface Env extends AccessEnv {
   ASSETS: Fetcher;
   DB: D1Database;
+  /** Optional R2 bucket for the daily snapshot; absent means no backup. */
+  BACKUPS?: unknown;
   IMAGES: {
     input(stream: ReadableStream): {
       transform(options: Record<string, unknown>): {
@@ -47,6 +50,11 @@ const worker = {
 
     const response=await compressJSON(request,await measuredResponse(request,()=>handler.fetch(request, env, ctx),ctx));
     return response;
+  },
+
+  async scheduled(_event: unknown, env: Env, ctx: ExecutionContext): Promise<void> {
+    if (!env.BACKUPS) return;
+    ctx.waitUntil(backupDatabase(env.DB, env.BACKUPS).then(result => console.log('backup', JSON.stringify(result))));
   },
 };
 
