@@ -1,3 +1,14 @@
+# Second usability pass and dependency update (2026-12-27)
+
+- Fallback translator no longer touches text people typed. Member preview weekdays and hotel check-in are Chinese; time zone example is no longer translated.
+- Confirm all due fixed recurring items (dated on each due date, asks first). One screen date style per language; exports unchanged.
+- Owner can pick who they are from Home. Today card only when it names a stop. Spending filters and sign-in permissions fold away. Foreign personal records show about RM when an MYR space has a saved rate.
+- next 16.5.3, vite 8.4.6, react 19.3.1 plus npm audit fix: npm audit --omit=dev reports 0 (dev tooling advisories remain).
+- CSS: removed 138 selectors whose classes exist nowhere in source (about 9 KB raw, 3 percent). A larger reduction needs a rewrite of the two legacy stylesheets.
+- No ledger, schema or permission change. Not verified: real devices, dark mode by eye, invite acceptance, member sign-in, the about-RM line in the browser (no saved rate in QA data).
+- Verdict: KEEP.
+
+
 # Twelve usability fixes (2026-12-27)
 
 - Space tab renamed Overview; header home link back to the app home.

@@ -75,7 +75,7 @@ test('Trip picker excludes daily groups and personal-only snapshots',()=>{
 
 test('Owner has a dedicated People & Access workspace; collaborators never see it',()=>{
  const e=normalize({name:'Friends',people:['A','B'],bills:[],payments:[]});const owner={id:'group',data:e,owner:true,permissions:[],person:'A',revision:0};
- const html=renderToStaticMarkup(React.createElement(collaboration.PeopleAccess,{record:owner,onAction:async()=>null}));assert.match(html,/Add person/);assert.match(html,/Their ChatGPT sign-in email/);
+ const html=renderToStaticMarkup(React.createElement(collaboration.PeopleAccess,{record:owner,onAction:async()=>null}));assert.match(html,/Add person/);assert.match(html,/Their sign-in email/);
  assert.equal(renderToStaticMarkup(React.createElement(collaboration.PeopleAccess,{record:{...owner,owner:false},onAction:async()=>null})), '');
  assert.equal(spaces.spaceDestinations({...owner,owner:false,permissions:['plan']},'money').includes('People & Access'),false);
 });

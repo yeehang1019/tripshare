@@ -1,6 +1,6 @@
 'use client';
 import {CalendarDays,ArrowRight} from 'lucide-react';
-import {trNow as tr,trNow} from './space-lang';
+import {trNow as tr,trNow,dayNow} from './space-lang';
 import {money,type Event} from '@/lib/ledger';
 import AnimatedAmount from './animated-amount';
 import {tripLocalDate} from '@/lib/planner-workflow';
@@ -8,6 +8,6 @@ import {tripLocalDate} from '@/lib/planner-workflow';
 export default function TripSummary({event:e,consumed,plans,booked,tasks,done,onItinerary,showBudget=true}:{event:Event;consumed:number;plans:number;booked:number;tasks:number;done:number;onItinerary:()=>void;showBudget?:boolean}){
  const current=tripLocalDate(e),start=Date.parse(e.start+'T00:00:00Z'),end=Date.parse(e.end+'T00:00:00Z'),now=Date.parse(current+'T00:00:00Z'),hasDates=Number.isFinite(start)&&Number.isFinite(end)&&end>=start;
  const upcoming=hasDates&&now<start,finished=hasDates&&now>end,length=hasDates?Math.round((end-start)/86400000)+1:0,day=hasDates?Math.min(length,Math.max(1,Math.round((now-start)/86400000)+1)):0;
- const progress=e.budget>0?consumed/e.budget:0,fmt=(n:number)=>money(n,e.settlement),date=(v:string)=>v.split('-').reverse().join('/');
+ const progress=e.budget>0?consumed/e.budget:0,fmt=(n:number)=>money(n,e.settlement),date=(v:string)=>dayNow(v);
  return <section className="trip-departure-card" aria-label={tr('Trip overview')}><div className="trip-summary-heading"><div>{e.destination&&e.destination!==e.name&&<small>{e.destination}</small>}<h2>{upcoming?trNow('Departure in'):finished?trNow('Trip completed'):hasDates?trNow('Travelling now'):trNow('Your trip')}</h2></div><CalendarDays size={22}/></div><strong className="trip-countdown">{upcoming?trNow('{v1} days',{v1:Math.ceil((start-now)/86400000)}):finished?trNow(length===1?'{n} day':'{n} days',{n:length}):hasDates?trNow('Day {v1} of {v2}',{v1:day,v2:length}):trNow('Dates not set')}</strong>{hasDates&&<p className="trip-summary-dates">{date(e.start)}{e.end!==e.start&&` – ${date(e.end)}`}</p>}<div className="trip-summary-stats">{showBudget&&<span><b><AnimatedAmount value={fmt(consumed)}/></b><small>{tr('Spent')}</small></span>}<span><b>{plans}</b><small>{tr('Plans')}</small></span><span><b>{booked}</b><small>{tr('Booked')}</small></span></div>{showBudget&&e.budget>0&&<><div className="approved-budget-track" role="progressbar" aria-label={tr('Trip budget used')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0,Math.min(100,Math.round(progress*100)))} data-level={progress>1?'over':progress>=.8?'warning':'normal'}><i style={{transform:`scaleX(${Math.max(0,Math.min(1,progress))})`}}/></div><p className="trip-budget-caption">{Math.round(progress*100)}{trNow('% of')}{' '}{fmt(e.budget)}{' '}{trNow('budget')}</p></>}{tasks>0&&<p className="trip-checklist-caption">{trNow('{done} of {total} preparation tasks complete',{done,total:tasks})}</p>}<button className="text-button trip-itinerary-link" onClick={onItinerary}>{tr('View itinerary')} <ArrowRight size={16}/></button></section>
 }

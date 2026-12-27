@@ -1,6 +1,6 @@
 'use client';
 import {CopyError} from "./copy-feedback";
-import {trNow as tr,trNow} from './space-lang';
+import {trNow as tr,trNow,dayNow} from './space-lang';
 import {userError} from '@/lib/ui-copy';
 import {useMemo} from 'react';
 import {money,type Event,type PairCalculation} from '@/lib/ledger';
@@ -16,13 +16,13 @@ export function SettlementSheetTable({sheet}:{sheet:NonNullable<ReturnType<typeo
 }
 export function CombinedSettlementTable({model}:{model:CombinedSettlementSheet}){
  return <table className="settlement-sheet combined-sheet"><thead>
-  <tr><th scope="col" rowSpan={2}>{tr('Name')}</th>{model.bills.map(b=><th scope="colgroup" colSpan={b.columns.length+1} key={b.id}>{b.title}<small>{b.date.split('-').reverse().join('/')}</small></th>)}<th scope="col" rowSpan={2} className="sheet-grand-total">{tr('Grand total')}</th></tr>
+  <tr><th scope="col" rowSpan={2}>{tr('Name')}</th>{model.bills.map(b=><th scope="colgroup" colSpan={b.columns.length+1} key={b.id}>{b.title}<small>{dayNow(b.date)}</small></th>)}<th scope="col" rowSpan={2} className="sheet-grand-total">{tr('Grand total')}</th></tr>
   <tr>{model.columns.map((c,i)=><th scope="col" key={i} className={c.item===null?'sheet-total':''}>{c.label}{c.currency!==model.currency&&<small>{c.currency}</small>}</th>)}</tr>
  </thead><tbody>{model.rows.map(r=><tr key={r.id}><th scope="row">{r.name}</th>{model.columns.map((c,i)=><td key={i} className={c.item===null?'sheet-total':''}>{money(combinedSheetValue(model,r.id,c),c.currency)}</td>)}<td className="sheet-grand-total">{money(r.total,model.currency)}</td></tr>)}</tbody>
  <tfoot><tr><th scope="row">{model.personal?trNow('My total'):trNow('Total')}</th>{model.columns.map((c,i)=><td key={i}>{money(c.total,c.currency)}</td>)}<td className="sheet-grand-total">{money(model.total,model.currency)}</td></tr></tfoot></table>;
 }
 export function OutstandingSettlementTable({model}:{model:OutstandingSummary}){
- return <table className="settlement-sheet"><thead><tr><th scope="col">{tr('From')}</th><th scope="col">{tr('To')}</th>{model.columns.map(c=><th scope="col" key={c.id}>{c.title}<small className="sheet-bill-date">{c.date.split('-').reverse().join('/')}</small></th>)}{model.hasPaid&&<th scope="col">{tr('Repayment adjustment')}</th>}<th scope="col">{tr('Still to pay')}</th></tr></thead>
+ return <table className="settlement-sheet"><thead><tr><th scope="col">{tr('From')}</th><th scope="col">{tr('To')}</th>{model.columns.map(c=><th scope="col" key={c.id}>{c.title}<small className="sheet-bill-date">{dayNow(c.date)}</small></th>)}{model.hasPaid&&<th scope="col">{tr('Repayment adjustment')}</th>}<th scope="col">{tr('Still to pay')}</th></tr></thead>
   <tbody>{model.rows.map(t=><tr key={JSON.stringify([t.from,t.to])}><th scope="row">{t.fromName}</th><td>{t.toName}</td>{model.columns.map(c=><td key={c.id}>{t.values?(t.values[c.id]?money(t.values[c.id],model.currency):'—'):trNow('Unavailable')}</td>)}{model.hasPaid&&<td>{t.paid===null?trNow('Unavailable'):money(-t.paid,model.currency)}</td>}<td className="sheet-total">{money(t.amount,model.currency)}</td></tr>)}</tbody>
   <tfoot><tr><th scope="row">{tr('Total still to pay')}</th><td/>{model.columns.map(c=><td key={c.id}/>)}{model.hasPaid&&<td/>}<td className="sheet-total">{money(model.total,model.currency)}</td></tr></tfoot></table>;
 }

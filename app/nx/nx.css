@@ -111,3 +111,11 @@ button.nx-row,a.nx-row{cursor:pointer;text-decoration:none}
 .nx-missing{margin-top:8px}.nx-missing a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;color:inherit;background:var(--nx-solid)}
 .nx-bar-nav button{font-size:12px}
 .nx-stat-link{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+
+.nx-who{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%}
+.nx-who>a{flex:0 0 100px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-height:44px;display:flex;align-items:center;color:inherit;font-weight:600}
+.nx-who>select{flex:1 1 0;min-width:0;min-height:44px}
+.nx-who>button{min-height:44px}
+.nx-amt{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.nx-missing:has(.nx-who){flex-wrap:wrap;overflow:visible}
+.nx-missing .nx-who>a{background:transparent;padding:0}

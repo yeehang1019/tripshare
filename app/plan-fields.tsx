@@ -5,7 +5,7 @@ import type {Activity,Event} from '@/lib/ledger';
 import {commonTimeZones,possibleInstants,dayDifference,flightLabel,timedInterval} from '@/lib/plan-time';
 import {Field,Pick,People} from './trip-controls';
 export function TimeZoneField({label,value,onChange}:{label:string;value:string;onChange:(zone:string)=>void}){
- const uid=useId();return <Field label={label}><input list={uid} value={value} maxLength={100} placeholder={tr('Asia/Bangkok')} onChange={e=>onChange(e.target.value.trim())}/><datalist id={uid}>{commonTimeZones.map(zone=><option key={zone} value={zone}/>)}</datalist></Field>;
+ const uid=useId();return <Field label={label}><input list={uid} value={value} maxLength={100} placeholder="Asia/Bangkok" onChange={e=>onChange(e.target.value.trim())}/><datalist id={uid}>{commonTimeZones.map(zone=><option key={zone} value={zone}/>)}</datalist></Field>;
 }
 export function RepeatedTime({date,time,zone,value,onChange,label}:{date:string;time:string;zone:string;value?:string;onChange:(v:'earlier'|'later')=>void;label:string}){
  try{if(possibleInstants(date,time,zone).length<2)return null}catch{return null}

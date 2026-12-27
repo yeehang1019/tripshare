@@ -6,6 +6,9 @@ import {SalaryPlan} from './plan';
 import type {MessageKey} from '@/lib/i18n';
 import type {MeData} from './api';
 import {Money,MoneyLines} from './ui';
+import {dayText} from '@/lib/day-format';
+import {usableRate} from '@/lib/amount-expression';
+import {decimals} from '@/lib/personal-ledger';
 import {useT} from './i18n';
 
 export type SpaceRow={id:string;data:{name:string;kind:string;people:{id:string}[]}};
@@ -16,34 +19,56 @@ function Stat({label,onOpen,children}:{label:string;onOpen?:()=>void;children:Re
   const body=<><small>{label}{onOpen?' ›':''}</small>{children}</>;
   return onOpen?<button type="button" className="nx-card nx-stat nx-stat-link" onClick={onOpen}>{body}</button>:<div className="nx-card nx-stat">{body}</div>;
 }
-function Balances({balances,records,onOpen}:{balances:SpaceBalance[];records:BalanceRecord[];onOpen?:()=>void}){
+type ConfirmMe=(space:string,person:string)=>Promise<void>;
+// An unconfirmed space contributes nothing to the totals, so let the owner fix that right here.
+function WhoAmI({record,onConfirm}:{record:BalanceRecord;onConfirm:ConfirmMe}){
+  const {t}=useT(),[person,setPerson]=useState(''),[busy,setBusy]=useState(false);
+  return <div className="nx-who"><a href={spaceHref(record.id,'settle')}>{record.data.name} ›</a>
+    <select aria-label={t('home.whoAmI',{name:record.data.name})} value={person} onChange={e=>setPerson(e.target.value)}><option value="">{t('home.pickMe')}</option>{record.data.people.filter(p=>p.active!==false).map(p=><option key={p.id} value={p.id} data-no-translate>{p.name}</option>)}</select>
+    <button type="button" className="nx-btn" disabled={!person||busy} onClick={async()=>{setBusy(true);await onConfirm(record.id,person);setBusy(false)}}>{t('common.confirm')}</button></div>;
+}
+function Balances({balances,records,onOpen,onConfirm}:{balances:SpaceBalance[];records:BalanceRecord[];onOpen?:()=>void;onConfirm?:ConfirmMe}){
   const {t}=useT(),totals=balanceTotals(balances),missing=unconfirmedSpaces(records,balances);
   return <>
     <div className="nx-pair">
       <Stat label={t('home.youOwe')} onOpen={onOpen}><MoneyLines tone="bad" items={totals.map(x=>({currency:x.currency,amount:x.pay}))}/></Stat>
       <Stat label={t('home.owedToYou')} onOpen={onOpen}><MoneyLines tone="good" items={totals.map(x=>({currency:x.currency,amount:x.receive}))}/></Stat>
     </div>
-    {missing.length>0&&<div className="nx-note" role="note">{t('home.unconfirmed',{n:missing.length})}<div className="nx-chips nx-missing">{missing.map(r=><a key={r.id} className="nx-chip" href={spaceHref(r.id,'settle')}>{r.data.name} ›</a>)}</div></div>}
+    {missing.length>0&&<div className="nx-note" role="note">{t('home.unconfirmed',{n:missing.length})}<div className="nx-chips nx-missing">{missing.map(r=>onConfirm&&(r as BalanceRecord&{owner?:boolean}).owner?<WhoAmI key={r.id} record={r} onConfirm={onConfirm}/>:<a key={r.id} className="nx-chip" href={spaceHref(r.id,'settle')}>{r.data.name} ›</a>)}</div></div>}
   </>;
 }
 
 function DueRows({due,onOpen,onSkip,limit}:{due:OccurrenceRow[];onOpen:(o:OccurrenceRow)=>void;onSkip?:(o:OccurrenceRow)=>void;limit?:number}){
-  const {t}=useT();
+  const {t,lang}=useT();
   return <div className="nx-card nx-list">{due.slice(0,limit).map(o=><div key={o.id} className="nx-due">
-    <button className="nx-due-main" onClick={()=>onOpen(o)}><span className="nx-ic">{o.kind==='income'?'+':'−'}</span><span className="nx-t"><b>{o.title}</b><small>{o.due} · {t(o.kind==='income'?'due.receive':'due.pay')}</small></span></button>
+    <button className="nx-due-main" onClick={()=>onOpen(o)}><span className="nx-ic">{o.kind==='income'?'+':'−'}</span><span className="nx-t"><b>{o.title}</b><small>{dayText(o.due,lang==='zh')} · {t(o.kind==='income'?'due.receive':'due.pay')}</small></span></button>
     {o.amount>0?<Money amount={o.amount} currency={o.currency} className={'nx-due-amt'+(o.kind==='income'?' nx-good':'')}/>:<span className="nx-due-amt nx-muted">{t('due.enterAmount')}</span>}
     {onSkip&&<button className="nx-btn nx-due-skip" onClick={()=>onSkip(o)} aria-label={t('due.skip',{title:o.title})}>{t('due.skipShort')}</button>}</div>)}</div>;
 }
 
-function TxRows({rows,onOpen}:{rows:TransactionRow[];onOpen?:(r:TransactionRow)=>void}){
-  const {t}=useT();
+type Rates=Record<string,number>;
+/** Latest rates the user saved in their MYR spaces, for an "about RM" hint only. */
+export function savedRates(records:BalanceRecord[]):Rates{
+  const rates:Rates={};
+  for(const r of records){if(r.data.settlement!=='MYR')continue;for(const [c,v] of Object.entries(r.data.rates||{})){const rate=usableRate(v);if(c!=='MYR'&&rate&&!rates[c])rates[c]=rate}}
+  return rates;
+}
+/** Fixed amounts that are already due can be confirmed together; variable ones still need a figure. */
+export const readyToConfirm=(due:OccurrenceRow[],today:string)=>due.filter(o=>o.amount>0&&o.due<=today);
+function ConfirmAll({due,today,onConfirmAll}:{due:OccurrenceRow[];today:string;onConfirmAll?:(rows:OccurrenceRow[])=>void}){
+  const {t}=useT(),ready=readyToConfirm(due,today);
+  return onConfirmAll&&ready.length>1?<button type="button" className="nx-btn" onClick={()=>onConfirmAll(ready)}>{t('due.confirmAll',{n:ready.length})}</button>:null;
+}
+function TxRows({rows,onOpen,rates={}}:{rows:TransactionRow[];onOpen?:(r:TransactionRow)=>void;rates?:Rates}){
+  const {t,lang}=useT();
+  const approx=(r:TransactionRow)=>r.currency!=='MYR'&&rates[r.currency]?Math.round(r.amount/10**decimals(r.currency)*rates[r.currency]*100):0;
   return <div className="nx-card nx-list">{rows.map(r=>{
-    const body=<><span className="nx-ic">{t(('cat.'+r.category) as MessageKey).slice(0,1)}</span><span className="nx-t"><b>{r.title}</b><small>{r.date} · {t(('cat.'+r.category) as MessageKey)}{r.rule_id?' · '+t('tx.recurring'):''}</small></span><Money amount={r.kind==='expense'?-r.amount:r.amount} currency={r.currency} className={r.kind==='expense'?'':'nx-good'}/></>;
+    const body=<><span className="nx-ic">{t(('cat.'+r.category) as MessageKey).slice(0,1)}</span><span className="nx-t"><b>{r.title}</b><small>{dayText(r.date,lang==='zh')} · {t(('cat.'+r.category) as MessageKey)}{r.rule_id?' · '+t('tx.recurring'):''}</small></span><span className="nx-amt"><Money amount={r.kind==='expense'?-r.amount:r.amount} currency={r.currency} className={r.kind==='expense'?'':'nx-good'}/>{approx(r)>0&&<small className="nx-muted">≈ <Money amount={approx(r)} currency="MYR"/></small>}</span></>;
     return onOpen?<button key={r.id} className="nx-row" onClick={()=>onOpen(r)}>{body}</button>:<div className="nx-row" key={r.id}>{body}</div>;
   })}</div>;
 }
 
-export function HomePage({spaces,me,onSettle,onOpenDue,onEdit,go}:{spaces:SpacesState|null;me:MeData|null;onSettle:()=>void;onOpenDue:(o:OccurrenceRow)=>void;onEdit:(r:TransactionRow)=>void;go:(s:string)=>void}){
+export function HomePage({onConfirm,spaces,me,onSettle,onOpenDue,onEdit,go}:{onConfirm?:ConfirmMe;spaces:SpacesState|null;me:MeData|null;onSettle:()=>void;onOpenDue:(o:OccurrenceRow)=>void;onEdit:(r:TransactionRow)=>void;go:(s:string)=>void}){
   const {t}=useT(),today=me?.today||'';
   const currency=me?primaryCurrency(me.transactions,today.slice(0,7)):'MYR';
   const spent=me?spentSameDays(me.transactions,today,currency):null;
@@ -52,7 +77,7 @@ export function HomePage({spaces,me,onSettle,onOpenDue,onEdit,go}:{spaces:Spaces
   return <div className="nx-stack">
     {trip&&<div className="nx-card nx-pad nx-trip"><a href={spaceHref(trip.record.id)}><small className="nx-muted">{t(('trip.'+trip.state) as MessageKey,{n:trip.days})}</small><b>{trip.record.data.name}</b></a>
       <div><a className="nx-btn pri" href={spaceHref(trip.record.id,'itinerary')}>{t('trip.plan')}</a><a className="nx-btn" href={spaceHref(trip.record.id,'expenses')}>{t('trip.money')}</a><a className="nx-btn" href={spaceHref(trip.record.id,'settle')}>{t('nav.settle')}</a></div></div>}
-    {spaces?<Balances balances={spaces.balances} records={spaces.records} onOpen={onSettle}/>:<div className="nx-skel"/>}
+    {spaces?<Balances balances={spaces.balances} records={spaces.records} onOpen={onSettle} onConfirm={onConfirm}/>:<div className="nx-skel"/>}
     {me?<div className="nx-card nx-pad"><small className="nx-muted">{t('home.monthSpend')} · {currency}</small>
       <div style={{fontSize:26,fontWeight:650,letterSpacing:-.5,fontVariantNumeric:'tabular-nums'}}><Money amount={spent!.current} currency={currency}/></div>
       <small className="nx-muted">{delta===null?t('home.noCompare'):t(delta>=0?'home.vsUp':'home.vsDown',{n:Math.abs(delta)})}</small></div>:<div className="nx-skel"/>}
@@ -76,12 +101,12 @@ export function SpacesPage({spaces,go}:{spaces:SpacesState|null;go:(s:string)=>v
   </div>;
 }
 
-export function SettlePage({spaces}:{spaces:SpacesState|null}){
+export function SettlePage({spaces,onConfirm}:{onConfirm?:ConfirmMe;spaces:SpacesState|null}){
   const {t}=useT();
   if(!spaces)return <div className="nx-stack"><div className="nx-skel"/><div className="nx-skel"/></div>;
   const open=spaces.balances.filter(b=>b.pay>0||b.receive>0);
   return <div className="nx-stack">
-    <Balances balances={spaces.balances} records={spaces.records}/>
+    <Balances balances={spaces.balances} records={spaces.records} onConfirm={onConfirm}/>
     {open.length?open.map(b=><div className="nx-card nx-list" key={b.id}>
       <a className="nx-row" href={spaceHref(b.id,'settle')}><span className="nx-t"><b>{b.name}</b><small>{b.currency}</small></span><span className="nx-link">{t('settle.open')} ›</span></a>
       {b.owe.map(x=><div className="nx-row" key={'o'+x.name}><span className="nx-t"><b>{t('settle.youPay',{name:x.name})}</b></span><Money amount={-x.amount} currency={b.currency} className="nx-bad"/></div>)}
@@ -100,8 +125,8 @@ function Donut({items,currency}:{items:{label:string;value:number}[];currency:st
 }
 
 type MeTab='plan'|'overview'|'records'|'recurring';
-export function MePage({me,session='',theme='',onSaved=()=>{},initialTab='plan',onEdit,onOpenDue,onRule,onNewRule,onBudget,onSkip,onRestore,onRuleStatus,csvHref}:{session?:string;theme?:string;onSaved?:(message:MessageKey)=>void;initialTab?:MeTab;me:MeData|null;onEdit:(r:TransactionRow)=>void;onOpenDue:(o:OccurrenceRow)=>void;onRule:(r:RuleRow)=>void;onNewRule:()=>void;onBudget:(category:string,currency:string)=>void;onSkip:(o:OccurrenceRow)=>void;onRestore:(o:OccurrenceRow)=>void;onRuleStatus:(r:RuleRow,s:'active'|'paused'|'ended')=>void;csvHref:string}){
-  const {t}=useT(),[tab,setTab]=useState<MeTab>(initialTab),[q,setQ]=useState('');
+export function MePage({me,session='',theme='',onSaved=()=>{},initialTab='plan',onEdit,onOpenDue,onRule,onNewRule,onBudget,onSkip,onRestore,onRuleStatus,csvHref,rates,onConfirmAll}:{rates?:Rates;onConfirmAll?:(rows:OccurrenceRow[])=>void;session?:string;theme?:string;onSaved?:(message:MessageKey)=>void;initialTab?:MeTab;me:MeData|null;onEdit:(r:TransactionRow)=>void;onOpenDue:(o:OccurrenceRow)=>void;onRule:(r:RuleRow)=>void;onNewRule:()=>void;onBudget:(category:string,currency:string)=>void;onSkip:(o:OccurrenceRow)=>void;onRestore:(o:OccurrenceRow)=>void;onRuleStatus:(r:RuleRow,s:'active'|'paused'|'ended')=>void;csvHref:string}){
+  const {t,lang}=useT(),[tab,setTab]=useState<MeTab>(initialTab),[q,setQ]=useState('');
   const month=me?.today.slice(0,7)||'',[currencyPick,setCurrency]=useState('');
   const currencies=useMemo(()=>me?[...new Set(me.transactions.filter(r=>r.date.startsWith(month)).map(r=>r.currency))]:[],[me,month]);
   const currency=currencyPick||(me?primaryCurrency(me.transactions,month):'MYR');
@@ -131,19 +156,19 @@ export function MePage({me,session='',theme='',onSaved=()=>{},initialTab='plan',
     </>}
     {tab==='records'&&<>
       <input className="nx-search" type="search" aria-label={t('me.search')} placeholder={t('me.search')} value={q} onChange={e=>{setQ(e.target.value);setLimit(20)}}/>
-      {visible.length?<><TxRows rows={visible.slice(0,limit)} onOpen={onEdit}/>{visible.length>limit&&<button className="nx-btn" onClick={()=>setLimit(l=>l+20)}>{t('common.more',{n:visible.length-limit})}</button>}</>:<div className="nx-card nx-empty">{t('me.noRecords')}</div>}
+      {visible.length?<><TxRows rows={visible.slice(0,limit)} onOpen={onEdit} rates={rates}/>{visible.length>limit&&<button className="nx-btn" onClick={()=>setLimit(l=>l+20)}>{t('common.more',{n:visible.length-limit})}</button>}</>:<div className="nx-card nx-empty">{t('me.noRecords')}</div>}
       {me.truncated&&<p className="nx-note" role="note">{t('me.truncated')}</p>}
       <a className="nx-btn" href={csvHref} download="my-ledger.csv">{t('me.export')}</a>
     </>}
     {tab==='recurring'&&<>
-      {me.due.length>0&&<><div className="nx-sec">{t('home.due')}</div><DueRows due={me.due} onOpen={onOpenDue} onSkip={onSkip}/></>}
+      {me.due.length>0&&<><div className="nx-sec">{t('home.due')}</div><ConfirmAll due={me.due} today={me.today} onConfirmAll={onConfirmAll}/><DueRows due={me.due} onOpen={onOpenDue} onSkip={onSkip}/></>}
       <div className="nx-sec">{t('rule.list')}<button onClick={onNewRule}>+ {t('rule.add')}</button></div>
       {me.rules.length?<div className="nx-card nx-list">{me.rules.map(r=><div className="nx-row" key={r.id} style={{flexWrap:'wrap'}}>
-        <button className="nx-t" style={{background:'none',border:0,textAlign:'left',padding:0,cursor:'pointer',minHeight:44}} onClick={()=>onRule(r)} disabled={r.status==='ended'}><b>{r.title}</b><small>{t(('freq.'+r.frequency) as MessageKey)} · {r.start}{r.status!=='active'?' · '+t(('rule.status.'+r.status) as MessageKey):''}</small></button>
+        <button className="nx-t" style={{background:'none',border:0,textAlign:'left',padding:0,cursor:'pointer',minHeight:44}} onClick={()=>onRule(r)} disabled={r.status==='ended'}><b>{r.title}</b><small>{t(('freq.'+r.frequency) as MessageKey)} · {dayText(r.start,lang==='zh')}{r.status!=='active'?' · '+t(('rule.status.'+r.status) as MessageKey):''}</small></button>
         {r.mode==='fixed'?<Money amount={r.kind==='income'?r.amount:-r.amount} currency={r.currency} className={r.kind==='income'?'nx-good':''}/>:<span className="nx-muted">{t('rule.variable')}</span>}
         {r.status!=='ended'&&<span className="nx-actions" style={{padding:0}}>{r.status==='active'?<button className="nx-btn" onClick={()=>onRuleStatus(r,'paused')}>{t('rule.pause')}</button>:<button className="nx-btn" onClick={()=>onRuleStatus(r,'active')}>{t('rule.resume')}</button>}<button className="nx-btn danger" onClick={()=>onRuleStatus(r,'ended')}>{t('rule.end')}</button></span>}
       </div>)}</div>:<div className="nx-card nx-empty">{t('rule.none')}</div>}
-      {skipped.length>0&&<><div className="nx-sec">{t('due.skipped')}</div><div className="nx-card nx-list">{skipped.slice(0,10).map(o=><div className="nx-row" key={o.id}><span className="nx-t"><b>{o.title}</b><small>{o.due}</small></span><button className="nx-btn" onClick={()=>onRestore(o)}>{t('due.restore')}</button></div>)}</div></>}
+      {skipped.length>0&&<><div className="nx-sec">{t('due.skipped')}</div><div className="nx-card nx-list">{skipped.slice(0,10).map(o=><div className="nx-row" key={o.id}><span className="nx-t"><b>{o.title}</b><small>{dayText(o.due,lang==='zh')}</small></span><button className="nx-btn" onClick={()=>onRestore(o)}>{t('due.restore')}</button></div>)}</div></>}
     </>}
   </div>;
 }

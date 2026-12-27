@@ -1,7 +1,9 @@
 'use client';
 import {createContext,Fragment,useContext,useEffect,useMemo,useState,type ReactNode} from 'react';
+import {dayText} from '@/lib/day-format';
 import {startDomTranslate} from '@/lib/dom-translate';
 import {detectLang,LANG_KEY,trFor,type Lang,type Tr} from '@/lib/space-i18n';
+export const dayNow=(iso:string)=>dayText(iso,current==='zh');
 type Ctx={lang:Lang;setLang:(l:Lang)=>void;tr:Tr};
 // No provider (unit tests, server snippets) means English, so existing English assertions stay valid.
 const Context=createContext<Ctx>({lang:'en',setLang(){},tr:trFor('en')});

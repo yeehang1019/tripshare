@@ -6,12 +6,20 @@ import {zhExtra,zhPatterns} from './dom-zh';
 
 const dict=new Map<string,string>();
 for(const [k,v] of Object.entries({...zhSpace,...zhExtra}))if(!k.includes('|')&&k!==v)dict.set(k,v);
+// Text people typed themselves. A member or bill called "Home" or "Paid" must be shown as written.
+const typed=new Set<string>();
+const TYPED_KEYS=new Set(['name','title','description','merchant','location','address','notes','remarks','details','text','destination','people']);
+export function protectText(value:unknown,key=''):void{
+  if(typeof value==='string'){if(TYPED_KEYS.has(key)&&value.trim())typed.add(value.trim());return}
+  if(Array.isArray(value)){for(const v of value)protectText(v,key);return}
+  if(value&&typeof value==='object')for(const [k,v] of Object.entries(value))protectText(v,k);
+}
 const ATTRS=['aria-label','placeholder','title'];
 const SKIP='script,style,textarea,input,select,option,[data-no-translate]';
 
 export function translateText(text:string):string{
   const trimmed=text.trim();
-  if(!trimmed||!/[A-Za-z]{2}/.test(trimmed))return text;
+  if(!trimmed||typed.has(trimmed)||!/[A-Za-z]{2}/.test(trimmed))return text;
   let out=dict.get(trimmed);
   if(out===undefined)for(const [re,fn] of zhPatterns){const m=trimmed.match(re);if(m){out=fn(m);break}}
   if(out===undefined)return text;

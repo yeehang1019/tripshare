@@ -17,7 +17,7 @@ import {payableSourceIndex,type PaymentBatch} from '@/lib/settlement-recording';
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import {Amount,Field,AmountIssues} from './trip-controls';
 import Calculation from './settlement-calculation';
-import {useTr} from './space-lang';
+import {useTr,dayNow} from './space-lang';
 
 type Transfer={from:string;to:string;amount:number};
 type Draft={batch:PaymentBatch;revision:number};
@@ -93,7 +93,7 @@ export default function SettlementPayments({event:e,group,revision,session,perso
  const invalid=!!draft&&(!draft.batch.payments.length||draft.batch.payments.some(p=>{const available=(sources.get(pairKey(p))||[]).filter(b=>p.expenseIds.includes(b.id)).reduce((n,b)=>n+b.amount,0);return !p.expenseIds.length||!Number.isSafeInteger(p.amount)||p.amount<=0||p.amount>available||!p.date}));
  const activeIndex=draft?Math.max(0,draft.batch.payments.findIndex(p=>p.id===activePayment)):0;
  const multi=!!draft&&draft.batch.payments.length>1;
- const toolPanel=<details className="settlement-options ios-settlement-options" open={toolsTarget?true:undefined}><summary>{tr('Settlement options')}</summary><div className="settlement-option-rows">{transfers.length>0&&<div className="settlement-option-filter"><ListFilter size={20}/><Field label={tr("Bill filter")}><select value={filter} onChange={v=>{setFilter(v.target.value);setSelected([])}}><option value="">{tr('All unpaid bills')}</option>{filter&&!bills.some(b=>b.id===filter)&&<option value={filter}>{tr('Previously selected bill')}</option>}{bills.map(b=><option key={b.id} value={b.id}>{b.title} · {b.date.split('-').reverse().join('/')}</option>)}</select></Field></div>}{recipients.map(to=><button type="button" className="text-button" key={to} onClick={()=>copy(to)}>{tr('Copy payment list')}{recipients.length>1?" · "+name(to):""}</button>)}{tools}</div></details>;
+ const toolPanel=<details className="settlement-options ios-settlement-options" open={toolsTarget?true:undefined}><summary>{tr('Settlement options')}</summary><div className="settlement-option-rows">{transfers.length>0&&<div className="settlement-option-filter"><ListFilter size={20}/><Field label={tr("Bill filter")}><select value={filter} onChange={v=>{setFilter(v.target.value);setSelected([])}}><option value="">{tr('All unpaid bills')}</option>{filter&&!bills.some(b=>b.id===filter)&&<option value={filter}>{tr('Previously selected bill')}</option>}{bills.map(b=><option key={b.id} value={b.id}>{b.title} · {dayNow(b.date)}</option>)}</select></Field></div>}{recipients.map(to=><button type="button" className="text-button" key={to} onClick={()=>copy(to)}>{tr('Copy payment list')}{recipients.length>1?" · "+name(to):""}</button>)}{tools}</div></details>;
  // One-person views show what they pay and what they receive separately; never one mixed sum.
  const due=(t:Transfer)=>filter?selectedFinalDue(t,choices(t)):t.amount,payTotal=person?visible.filter(t=>t.from===person).reduce((n,t)=>n+due(t),0):0,receiveTotal=person?visible.filter(t=>t.to===person).reduce((n,t)=>n+due(t),0):0;
  const visibleTotals=person&&payTotal>0&&receiveTotal>0?[{label:person===selfPerson?tr('You pay'):tr('{name} pays',{name:name(person)}),amount:payTotal},{label:person===selfPerson?tr('You receive'):tr('{name} receives',{name:name(person)}),amount:receiveTotal}]:person&&receiveTotal>0&&!payTotal?[{label:tr('Still to receive'),amount:receiveTotal}]:[{label:tr('Still to pay'),amount:visible.reduce((n,t)=>n+due(t),0)}];

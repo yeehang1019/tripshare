@@ -4,7 +4,7 @@ import {Fragment,useId,useState} from 'react';
 import {ChevronDown,Info} from 'lucide-react';
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import {money,type PairCalculation} from '@/lib/ledger';
-import {useTr} from './space-lang';
+import {useTr,dayNow} from './space-lang';
 import {offsetMatches,pairSettlement,type BillSettlement} from '@/lib/settlement-display';
 
 export default function SettlementCalculation({calculation:c,currency,compact=false,showNet=true,initialOpen=false,billId=''}:{calculation?:PairCalculation;currency:string;compact?:boolean;showNet?:boolean;initialOpen?:boolean;billId?:string}){
@@ -18,7 +18,7 @@ export default function SettlementCalculation({calculation:c,currency,compact=fa
  const open=visibleRows.filter(r=>r.finalDue>0);
  const openOffset=open.reduce((total,row)=>total+row.offset,0);
  const matches=offsetMatches(model.rows,c.from);
- const fmt=(n:number)=>money(n,currency),day=(s:string)=>s?s.split('-').reverse().join('/'):tr('Date unavailable');
+ const fmt=(n:number)=>money(n,currency),day=(s:string)=>s?dayNow(s):tr('Date unavailable');
  const from=c.remainingForward?c.fromName:c.toName,to=c.remainingForward?c.toName:c.fromName;
  function table(rows:BillSettlement[]){return <table className="bill-settlement-table"><thead><tr><th>{tr('Bill')}</th><th>{tr('Paid toward bill')}</th><th>{tr('Left after payments')}</th><th>{tr('Cancelled out')}</th><th>{tr('Still to pay')}</th></tr></thead><tbody>{rows.map(r=>{const sourcesOpen=r.offset>0&&openOffsets.includes(r.key),sourcesId=`offset-sources-${instance}-${encodeURIComponent(r.key)}`;return <Fragment key={r.key}><tr className="settlement-bill-row">
   <th scope="row"><b>{r.title}</b><small>{day(r.date)} · {r.from===c!.from?c!.fromName:c!.toName} → {r.to===c!.to?c!.toName:c!.fromName}</small><span className={'bill-status '+(r.status==='Paid'?'status-paid':r.status==='Unpaid'?'status-unpaid':r.status==='Settled by offset'?'status-offset':'status-partial')}>{tr(billStatus(r.status))}</span>{r.offset>0&&r.applied>0&&<small>{tr('Payment')}: {tr(billStatus(r.paymentStatus))}</small>}</th>
