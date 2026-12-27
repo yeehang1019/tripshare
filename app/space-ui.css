@@ -11,7 +11,7 @@
 /* Amounts stay on one line; long names wrap on the left instead. */
 :root:root .workspace-app .expense-stream .stream-money{max-width:58%!important;flex:none;overflow-wrap:normal}
 :root:root .workspace-app .expense-stream .stream-money b,:root:root .workspace-app .expense-stream .stream-money small{white-space:nowrap}
-:root:root .workspace-app .expense-stream .expense-category-icon{width:36px;height:36px;border-radius:12px;background:var(--border);display:grid;place-items:center;flex:none}
+:root:root .workspace-app .expense-stream .expense-category-icon{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;flex:none}
 /* The selected scope was white text on a white pill in dark mode. */
 :root:root .workspace-app .settle-scope button[aria-pressed=true]{background:var(--primary)!important;color:var(--primary-foreground)!important}
 :root:root .workspace-app .settle-scope button[aria-pressed=false]{background:transparent!important;color:var(--text-secondary)!important}
@@ -45,7 +45,6 @@
 :root:root:root .workspace-app .expense-stream .day-card{background:var(--card-bg);border:1px solid var(--card-rim);border-radius:20px;overflow:hidden}
 :root:root:root .workspace-app .expense-stream .day-card .stream-line{border:0!important;border-radius:0;margin:0;background:transparent!important}
 :root:root:root .workspace-app .expense-stream .day-card>*+* .stream-line{border-top:1px solid var(--border)!important}
-:root:root:root .workspace-app .expense-stream .expense-date{padding:14px 6px 6px}
 :root:root:root .workspace-app .expense-stream .expense-date strong{font-weight:500}
 @media(max-width:1023px){:root:root:root .workspace-app .expense-stream .expense-row-menu{display:none}
  :root:root:root .workspace-app .expense-stream .stream-row{padding-inline:2px!important}}
@@ -56,8 +55,6 @@
 :root:root:root .workspace-app .balance-row .balance-bar>i{display:block;height:100%;border-radius:999px}
 :root:root:root .workspace-app .balance-row .balance-bar.receives>i{background:var(--color-positive)}
 :root:root:root .workspace-app .balance-row .balance-bar.owes>i{background:var(--color-negative)}
-:root:root:root .workspace-app .balance-row b.owes{color:var(--color-negative)}
-:root:root:root .workspace-app .balance-row b.receives{color:var(--color-positive)}
 
 /* Settle up: the totals read like the Expenses hero, each receiver is a card. */
 :root:root:root .workspace-app .settlement-page:has(.settle-metrics) .settlement-hero{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -83,7 +80,7 @@
  :root:root:root .workspace-app .settle-v2 article.settle-row .settle-row-main>.settle-act{grid-column:2;grid-row:1 / span 2;align-self:center;justify-self:end;width:auto!important}
 }
 @media(max-width:600px){
- :root:root:root .workspace-app .settle-v2 article.settle-row .payment-person-trigger{display:grid!important;grid-template-columns:36px minmax(0,1fr);column-gap:10px;align-items:center;min-width:0}
+ :root:root:root .workspace-app .settle-v2 article.settle-row .payment-person-trigger{display:grid!important;grid-template-columns:36px minmax(0,1fr);align-items:center}
  :root:root:root .workspace-app .settle-v2 article.settle-row .payment-person-trigger>strong{grid-column:2;justify-self:start;text-align:left;white-space:nowrap}
  :root:root:root .workspace-app .settle-v2 article.settle-row .payment-person-trigger>span{text-align:left;overflow-wrap:anywhere}
 }
@@ -91,18 +88,18 @@
 /* ---- Redesigned space Home ---- */
 :root:root:root .workspace-app .money-home{display:flex;flex-direction:column;gap:14px}
 :root:root:root .workspace-app .money-home>*{margin:0!important}
-:root:root:root .workspace-app .money-home .home-balances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
-:root:root:root .workspace-app .money-home .home-balance{display:flex;flex-direction:column;gap:6px;padding:16px!important;border-radius:20px!important;background:var(--card-bg)!important;border:1px solid var(--card-rim)!important;box-shadow:var(--card-shadow)!important;min-width:0}
-:root:root:root .workspace-app .money-home .home-balance>span{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--text-secondary)}
+:root:root:root .workspace-app .money-home .home-balances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+:root:root:root .workspace-app .money-home .home-balance{display:flex;flex-direction:column;padding:16px!important;border-radius:20px!important;background:var(--card-bg)!important;border:1px solid var(--card-rim)!important;box-shadow:var(--card-shadow)!important;min-width:0}
+:root:root:root .workspace-app .money-home .home-balance>span{display:flex;gap:6px;align-items:center;font-size:13px}
 :root:root:root .workspace-app .money-home .home-balance>strong{font-size:clamp(20px,6.4vw,30px)!important;letter-spacing:-.6px;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
 :root:root:root .workspace-app .money-home .home-balance.owes:not(.is-zero)>strong{color:var(--color-negative)!important}
 :root:root:root .workspace-app .money-home .home-balance.owed:not(.is-zero)>strong{color:var(--color-positive)!important}
-:root:root:root .workspace-app .money-home .home-balance>p{margin:0;font-size:13px;color:var(--text-secondary);overflow-wrap:anywhere}
+:root:root:root .workspace-app .money-home .home-balance>p{font-size:13px;overflow-wrap:anywhere}
 :root:root:root .workspace-app .money-home .balance-go{margin-top:auto;align-self:flex-start;min-height:44px;border-radius:999px;border:0;background:var(--primary);color:var(--primary-foreground)!important;display:inline-flex;gap:6px;align-items:center;padding:0 16px}
 :root:root:root .workspace-app .money-home .balance-go *{color:inherit!important}
 :root:root:root .workspace-app .money-home :is(.next-trip,.home-recent,.home-snapshot,.home-charts){background:var(--card-bg)!important;border:1px solid var(--card-rim)!important;border-radius:20px!important;box-shadow:var(--card-shadow)!important;padding:14px 16px!important}
 :root:root:root .workspace-app .money-home .home-recent h2,:root:root:root .workspace-app .money-home .home-snapshot h2{font-size:15px!important;margin:0}
-:root:root:root .workspace-app .money-home .home-expense{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 0;background:transparent;border:0;border-top:1px solid var(--border);border-radius:0;text-align:left;color:var(--text)}
+:root:root:root .workspace-app .money-home .home-expense{align-items:center;gap:12px;width:100%;min-height:60px;background:transparent;border:0;border-top:1px solid var(--border);border-radius:0;text-align:left;color:var(--text)}
 :root:root:root .workspace-app .money-home .home-category{width:36px;height:36px;border-radius:12px;background:var(--border);display:grid;place-items:center;flex:none;font-style:normal}
 :root:root:root .workspace-app .money-home .home-expense>span:first-of-type{flex:1;min-width:0;overflow-wrap:anywhere}
 :root:root:root .workspace-app .money-home .home-expense>span:last-child{text-align:right;white-space:nowrap;flex:none}
@@ -129,7 +126,7 @@
 :root:root:root .workspace-app .money-more .workspace-more-row+.workspace-more-row{border-top:1px solid var(--border)!important}
 
 :root:root:root .workspace-app :is(.people-access.panel,.two-col>.panel,.two-col~section.panel){background:var(--card-bg)!important;border:1px solid var(--card-rim)!important;border-radius:20px!important;box-shadow:var(--card-shadow)!important;padding:16px!important}
-:root:root:root .workspace-app .people-access .person-access-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:12px 0!important;margin:0!important;background:transparent!important;box-shadow:none!important;border:0!important;border-top:1px solid var(--border)!important;border-radius:0!important}
+:root:root:root .workspace-app .people-access .person-access-row{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:12px 0!important;margin:0!important;background:transparent!important;box-shadow:none!important;border:0!important;border-top:1px solid var(--border)!important;border-radius:0!important}
 :root:root:root .workspace-app .people-access .person-access-row>.person-identity{justify-content:flex-start;text-align:left;width:100%;background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important}
 :root:root:root .workspace-app .people-access .person-access-row>div{min-width:0}
 :root:root:root .workspace-app .people-access .person-access-row>button.compact{width:auto!important;min-height:44px;margin:0!important}
@@ -149,7 +146,7 @@
 :root:root:root .workspace-app .trip-planner:has(>.money-home){display:flex;flex-direction:column;gap:14px}
 :root:root:root .workspace-app .trip-planner>.money-home{display:contents!important}
 :root:root:root .workspace-app .trip-planner:has(>.money-home)>*,:root:root:root .workspace-app .trip-planner>.money-home>*{margin:0!important;order:5;width:100%}
-:root:root:root .workspace-app .trip-planner>.money-home>.home-balances{order:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+:root:root:root .workspace-app .trip-planner>.money-home>.home-balances{order:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
 :root:root:root .workspace-app .trip-planner>.money-home>.trip-departure-card{order:2}
 :root:root:root .workspace-app .trip-planner>.trip-today{order:3}
 :root:root:root .workspace-app .trip-planner>.money-home>.plan-hero{order:4}
@@ -158,14 +155,14 @@
 :root:root:root .workspace-app .trip-planner>.money-home>.trip-overview-details{order:8}
 :root:root:root .workspace-app .trip-planner :is(.home-balance,.trip-departure-card,.trip-today,.trip-budget-card,.planner-next-grid>section,.home-recent,.home-charts,.trip-overview-details){background:var(--card-bg)!important;border:1px solid var(--card-rim)!important;border-radius:20px!important;box-shadow:var(--card-shadow)!important;padding:14px 16px!important}
 :root:root:root .workspace-app .trip-planner .home-balance{display:flex;flex-direction:column;gap:6px;min-width:0;border-radius:20px!important}
-:root:root:root .workspace-app .trip-planner .home-balance>span{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--text-secondary)}
+:root:root:root .workspace-app .trip-planner .home-balance>span{display:flex;gap:6px;align-items:center;font-size:13px}
 :root:root:root .workspace-app .trip-planner .home-balance>strong{font-size:clamp(20px,6.4vw,30px)!important;letter-spacing:-.6px;white-space:nowrap;font-variant-numeric:tabular-nums}
 :root:root:root .workspace-app .trip-planner .home-balance.owes:not(.is-zero)>strong{color:var(--color-negative)!important}
 :root:root:root .workspace-app .trip-planner .home-balance.owed:not(.is-zero)>strong{color:var(--color-positive)!important}
 :root:root:root .workspace-app .trip-planner .home-balance>p{margin:0;font-size:13px;color:var(--text-secondary);overflow-wrap:anywhere}
 :root:root:root .workspace-app .trip-planner .balance-go{margin-top:auto;align-self:flex-start;min-height:44px;border-radius:999px;border:0;background:var(--primary);color:var(--primary-foreground)!important;display:inline-flex;gap:6px;align-items:center;padding:0 16px}
 :root:root:root .workspace-app .trip-planner .balance-go *{color:inherit!important}
-:root:root:root .workspace-app .trip-planner .home-recent .home-expense{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;background:transparent!important;box-shadow:none!important;border-width:1px 0 0!important;border-style:solid!important;border-color:var(--border)!important;border-radius:0!important;margin:0!important;padding:10px 0!important;text-align:left;color:var(--text)}
+:root:root:root .workspace-app .trip-planner .home-recent .home-expense{align-items:center;gap:12px;width:100%;min-height:60px;background:transparent!important;box-shadow:none!important;border-width:1px 0 0!important;border-style:solid!important;border-color:var(--border)!important;border-radius:0!important;margin:0!important;padding:10px 0!important;text-align:left;color:var(--text)}
 :root:root:root .workspace-app .trip-planner .home-recent .section-title{margin:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
 :root:root:root .workspace-app .trip-planner .home-recent .section-title+.home-expense{border-top:0!important}
 :root:root:root .workspace-app .trip-planner .home-category{width:36px;height:36px;border-radius:12px;background:var(--border);display:grid;place-items:center;flex:none;font-style:normal}
@@ -177,7 +174,7 @@
 
 /* ---- Expense editor: tighter, with every choice looking tappable. ---- */
 :root:root:root .workspace-editor-sheet .expense-editor .editor-form-header{margin-bottom:10px!important;text-align:left}
-:root:root:root .workspace-editor-sheet .expense-editor .expense-details-fields{margin:10px 0!important;gap:10px}
+:root:root:root .workspace-editor-sheet .expense-editor .expense-details-fields{margin:10px 0!important}
 :root:root:root .workspace-editor-sheet .expense-editor .expense-details-fields label.field{margin:0!important;gap:6px}
 :root:root:root .workspace-editor-sheet .expense-editor .edit-row{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:0 12px;margin:8px 0!important}
 :root:root:root .workspace-editor-sheet .expense-editor .edit-row>*{border:0!important;margin-block:0!important}
@@ -217,9 +214,8 @@
 :root:root:root .people-access .person-access-row .no-access{display:none}
 :root:root:root .people-access .avatar{flex:none}
 /* Balance cards: no tall gaps, long name lists stay on two lines. */
-:root:root:root .workspace-app .money-home .home-balance{gap:6px;min-height:0}
 :root:root:root .workspace-app .money-home .home-balance>strong{margin:0}
-:root:root:root .workspace-app .money-home .home-balance>p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:0}
+:root:root:root .workspace-app .money-home .home-balance>p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 :root:root:root .workspace-app .settle-v2 .settle-scope{margin-bottom:4px}
 
 /* Folded sections: spending filters and the sign-in permission form. */
@@ -263,7 +259,7 @@ html:root:root body{background-image:radial-gradient(circle 280px at 60px 40px,c
 :root:root:root .workspace-app .workspace-sidebar{background:var(--card-bg)!important;border-right:1px solid var(--card-rim)!important;box-shadow:none!important}
 @media(max-width:1023px){
  :root:root:root .workspace-app .money-bottom-nav{inset:auto 12px calc(12px + env(safe-area-inset-bottom)) 12px!important;max-width:520px;margin-inline:auto!important;height:68px!important;min-height:68px!important;padding:0 8px!important;align-items:center;background:var(--card-bg)!important;border:1px solid var(--card-rim)!important;box-shadow:var(--card-shadow)!important}
- :root:root:root .workspace-app .money-bottom-nav>button:not(.mobile-quick-add){min-height:52px;font-size:11px!important}
+ :root:root:root .workspace-app .money-bottom-nav>button:not(.mobile-quick-add){font-size:11px!important}
  :root:root:root .workspace-app .money-bottom-nav>.mobile-quick-add{flex:none;justify-self:center;display:grid;place-items:center;width:52px;height:52px;min-width:52px;min-height:52px;padding:0;border:0;border-radius:50%;background:var(--primary);color:var(--primary-foreground)}
 }
 @media(prefers-reduced-transparency:reduce){:root:root:root{--card-bg:var(--surface)}}
@@ -274,6 +270,5 @@ html:root:root body{background-image:radial-gradient(circle 280px at 60px 40px,c
 :root:root:root .workspace-app .expense-stream .day-card .expense-row-menu{background:transparent;border-color:transparent}
 :root:root:root .workspace-app .panel.expense-list-panel{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
 html:root body{min-height:100dvh}
-:root:root:root .workspace-app .workbench-list{background:var(--card-bg)!important;border:1px solid var(--card-rim)!important;border-radius:20px;box-shadow:var(--card-shadow);overflow:hidden}
 :root:root:root .workspace-app :is(.workbench-heading,.workbench-row:not([aria-current=true],[aria-pressed=true],.active,.selected)){background:transparent!important}
 @media(min-width:1024px){:root:root:root .workspace-app .workspace-sidebar{gap:6px;padding:14px 14px!important;scrollbar-width:none}:root:root:root .workspace-app .sidebar-navigation{gap:2px}:root:root:root .workspace-app .sidebar-navigation .money-nav-divider{margin-top:2px}:root:root:root .workspace-app .sidebar-appearance{margin-top:auto;flex:none}}

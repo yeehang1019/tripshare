@@ -47,11 +47,11 @@ test('Recent group context omits deleted expenses and sorts newest first',()=>{c
 test('Saved legacy style IDs remain compatible',()=>{assert.equal(new Set(design.completeThemes.map(t=>t.style)).size,3);assert.ok(design.completeThemes.every(t=>['Glass','Neon'].includes(t.name)));});
 
 test('Both complete theme modes keep text and primary buttons readable',()=>{
- const css=readFileSync(new URL('../app/globals.css',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../app/space-ui.css',import.meta.url),'utf8');
  const luminance=hex=>{const values=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return values.reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0)};
  const contrast=(a,b)=>{const [low,high]=[luminance(a),luminance(b)].sort((a,b)=>a-b);return (high+.05)/(low+.05)};
- const modes=[...css.matchAll(/:root\[data-visual=(arcade|glass|cosmic)\]\[data-theme=(light|night)\]\{([^}]+)\}/g)];assert.equal(modes.length,2);
- for(const [,style,mode,body] of modes){const tokens=Object.fromEntries([...body.matchAll(/--([\w-]+):(#[A-Fa-f0-9]{6})/g)].map(m=>[m[1],m[2]]));for(const [a,b] of [['text','surface'],['muted','surface'],['primary','primary-foreground']])assert.ok(contrast(tokens[a],tokens[b])>=4.5,style+' '+mode+' '+a);}
+ const modes=[...css.matchAll(/:root:root:root\[data-theme=(light|night)\]\{(--background[^}]+)\}/g)];assert.equal(modes.length,2);
+ for(const [,mode,body] of modes){const tokens=Object.fromEntries([...body.matchAll(/--([\w-]+):(#(?:[A-Fa-f0-9]{6}|[A-Fa-f0-9]{3}))/g)].map(m=>[m[1],m[2].length===4?'#'+[...m[2].slice(1)].map(c=>c+c).join(''):m[2]]));for(const [a,b] of [['text','surface'],['muted','surface'],['primary','primary-foreground']])assert.ok(contrast(tokens[a],tokens[b])>=4.5,mode+' '+a);}
 });
 
 test('One navigation per space: trips add Itinerary, Checklist and Preview; personal members keep personal scope',()=>{

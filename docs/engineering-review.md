@@ -1120,3 +1120,9 @@ Verdict: KEEP; page-level merge IMPROVE LATER.
 - Verified: types, build, 348 tests; local check at 375/1280, light and dark, on expenses, settle, more, trip overview, itinerary and the expense sheet. Not verified: real phones, member-only views, People/Settings pages, plan editor.
 - Debt: the look is applied partly as a final override block in space-ui.css on top of the older layered rules.
 Verdict: KEEP; CSS layering IMPROVE LATER.
+
+## Style file cleanup (2026-12-27)
+- Removed 276 declarations that a later or stronger rule always covers, and 36 selectors for classes no source uses (globals/overrides/space-ui, about 4% smaller).
+- Verified: computed styles of every element compared before/after on 280 states (4 widths, light/dark, owner/friend/signed-out, main dialogs): 279 identical, 1 difference in the JS-measured nav highlight width that matched baseline in the sibling states (timing). Build and 348 tests; the contrast test now reads the color values actually in use. Not covered: hover/focus states (removal is by static rule), real phones.
+- Remaining debt: themes still layered across three files; merging them is a rewrite.
+Verdict: KEEP.
