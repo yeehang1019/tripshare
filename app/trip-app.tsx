@@ -40,6 +40,7 @@ import MotionLayer from "./motion-layer";
 import {PeopleAccess} from "./collaboration";
 import {isTripSection,workspaceDestinations,resolveSpaceRoute,type Space} from "./space-navigation";
 import {PanelRight} from "lucide-react";
+import {inviteToken as readInvite} from "@/lib/invite-link";
 import {AppearancePanel,ShellHeader,WorkspaceChrome,completeThemes,monthBounds} from "./workspace-design";
 import {useWorkspace, TemplateShelf, PersonalHub, TravelFunding, feedback} from "./experience";
 import SimpleItinerary from './simple-itinerary';
@@ -149,7 +150,7 @@ export default function TripApp({ authenticatedEmail = "", authenticatedAccount 
     });
   }
 
-  useEffect(()=>{const invitation=new URLSearchParams(window.location.hash.slice(1)).get('invite');if(invitation&&true){setInviteToken(invitation);setInvitePrompt(true);history.replaceState(null,'',window.location.pathname+window.location.search)}},[]);
+  useEffect(()=>{const invitation=readInvite(window.location.search,window.location.hash),kept=new URLSearchParams(window.location.search);kept.delete('invite');if(invitation&&true){setInviteToken(invitation);setInvitePrompt(true);history.replaceState(null,'',window.location.pathname+(kept.size?'?'+kept:''))}},[]);
   function celebrateSave(message='Expense saved.',kind:SuccessKind='expense',rowId?:string){feedback(workspace.data.sound,false);successFeedback(message,kind,rowId)}
  const rec = records.find((x) => x.id === id&&!x.directoryOnly) || records.filter(x=>!x.directoryOnly)[0],
     e = (isTripSection(tab)?rec?.planning:undefined)||rec?.data;
@@ -522,7 +523,7 @@ setPlannerDirty(false);setTemplateDirty(false);
   useEffect(()=>{if(newRequested.current||false||!loaded||!canCreateEvents)return;const want=new URLSearchParams(window.location.search).get('new');if(want!=='trip'&&want!=='group')return;newRequested.current=true;const url=new URL(window.location.href);url.searchParams.delete('new');history.replaceState(history.state,'',url);startNewEvent(want==='trip'?'trip':'daily')},[loaded,canCreateEvents]);
   // Opens the itinerary or the expenses of the current space, optionally focused on one plan.
   function switchSpace(next:Space,activityId=''){
-    const target=next==='trip'?(activityId?'Itinerary':'Dashboard'):rec?.personal?'My spending':activityId?'Expenses':'Dashboard';
+    const target=next==='trip'?(rec?.personal&&!rec.permissions.length?'Simple itinerary':activityId?'Itinerary':'Dashboard'):rec?.personal?'My spending':activityId?'Expenses':'Dashboard';
     if(!allowedFor(rec).includes(target))return;
     const run=()=>{clearUnsavedInput();setFocusExpense('');setFocusActivity(next==='trip'?activityId:'');setActivityFilter(next==='money'?activityId:'');setTab(target)};
     if(editing.current)setConfirm({title:'Leave unsaved input?',description:'Open editors will close. Expense and plan drafts remain recoverable on this browser.',run});else run();
@@ -581,7 +582,7 @@ setPlannerDirty(false);setTemplateDirty(false);
       groupDirectory.current=visible.map((r:RecordT)=>({...r,directoryOnly:true,data:directoryEvent(r.data.name,r.data.kind)}));setRecords(groupDirectory.current.map(d=>groupMemory.current.get(d.id)?.record||d));setAllGroupsLoaded(true)}catch(e){setError((e as Error).message)}finally{setAllGroupsBusy(false)}}
   useEffect(()=>{if(loaded&&true&&tab==='Dashboard'&&canViewGroup&&!allGroupsLoaded&&!allGroupsBusy){const timer=setTimeout(()=>{if(!editing.current)loadAcrossGroups()},250);return()=>clearTimeout(timer)}},[loaded,tab,space,allGroupsLoaded]);
   function spendingOverview() { return allGroupsLoaded?<PersonalHub records={records} workspace={workspace} onGroup={choose} viewerKey={me}/>:<section className="panel"><h2>{tr('Across all spaces')}</h2><p>{tr('Load your spending across all spaces.')}</p><button className="primary" disabled={allGroupsBusy} onClick={loadAcrossGroups}>{allGroupsBusy?trNow('Loading…'):trNow('Load my overview')}</button></section>; }
-  if(rec?.personal&&!rec.permissions.length){return renderMemberItinerary({rec,space,appearance,setAppearanceOpen,choose,records,switchSpace,error,plannerSelection,setPlannerSelection,busy,load})}
+  if(rec?.personal&&!rec.permissions.length){return renderMemberItinerary({rec,tab,appearance,setAppearanceOpen,choose,records,switchSpace,error,plannerSelection,setPlannerSelection,busy,load})}
   if(rec?.personal&&!isTripSection(tab)){return renderPersonalMoney({rec,start,end,cat,statusFilter,merchant,payerFilter,activityFilter,e,space,railOpen,chrome,appearance,moneyReviews,confirmationDialog,shared:false,editing,load,motionMode,workspace,shellHeader,notice,undoExpense,busy,send,setUndoExpense,setNotice,syncStatusUI,loaded,authenticatedSession,recoveryUI,invitationFlow,error,can,bill,requestAdd,requestCloseBill,billDirty,localScope,draftRevision,editorEpoch,openPreparedExpense,templateSource,setTemplateDirty,setTemplateSource,saveExpense,tab,destinations,navigate,templateDirty,jumpEpoch,focusExpense,spendingOverview,choose,records,fmt,setStart,setEnd,setMerchant,setCat,setStatusFilter,setPayerFilter,id,setFocusExpense,openSupplierPayment,setConfirm,clearUnsavedInput,edit,user})}
   const railActive=tab==='Expenses'&&!!focusExpense&&!!e&&filtered.some(b=>b.id===focusExpense);
   return <CopyAudience owner={!!rec?.owner}><div data-space={space} data-rail={railActive?'on':'off'} className={"app workspace-app phase3c"+(tab==='Expenses'?' expenses-wide':tab==='Settlement'?' settlement-view':'')+(" money-nav-shell")+(space==='trip'&&['Dashboard','Itinerary','Checklist','Simple itinerary'].includes(tab)?' trip-entry-workspace':'')+(railOpen?" rail-open":"")}>

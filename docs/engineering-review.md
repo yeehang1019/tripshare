@@ -1,3 +1,12 @@
+# Friend access fixes (2026-12-27)
+
+- Invite links opened the new Home, which ignored them. New links use a query parameter (Cloudflare Access sign-in can drop a fragment); old #invite= links are forwarded to the join screen.
+- Members without extra permissions could not leave the itinerary: My Money changed the address only, and Itinerary then did nothing. Both switch now; bottom bar with Home added.
+- Invite expiry uses the common date style; permission checkboxes are compact.
+- No API, ledger, schema or permission change. Verified locally with two disposable member accounts on QA Test Trip. Not verified: a real friend signing in through Cloudflare Access.
+- Verdict: KEEP.
+
+
 # Second usability pass and dependency update (2026-12-27)
 
 - Fallback translator no longer touches text people typed. Member preview weekdays and hotel check-in are Chinese; time zone example is no longer translated.

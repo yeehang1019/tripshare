@@ -13,6 +13,7 @@ import {Toast,initials,useErrorText} from './ui';
 import {Sheet} from './ui';
 import './nx.css';
 import {trNow} from '../space-lang';
+import {inviteLink,inviteToken} from '@/lib/invite-link';
 import {protectText} from '@/lib/dom-translate';
 
 type Section='home'|'spaces'|'settle'|'me';
@@ -33,6 +34,8 @@ function Shell({email,session}:{email:string;session:string}){
   const exportAll=async()=>{setExporting(true);try{const [spaces,personal]=await Promise.all([call<unknown>('/api/trips',session),call<unknown>('/api/me',session)]);const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),email,spaces,personal},null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tripshare-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);setToast(t('profile.exported'))}catch(e){setProblem(errorText(e))}finally{setExporting(false)}};
   const [settle,setSettle]=useState<OccurrenceRow|null>(null),[budget,setBudget]=useState<{category:string;currency:string}|null>(null),[menu,setMenu]=useState(false);
 
+  // A "#invite=" link lands on Home because the server never sees the fragment; hand it to the join screen.
+  useEffect(()=>{const token=inviteToken('',location.hash);if(token)location.replace(inviteLink('',token))},[]);
   useEffect(()=>{const shared=localStorage.getItem('tripshare-lighting-explicit')==='1'?localStorage.getItem('tripshare-theme'):null,stored=shared==='night'?'dark':shared||localStorage.getItem(MODE_KEY);if(stored==='light'||stored==='dark')setMode(stored);
     const read=()=>{const s=new URLSearchParams(location.search).get('section');setSection(sections.includes(s as Section)?s as Section:'home')};read();
     addEventListener('popstate',read);return()=>removeEventListener('popstate',read)},[]);

@@ -22,3 +22,13 @@ test('text that people typed is never translated by the fallback',async()=>{
   assert.equal(translateText('Paid'),'Paid');
   assert.equal(translateText('Food'),'餐饮','category is a built-in word, not typed text');
 });
+
+test('invite links survive a sign-in redirect and old fragment links still work',async()=>{
+  const {inviteLink,inviteToken}=await vite.ssrLoadModule('/lib/invite-link.ts');
+  const url=new URL(inviteLink('https://trip.test','a b'));
+  assert.equal(url.searchParams.get('tab'),'home');
+  assert.equal(url.hash,'');
+  assert.equal(inviteToken(url.search,url.hash),'a b');
+  assert.equal(inviteToken('','#invite=old'),'old');
+  assert.equal(inviteToken('?tab=home',''),'');
+});
