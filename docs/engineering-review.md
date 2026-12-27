@@ -1,3 +1,12 @@
+# Shared shares in monthly spending (2026-12-27)
+
+- Home, the salary plan, overview and budgets add the signed-in person's own share of shared-space bills (canonical bill calculation, by bill date, per settlement currency), labelled separately. Old Pocket Ledger counted these; the merge had dropped them. Display only: nothing is written and repayments never count. Spaces without a confirmed identity are not counted. Records list and CSV stay personal only.
+- A hand-entered personal record for the same purchase counts twice; one same-day same-amount candidate existed in the imported data.
+- Members who cannot create spaces no longer see the create buttons; head counts are shown only to people who can see everyone.
+- No API, ledger, schema or permission change. Checked locally at 375 with an owner and a restricted test account.
+- Verdict: KEEP.
+
+
 # Add target, expired sign-in, new space dialog (2026-12-27)
 
 - The Home + now asks where to add: a shared space (trip in progress first, only spaces the person may add to) or the personal ledger.

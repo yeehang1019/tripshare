@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {House,LayoutGrid,Plus,ArrowLeftRight,UserRound} from 'lucide-react';
 import {spaceBalances} from '@/lib/space-balances';
+import {sharedRows} from '@/lib/shared-spend';
 import {addTargets} from '@/lib/add-targets';
 import {formatMoney,fromMinor} from '@/lib/personal-ledger';
 import type {OccurrenceRow,RuleRow,TransactionRow} from '@/lib/personal-ledger';
@@ -28,7 +29,7 @@ export default function GlobalApp(props:{email:string;session:string}){return <L
 function Shell({email,session}:{email:string;session:string}){
   const {t,lang,setLang}=useT(),errorText=useErrorText();
   const [section,setSection]=useState<Section>('home'),[mode,setMode]=useState<Mode>('system');
-  const [spaces,setSpaces]=useState<{records:any[];balances:ReturnType<typeof spaceBalances>}|null>(null),[me,setMe]=useState<MeData|null>(null);
+  const [spaces,setSpaces]=useState<{records:any[];balances:ReturnType<typeof spaceBalances>;canCreate?:boolean}|null>(null),[me,setMe]=useState<MeData|null>(null);
   const [problem,setProblem]=useState(''),[toast,setToast]=useState('');
   const [entry,setEntry]=useState<{open:boolean;row?:TransactionRow}>({open:false}),[rule,setRule]=useState<{open:boolean;row?:RuleRow}>({open:false});
   const [installHelp,setInstallHelp]=useState(false),[exporting,setExporting]=useState(false);
@@ -44,7 +45,7 @@ function Shell({email,session}:{email:string;session:string}){
   const saveMode=(m:Mode)=>{void call<{palette:string;motion:string}>('/api/preferences',session).then(p=>call('/api/preferences',session,{palette:p.palette,motion:p.motion,mode:m==='dark'?'night':m,lightingChanged:true})).catch(e=>setToast(errorText(e)))};
   const go=useCallback((next:string)=>{const s=next as Section;setSection(s);const url=new URL(location.href);url.searchParams.set('section',s);history.pushState(null,'',url);window.scrollTo({top:0})},[]);
 
-  const loadSpaces=useCallback(async()=>{try{const r=await call<{trips:any[]}>('/api/trips',session);protectText(r.trips);setSpaces({records:r.trips,balances:spaceBalances(r.trips)})}catch(e){if(!(e instanceof ApiError&&e.status===401))setProblem(errorText(e));else setProblem(t('err.sign_in'))}},[session]);
+  const loadSpaces=useCallback(async()=>{try{const r=await call<{trips:any[];canCreate?:boolean}>('/api/trips',session);protectText(r.trips);setSpaces({records:r.trips,balances:spaceBalances(r.trips),canCreate:r.canCreate})}catch(e){if(!(e instanceof ApiError&&e.status===401))setProblem(errorText(e));else setProblem(t('err.sign_in'))}},[session]);
   const loadMe=useCallback(async()=>{try{const data=await call<MeData>('/api/me',session);protectText(data);setMe(data)}catch(e){setProblem(errorText(e))}},[session]);
   useEffect(()=>{void loadSpaces();void loadMe()},[loadSpaces,loadMe]);
 
@@ -77,7 +78,7 @@ function Shell({email,session}:{email:string;session:string}){
         {section==='home'&&<HomePage onConfirm={confirmMe} spaces={spaces} me={me} go={go} onSettle={()=>go('settle')} onOpenDue={setSettle} onEdit={row=>setEntry({open:true,row})}/>}
         {section==='spaces'&&<SpacesPage spaces={spaces} go={go}/>}
         {section==='settle'&&<SettlePage spaces={spaces} onConfirm={confirmMe}/>}
-        {section==='me'&&<MePage rates={spaces?savedRates(spaces.records):{}} onConfirmAll={rows=>void confirmAll(rows)} me={me} session={session} theme={theme} onSaved={saved} csvHref="/api/me?format=csv" onEdit={row=>setEntry({open:true,row})} onOpenDue={setSettle} onRule={row=>setRule({open:true,row})} onNewRule={()=>setRule({open:true})}
+        {section==='me'&&<MePage shared={spaces?sharedRows(spaces.records):null} rates={spaces?savedRates(spaces.records):{}} onConfirmAll={rows=>void confirmAll(rows)} me={me} session={session} theme={theme} onSaved={saved} csvHref="/api/me?format=csv" onEdit={row=>setEntry({open:true,row})} onOpenDue={setSettle} onRule={row=>setRule({open:true,row})} onNewRule={()=>setRule({open:true})}
           onBudget={(category,currency)=>setBudget({category,currency})} onSkip={o=>void perform({action:'skip',id:o.id},'done.skipped')} onRestore={o=>void perform({action:'restore',id:o.id},'done.restored')}
           onRuleStatus={(r,status)=>{if(status==='ended'&&!confirm(t('rule.endConfirm',{title:r.title})))return;void perform({action:'rule_status',id:r.id,status,revision:r.revision},'done.saved')}}/>}
       </main>

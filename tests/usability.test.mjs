@@ -49,3 +49,17 @@ test('an expired sign-in is told apart from having no network',async()=>{
   assert.equal(await loginExpired(async()=>({type:'basic',status:200})),false);
   assert.equal(await loginExpired(async()=>{throw new TypeError('offline')}),false);
 });
+
+test('my share of shared bills counts on the bill date, for full and restricted members alike',async()=>{
+  const {sharedRows}=await vite.ssrLoadModule('/lib/shared-spend.ts');
+  const {normalize,blankExpense}=await vite.ssrLoadModule('/lib/ledger.ts');
+  const people=[{id:'a',name:'A',active:true},{id:'b',name:'B',active:true}];
+  const event=normalize({schema:2,kind:'daily',name:'x',settlement:'MYR',currency:'MYR',rates:{},people,expenses:[],payments:[],activities:[]});
+  const bill=blankExpense(event,'a');
+  Object.assign(bill,{date:'2026-12-03',category:'Transport',merchant:'taxi',payers:[{person:'a',amount:1000}]});
+  bill.items[0]={...bill.items[0],name:'taxi',amount:1000,people:['a','b']};
+  event.expenses=[bill,{...bill,id:'gone',deleted:true}];
+  assert.deepEqual(sharedRows([{person:'b',data:event}]),[{kind:'expense',amount:500,currency:'MYR',category:'交通',date:'2026-12-03',shared:true}]);
+  assert.deepEqual(sharedRows([{person:'',data:event}]),[],'no confirmed identity, nothing counted');
+  assert.equal(sharedRows([{person:'b',data:event,personal:{expenses:[{date:'2026-12-04',category:'Food',consumed:250},{date:'2026-12-05',category:'Food',consumed:0}]}}]).length,1);
+});

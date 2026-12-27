@@ -3,7 +3,7 @@
 // confirmed as themselves. It never recomputes settlement and never writes anything.
 import {ledger,type Event} from './ledger';
 
-export type BalanceRecord={id:string;person:string;data:Event;personal?:{transfers:{from:string;to:string;amount:number}[];consumed?:number;paid?:number}};
+export type BalanceRecord={id:string;person:string;data:Event;personal?:{transfers:{from:string;to:string;amount:number}[];consumed?:number;paid?:number;expenses?:{date:string;category:string;consumed:number}[]};owner?:boolean;permissions?:string[]};
 export type Counterparty={name:string;amount:number};
 export type SpaceBalance={id:string;name:string;kind:string;currency:string;me:string;pay:number;receive:number;owe:Counterparty[];owed:Counterparty[]};
 

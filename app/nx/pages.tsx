@@ -3,6 +3,7 @@ import {useMemo,useState,type ReactNode} from 'react';
 import {featuredTrip,balanceTotals,unconfirmedSpaces,type BalanceRecord,type SpaceBalance} from '@/lib/space-balances';
 import {EXPENSE_CATEGORIES,budgetStatus,today as localToday,monthSummary,primaryCurrency,spentSameDays,type OccurrenceRow,type RuleRow,type TransactionRow} from '@/lib/personal-ledger';
 import {SalaryPlan} from './plan';
+import {sharedRows} from '@/lib/shared-spend';
 import type {MessageKey} from '@/lib/i18n';
 import type {MeData} from './api';
 import {Money,MoneyLines} from './ui';
@@ -12,7 +13,7 @@ import {decimals} from '@/lib/personal-ledger';
 import {useT} from './i18n';
 
 export type SpaceRow={id:string;data:{name:string;kind:string;people:{id:string}[]}};
-type SpacesState={records:(BalanceRecord&SpaceRow)[];balances:SpaceBalance[]};
+type SpacesState={canCreate?:boolean;records:(BalanceRecord&SpaceRow)[];balances:SpaceBalance[]};
 const spaceHref=(id:string,tab='home')=>`/?group=${encodeURIComponent(id)}&tab=${tab}`;
 
 function Stat({label,onOpen,children}:{label:string;onOpen?:()=>void;children:ReactNode}){
@@ -70,22 +71,28 @@ function TxRows({rows,onOpen,rates={}}:{rows:TransactionRow[];onOpen?:(r:Transac
 
 export function HomePage({onConfirm,spaces,me,onSettle,onOpenDue,onEdit,go}:{onConfirm?:ConfirmMe;spaces:SpacesState|null;me:MeData|null;onSettle:()=>void;onOpenDue:(o:OccurrenceRow)=>void;onEdit:(r:TransactionRow)=>void;go:(s:string)=>void}){
   const {t}=useT(),today=me?.today||'';
-  const currency=me?primaryCurrency(me.transactions,today.slice(0,7)):'MYR';
-  const spent=me?spentSameDays(me.transactions,today,currency):null;
+  const shared=useMemo(()=>spaces?sharedRows(spaces.records):[],[spaces]);
+  const rows=me?[...me.transactions,...shared]:[];
+  const currency=me?primaryCurrency(rows,today.slice(0,7)):'MYR';
+  const spent=me&&spaces?spentSameDays(rows,today,currency):null;
+  const mineShared=monthSummary(shared,today.slice(0,7),currency).spent;
   const delta=spent&&spent.previous>0?Math.round((spent.current-spent.previous)/spent.previous*100):null;
   const trip=spaces?featuredTrip(spaces.records,today||localToday()):null;
   return <div className="nx-stack">
     {trip&&<div className="nx-card nx-pad nx-trip"><a href={spaceHref(trip.record.id)}><small className="nx-muted">{t(('trip.'+trip.state) as MessageKey,{n:trip.days})}</small><b>{trip.record.data.name}</b></a>
       <div><a className="nx-btn pri" href={spaceHref(trip.record.id,'itinerary')}>{t('trip.plan')}</a><a className="nx-btn" href={spaceHref(trip.record.id,'expenses')}>{t('trip.money')}</a><a className="nx-btn" href={spaceHref(trip.record.id,'settle')}>{t('nav.settle')}</a></div></div>}
     {spaces?<Balances balances={spaces.balances} records={spaces.records} onOpen={onSettle} onConfirm={onConfirm}/>:<div className="nx-skel"/>}
-    {me?<div className="nx-card nx-pad"><small className="nx-muted">{t('home.monthSpend')} · {currency}</small>
-      <div style={{fontSize:26,fontWeight:650,letterSpacing:-.5,fontVariantNumeric:'tabular-nums'}}><Money amount={spent!.current} currency={currency}/></div>
+    {spent?<div className="nx-card nx-pad"><small className="nx-muted">{t('home.monthSpend')} · {currency}</small>
+      <div style={{fontSize:26,fontWeight:650,letterSpacing:-.5,fontVariantNumeric:'tabular-nums'}}><Money amount={spent.current} currency={currency}/></div>
+      {mineShared>0&&<small className="nx-muted nx-incl">{t('spend.includes')} <Money amount={mineShared} currency={currency}/></small>}
       <small className="nx-muted">{delta===null?t('home.noCompare'):t(delta>=0?'home.vsUp':'home.vsDown',{n:Math.abs(delta)})}</small></div>:<div className="nx-skel"/>}
     {me&&me.due.length>0&&<><div className="nx-sec">{t('home.due')}<button onClick={()=>go('me')}>{t('common.all')} ›</button></div><DueRows due={me.due} onOpen={onOpenDue} limit={3}/></>}
     {me&&<><div className="nx-sec">{t('home.recent')}<button onClick={()=>go('me')}>{t('common.all')} ›</button></div>
       {me.transactions.length?<TxRows rows={me.transactions.slice(0,5)} onOpen={onEdit}/>:<div className="nx-card nx-empty">{t('home.noEntries')}</div>}</>}
   </div>;
 }
+
+const fullView=(r:{owner?:boolean;permissions?:string[]})=>!!(r.owner||r.permissions?.includes('viewAll')||r.permissions?.includes('editAll'));
 
 export function SpacesPage({spaces,go}:{spaces:SpacesState|null;go:(s:string)=>void}){
   const {t}=useT(),[q,setQ]=useState('');
@@ -94,10 +101,10 @@ export function SpacesPage({spaces,go}:{spaces:SpacesState|null;go:(s:string)=>v
   return <div className="nx-stack">
     {spaces.records.length>5&&<input className="nx-search" aria-label={t('spaces.search')} placeholder={t('spaces.search')} value={q} onChange={e=>setQ(e.target.value)}/>}
     {rows.length?<div className="nx-card nx-list">{rows.map(r=>{const b=spaces.balances.find(x=>x.id===r.id);return <a key={r.id} className="nx-row" href={spaceHref(r.id)}>
-      <span className="nx-ic">{r.data.kind==='trip'?'✈':'¥'}</span><span className="nx-t"><b>{r.data.name}</b><small>{t(r.data.kind==='trip'?'spaces.trip':'spaces.group')} · {t('spaces.people',{n:r.data.people.length})}</small></span>
+      <span className="nx-ic">{r.data.kind==='trip'?'✈':'¥'}</span><span className="nx-t"><b>{r.data.name}</b><small>{t(r.data.kind==='trip'?'spaces.trip':'spaces.group')}{fullView(r)?' · '+t('spaces.people',{n:r.data.people.length}):''}</small></span>
       {b?(b.pay>0?<Money amount={-b.pay} currency={b.currency} className="nx-bad"/>:b.receive>0?<Money amount={b.receive} currency={b.currency} className="nx-good"/>:<span className="nx-muted">{t('spaces.settled')}</span>):<span className="nx-muted">{t('spaces.confirmMe')}</span>}</a>})}</div>
       :<div className="nx-card nx-empty">{t('spaces.none')}</div>}
-    <div className="nx-pair"><a className="nx-btn" href="/?new=trip">{t('spaces.newTrip')}</a><a className="nx-btn" href="/?new=group">{t('spaces.newGroup')}</a></div>
+    {spaces.canCreate&&<div className="nx-pair"><a className="nx-btn" href="/?new=trip">{t('spaces.newTrip')}</a><a className="nx-btn" href="/?new=group">{t('spaces.newGroup')}</a></div>}
   </div>;
 }
 
@@ -124,25 +131,27 @@ function Donut({items,currency}:{items:{label:string;value:number}[];currency:st
     <div className="nx-legend">{items.map((i,n)=><span key={i.label}><span><i style={{background:colours[n%5]}}/>{i.label}</span><Money amount={i.value} currency={currency}/></span>)}</div></div>;
 }
 
+const NO_SHARED:ReturnType<typeof sharedRows>=[];
 type MeTab='plan'|'overview'|'records'|'recurring';
-export function MePage({me,session='',theme='',onSaved=()=>{},initialTab='plan',onEdit,onOpenDue,onRule,onNewRule,onBudget,onSkip,onRestore,onRuleStatus,csvHref,rates,onConfirmAll}:{rates?:Rates;onConfirmAll?:(rows:OccurrenceRow[])=>void;session?:string;theme?:string;onSaved?:(message:MessageKey)=>void;initialTab?:MeTab;me:MeData|null;onEdit:(r:TransactionRow)=>void;onOpenDue:(o:OccurrenceRow)=>void;onRule:(r:RuleRow)=>void;onNewRule:()=>void;onBudget:(category:string,currency:string)=>void;onSkip:(o:OccurrenceRow)=>void;onRestore:(o:OccurrenceRow)=>void;onRuleStatus:(r:RuleRow,s:'active'|'paused'|'ended')=>void;csvHref:string}){
+export function MePage({shared=NO_SHARED,me,session='',theme='',onSaved=()=>{},initialTab='plan',onEdit,onOpenDue,onRule,onNewRule,onBudget,onSkip,onRestore,onRuleStatus,csvHref,rates,onConfirmAll}:{shared?:ReturnType<typeof sharedRows>|null;rates?:Rates;onConfirmAll?:(rows:OccurrenceRow[])=>void;session?:string;theme?:string;onSaved?:(message:MessageKey)=>void;initialTab?:MeTab;me:MeData|null;onEdit:(r:TransactionRow)=>void;onOpenDue:(o:OccurrenceRow)=>void;onRule:(r:RuleRow)=>void;onNewRule:()=>void;onBudget:(category:string,currency:string)=>void;onSkip:(o:OccurrenceRow)=>void;onRestore:(o:OccurrenceRow)=>void;onRuleStatus:(r:RuleRow,s:'active'|'paused'|'ended')=>void;csvHref:string}){
   const {t,lang}=useT(),[tab,setTab]=useState<MeTab>(initialTab),[q,setQ]=useState('');
   const month=me?.today.slice(0,7)||'',[currencyPick,setCurrency]=useState('');
-  const currencies=useMemo(()=>me?[...new Set(me.transactions.filter(r=>r.date.startsWith(month)).map(r=>r.currency))]:[],[me,month]);
-  const currency=currencyPick||(me?primaryCurrency(me.transactions,month):'MYR');
-  const summary=useMemo(()=>me?monthSummary(me.transactions,month,currency,Number.MAX_SAFE_INTEGER):null,[me,month,currency]);
+  const rows=useMemo(()=>me?[...me.transactions,...(shared||[])]:[],[me,shared]);
+  const currencies=useMemo(()=>[...new Set(rows.filter(r=>r.date.startsWith(month)).map(r=>r.currency))],[rows,month]);
+  const currency=currencyPick||(me?primaryCurrency(rows,month):'MYR');
+  const summary=useMemo(()=>me?monthSummary(rows,month,currency,Number.MAX_SAFE_INTEGER):null,[me,rows,month,currency]);
   const visible=useMemo(()=>{if(!me)return [];const needle=q.trim().toLowerCase();return needle?me.transactions.filter(r=>[r.title,r.note,r.date,r.category,t(('cat.'+r.category) as MessageKey),String(r.amount/100)].some(x=>x.toLowerCase().includes(needle))):me.transactions},[me,q,t]);
   const [limit,setLimit]=useState(20);
-  if(!me)return <div className="nx-stack"><div className="nx-skel"/><div className="nx-skel"/></div>;
+  if(!me||!shared)return <div className="nx-stack"><div className="nx-skel"/><div className="nx-skel"/></div>;
   const skipped=me.occurrences.filter(o=>o.status==='skipped');
   return <div className="nx-stack">
     <div className="nx-tabs" role="tablist" aria-label={t('nav.me')}>{(['plan','overview','records','recurring'] as MeTab[]).map(x=><button key={x} role="tab" aria-selected={tab===x} onClick={()=>setTab(x)}>{t(('me.'+x) as MessageKey)}</button>)}</div>
-    {tab==='plan'&&<SalaryPlan me={me} session={session} theme={theme} currency={currency} onCurrency={setCurrency} onSaved={onSaved}/>}
+    {tab==='plan'&&<SalaryPlan shared={shared} me={me} session={session} theme={theme} currency={currency} onCurrency={setCurrency} onSaved={onSaved}/>}
     {tab==='overview'&&summary&&<>
       {currencies.length>1&&<div className="nx-chips" role="group" aria-label={t('form.currency')}>{currencies.map(c=><button key={c} className="nx-chip" aria-pressed={c===currency} onClick={()=>setCurrency(c)}>{c}</button>)}</div>}
       <div className="nx-pair"><div className="nx-card nx-stat"><small>{t('me.spent')}</small><b><Money amount={summary.spent} currency={currency}/></b></div><div className="nx-card nx-stat"><small>{t('me.income')}</small><b className="nx-good"><Money amount={summary.income} currency={currency}/></b></div></div>
       {summary.spent>0?<><div className="nx-sec">{t('me.byCategory')}</div><div className="nx-card"><Donut currency={currency} items={summary.categories.map(c=>({label:t(('cat.'+c.category) as MessageKey),value:c.value}))}/></div>
-        <div className="nx-sec">{t('me.bySource')}</div><div className="nx-card"><Donut currency={currency} items={[{label:t('src.manual'),value:summary.sources.manual},{label:t('src.recurring'),value:summary.sources.recurring}].filter(x=>x.value>0)}/></div></>
+        <div className="nx-sec">{t('me.bySource')}</div><div className="nx-card"><Donut currency={currency} items={[{label:t('src.manual'),value:summary.sources.manual},{label:t('src.recurring'),value:summary.sources.recurring},{label:t('src.shared'),value:summary.sources.shared}].filter(x=>x.value>0)}/></div></>
         :<div className="nx-card nx-empty">{t('me.noSpend')}</div>}
       <div className="nx-sec">{t('budget.title')}</div>
       <div className="nx-card nx-list">{['all',...EXPENSE_CATEGORIES].map(c=>{
@@ -155,6 +164,7 @@ export function MePage({me,session='',theme='',onSaved=()=>{},initialTab='plan',
         </button>})}</div>
     </>}
     {tab==='records'&&<>
+      {shared.length>0&&<p className="nx-note">{t('spend.recordsNote')}</p>}
       <input className="nx-search" type="search" aria-label={t('me.search')} placeholder={t('me.search')} value={q} onChange={e=>{setQ(e.target.value);setLimit(20)}}/>
       {visible.length?<><TxRows rows={visible.slice(0,limit)} onOpen={onEdit} rates={rates}/>{visible.length>limit&&<button className="nx-btn" onClick={()=>setLimit(l=>l+20)}>{t('common.more',{n:visible.length-limit})}</button>}</>:<div className="nx-card nx-empty">{t('me.noRecords')}</div>}
       {me.truncated&&<p className="nx-note" role="note">{t('me.truncated')}</p>}

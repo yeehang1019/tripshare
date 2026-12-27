@@ -1,7 +1,7 @@
 'use client';
 import {useState} from 'react';
 import {ChevronLeft,ChevronRight,Plus} from 'lucide-react';
-import {CURRENCIES,PLAN_PREFIX,SALARY,PersonalError,fromMinor,isPlanName,planAmount,previousMonth,salaryPlan,toMinor} from '@/lib/personal-ledger';
+import {CURRENCIES,PLAN_PREFIX,SALARY,PersonalError,fromMinor,isPlanName,planAmount,previousMonth,salaryPlan,monthSummary,toMinor,type SummaryRow} from '@/lib/personal-ledger';
 import type {MeData} from './api';
 import {call} from './api';
 import {Field,Money,Sheet,useErrorText} from './ui';
@@ -9,15 +9,17 @@ import {useT} from './i18n';
 import type {MessageKey} from '@/lib/i18n';
 
 type Line={month:string;currency:string;category:string;amount:number;salary:number};
-type Props={me:MeData;session:string;theme:string;currency:string;onCurrency:(c:string)=>void;onSaved:(message:MessageKey)=>void};
+type Props={shared?:SummaryRow[];me:MeData;session:string;theme:string;currency:string;onCurrency:(c:string)=>void;onSaved:(message:MessageKey)=>void};
 const nextMonth=(month:string)=>{const [y,m]=month.split('-').map(Number);return new Date(Date.UTC(y,m,1)).toISOString().slice(0,7)};
 
 /** Share out one month's salary: every amount lives in me_budgets for the signed-in owner only. */
-export function SalaryPlan({me,session,theme,currency,onCurrency,onSaved}:Props){
+export function SalaryPlan({shared=[],me,session,theme,currency,onCurrency,onSaved}:Props){
   const {t}=useT(),errorText=useErrorText();
   const [month,setMonth]=useState(me.today.slice(0,7)),[line,setLine]=useState<Line|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
-  const plan=salaryPlan(me.budgets,me.transactions,month,currency);
-  const previous=salaryPlan(me.budgets,me.transactions,previousMonth(month),currency);
+  const rows=[...me.transactions,...shared];
+  const plan=salaryPlan(me.budgets,rows,month,currency);
+  const previous=salaryPlan(me.budgets,rows,previousMonth(month),currency);
+  const fromShared=monthSummary(shared,month,currency).spent;
   const empty=!plan.salary&&!plan.assigned,canCopy=empty&&(previous.salary>0||previous.assigned>0);
   const label=(category:string)=>category===SALARY?t('plan.salary'):category.startsWith(PLAN_PREFIX)?category.slice(PLAN_PREFIX.length):t(('cat.'+category) as MessageKey);
   const open=(category:string,amount:number)=>setLine({month,currency,category,amount,salary:plan.salary});
@@ -46,6 +48,7 @@ export function SalaryPlan({me,session,theme,currency,onCurrency,onSaved}:Props)
     <div className="nx-sec">{t('plan.setAside')}</div>
     <div className="nx-card nx-list">{plan.setAside.map(row)}<button type="button" className="nx-budget nx-plan-add" onClick={()=>open(PLAN_PREFIX,0)}><div><b><Plus size={18}/>{t('plan.add')}</b></div></button></div>
     <div className="nx-sec">{t('plan.spending')}</div>
+    {fromShared>0&&<p className="nx-note nx-incl">{t('spend.includes')} <Money amount={fromShared} currency={currency}/></p>}
     <div className="nx-card nx-list">{plan.spending.map(row)}</div>
     <Sheet open={!!line} onClose={()=>setLine(null)} theme={theme} title={line?line.category===PLAN_PREFIX?t('plan.add'):label(line.category):''}>{line&&<LineForm key={line.month+line.currency+line.category} line={line} session={session} taken={plan.setAside.map(x=>x.category)} onClose={()=>setLine(null)} onSaved={onSaved}/>}</Sheet>
   </>;
