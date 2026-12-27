@@ -1094,3 +1094,10 @@ Verdict: KEEP.
 - Recurring items use two lines and show the next due date; records are grouped by month with the matching month total; a variable item is prefilled with its last paid amount (still needs Confirm).
 - Verified: types, build, 348 tests; 375px local check. Not verified: real phone, live data.
 Verdict: KEEP.
+
+## History size cap, merging new bills, self-refreshing overview (2026-12-27)
+- Audit copies in the space row are capped by size (200 KB) as well as count; older ones move to trip_audit_archive. Simulated on the export: largest space 880 -> 311 KB, ledger and Agong batches identical.
+- A new bill sent with an older revision is applied to the latest data (retried on a write race). A same merchant/date/amount bill, and any edit of an existing bill, still ask for review. Identical resends report alreadyApplied.
+- Home/Spaces/Settle/Me refresh on return and every minute, using ETag; they request ?audit=0.
+- Verified: types, build, tests; local page check of merge and refresh. Not verified: real phones, live timing.
+Verdict: KEEP.

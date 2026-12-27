@@ -12,4 +12,14 @@ export async function call<T=unknown>(path:string,session:string,body?:unknown):
   if(!response.ok)throw new ApiError(String(json.error||'generic'),response.status);
   return json as T;
 }
+/** GET that returns null when the server says nothing changed since `etag`. */
+export async function callIfChanged<T>(path:string,session:string,etag:string):Promise<{data:T;etag:string}|null>{
+  const headers:Record<string,string>={};if(session)headers['X-TripShare-Session']=session;if(etag)headers['If-None-Match']=etag;
+  let response:Response;
+  try{response=await fetch(path,{headers,cache:'no-store',signal:AbortSignal.timeout(20000)})}catch{throw new ApiError('network',0)}
+  if(response.status===304)return null;
+  const json:any=await response.json().catch(()=>({}));
+  if(!response.ok)throw new ApiError(String(json.error||'generic'),response.status);
+  return {data:json as T,etag:response.headers.get('ETag')||''};
+}
 export const newId=()=>'nx'+crypto.randomUUID().replace(/-/g,'');

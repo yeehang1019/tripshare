@@ -1,5 +1,5 @@
 'use client';
-import {useCallback,useEffect,useMemo,useState} from 'react';
+import {useCallback,useEffect,useMemo,useState,useRef} from 'react';
 import {House,LayoutGrid,Plus,ArrowLeftRight,UserRound} from 'lucide-react';
 import {spaceBalances} from '@/lib/space-balances';
 import {sharedRows} from '@/lib/shared-spend';
@@ -7,7 +7,7 @@ import {addTargets} from '@/lib/add-targets';
 import {lastPaid,formatMoney,fromMinor} from '@/lib/personal-ledger';
 import type {OccurrenceRow,RuleRow,TransactionRow} from '@/lib/personal-ledger';
 import {languages,type MessageKey} from '@/lib/i18n';
-import {call,ApiError,type MeData} from './api';
+import {callIfChanged,call,ApiError,type MeData} from './api';
 import {LangProvider,useT} from './i18n';
 import {BudgetSheet,EntrySheet,RuleSheet,SettleSheet} from './forms';
 import {HomePage,MePage,SettlePage,SpacesPage,savedRates} from './pages';
@@ -45,15 +45,22 @@ function Shell({email,session}:{email:string;session:string}){
   const saveMode=(m:Mode)=>{void call<{palette:string;motion:string}>('/api/preferences',session).then(p=>call('/api/preferences',session,{palette:p.palette,motion:p.motion,mode:m==='dark'?'night':m,lightingChanged:true})).catch(e=>setToast(errorText(e)))};
   const go=useCallback((next:string)=>{const s=next as Section;setSection(s);const url=new URL(location.href);url.searchParams.set('section',s);history.pushState(null,'',url);window.scrollTo({top:0})},[]);
 
-  const loadSpaces=useCallback(async()=>{try{const r=await call<{trips:any[];canCreate?:boolean}>('/api/trips',session);protectText(r.trips);setSpaces({records:r.trips,balances:spaceBalances(r.trips),canCreate:r.canCreate})}catch(e){if(!(e instanceof ApiError&&e.status===401))setProblem(errorText(e));else setProblem(t('err.sign_in'))}},[session]);
-  const loadMe=useCallback(async()=>{try{const data=await call<MeData>('/api/me',session);protectText(data);setMe(data)}catch(e){setProblem(errorText(e))}},[session]);
+  const spacesTag=useRef('');
+  const loadSpaces=useCallback(async(quiet=false)=>{try{const r=await callIfChanged<{trips:any[];canCreate?:boolean}>('/api/trips?audit=0',session,spacesTag.current);if(!r)return;spacesTag.current=r.etag;protectText(r.data.trips);setSpaces({records:r.data.trips,balances:spaceBalances(r.data.trips),canCreate:r.data.canCreate})}catch(e){if(quiet)return;if(!(e instanceof ApiError&&e.status===401))setProblem(errorText(e));else setProblem(t('err.sign_in'))}},[session]);
+  const loadMe=useCallback(async(quiet=false)=>{try{const data=await call<MeData>('/api/me',session);protectText(data);setMe(data)}catch(e){if(!quiet)setProblem(errorText(e))}},[session]);
   useEffect(()=>{void loadSpaces();void loadMe()},[loadSpaces,loadMe]);
+  // Keep these screens current: on return to the app, and every minute while it stays in view.
+  useEffect(()=>{let last=Date.now();
+    const resume=()=>{if(document.visibilityState!=='visible'||Date.now()-last<10000)return;last=Date.now();void loadSpaces(true);void loadMe(true)};
+    const timer=setInterval(()=>{if(document.visibilityState==='visible')void loadSpaces(true)},60000);
+    document.addEventListener('visibilitychange',resume);addEventListener('focus',resume);addEventListener('online',resume);
+    return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',resume);removeEventListener('focus',resume);removeEventListener('online',resume)}},[loadSpaces,loadMe]);
 
   const saved=useCallback((message:MessageKey)=>{setToast(t(message));void loadMe()},[loadMe,t]);
   const perform=useCallback(async(body:unknown,message:MessageKey)=>{try{await call('/api/me',session,body);saved(message)}catch(e){setToast(errorText(e));void loadMe()}},[session,saved,loadMe]);
   const theme=mode;
   const [chooser,setChooser]=useState(false);
-  const confirmMe=useCallback(async(group:string,person:string)=>{try{const w=await call<{revision:number}>('/api/workspace',session);await call('/api/workspace',session,{action:'selfMember',group,person,revision:w.revision});await loadSpaces()}catch(e){setToast(errorText(e))}},[session,loadSpaces]);
+  const confirmMe=useCallback(async(group:string,person:string)=>{try{const w=await call<{revision:number}>('/api/workspace',session);await call('/api/workspace',session,{action:'selfMember',group,person,revision:w.revision});spacesTag.current='';await loadSpaces()}catch(e){setToast(errorText(e))}},[session,loadSpaces]);
   const confirmAll=useCallback(async(rows:OccurrenceRow[])=>{
     const sums=new Map<string,number>();for(const o of rows)if(o.kind!=='income')sums.set(o.currency,(sums.get(o.currency)||0)+o.amount);
     if(!confirm(t('due.confirmAllAsk',{n:rows.length,total:[...sums].map(([c,v])=>formatMoney(v,c)).join(' + ')||'-'})))return;

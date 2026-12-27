@@ -12,6 +12,7 @@ import { database } from "@/db/raw";
 import {collaboratorRecord,travellerContext,auditVisible,personalAuditValue} from "@/lib/personal";
 import {
   agongBalance,
+  duplicateFingerprint,
   normalize,
   validateEvent,
   permissionKeys,
@@ -85,7 +86,7 @@ async function getTrips(r: Request,timing:RequestTimings) {
   const who = await timing.stage("identity",()=>identity(r,db));
   if (!who) return response({ error: "Sign in to manage your events" }, 401);
   try {
-    const params=new URL(r.url).searchParams,directory=params.get('directory')==='1',group=params.get('group')||'';
+    const params=new URL(r.url).searchParams,directory=params.get('directory')==='1',group=params.get('group')||'',slim=params.get('audit')==='0';
     if(group.length>200)return response({error:'Invalid group'},400);
     if(directory){
       const result:any=await timing.stage('directory',()=>db.prepare(`SELECT t.id,t.revision,t.owner,t.owner_email,json_object('name',json_extract(t.data,'$.name'),'kind',json_extract(t.data,'$.kind'),'people',json(json_extract(t.data,'$.people'))) AS data,g.permissions AS grant_permissions,g.person AS grant_person,EXISTS(SELECT 1 FROM app_owner WHERE id='primary' AND (user=? OR email=?)) AS can_create FROM trips t LEFT JOIN grants g ON g.trip=t.id AND g.email=? WHERE t.owner=? OR t.owner_email=? OR g.id IS NOT NULL OR EXISTS(SELECT 1 FROM members m WHERE m.trip=t.id AND m.user=?)`).bind(who.user,who.email,who.email,who.user,who.email,who.user).all());
@@ -98,7 +99,7 @@ async function getTrips(r: Request,timing:RequestTimings) {
       const canCreate=result.results.length?result.results.some((r:any)=>r.can_create):await appOwner(who,db);
       const visible=[];for(const row of result.results){const grants=JSON.parse(row.grants_json||'[]'),grant=grants.find((g:any)=>g.email===who.email),check=metadataOnly?{...row,data:JSON.stringify({people:JSON.parse(row.people_json||'[]')})}:row,a=await access(check,who,db,{grant});if(a.blocked||!a.owner&&!a.permissions.length&&(!a.person||!JSON.parse(check.data).people.some((p:any)=>p.id===a.person)))continue;visible.push(row)}result.results=visible;
       const version=result.results.map((r:any)=>[r.id,r.revision,r.owner,r.owner_email,r.people_json,r.grants_json,r.self_preferences]).sort((a:any,b:any)=>a[0].localeCompare(b[0]));
-      const etag='"'+await checksum(JSON.stringify(['trip-snapshot-v2',who.user,who.email,group,canCreate,version]))+'"';
+      const etag='"'+await checksum(JSON.stringify(['trip-snapshot-v2',who.user,who.email,group,canCreate,version,...(slim?['slim']:[])]))+'"';
       return {rows:result,canCreate,etag};
     }
     const conditional=r.headers.get('If-None-Match');
@@ -144,6 +145,8 @@ async function getTrips(r: Request,timing:RequestTimings) {
       trips.push({ id: row.id, revision: row.revision, data, memberKeys, ...a, person:a.owner?resolveSelfMember(data.people,a.person,JSON.parse(row.self_preferences||'{}').selfMembers||{},row.id,JSON.parse(row.grants_json||'[]').filter((g:any)=>g.email!==who.email&&g.person).map((g:any)=>g.person)):a.person });
     }
     return trips;});
+    // The overview screens never show history, which is most of a large space's size.
+    if(slim)for(const trip of trips as any[])if(trip.data?.audit)trip.data={...trip.data,audit:[]};
     timing.count("groupsReturned",trips.length);
     const body=timing.sync("serialize",()=>stringifyJSON({trips,user:who.email,canCreate}));
     timing.count("responseChars",body.length);
@@ -153,7 +156,10 @@ async function getTrips(r: Request,timing:RequestTimings) {
   }
 }
 export async function POST(r:Request){const context:RequestContext={};return trackedRequest(r,()=>postTrip(r,context),context)}
-async function postTrip(r: Request,context:RequestContext) {
+const canonical=(value:unknown):string=>value&&typeof value==='object'?Array.isArray(value)?'['+value.map(canonical).join(',')+']':'{'+Object.entries(value).filter(([,v])=>v!==undefined).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>JSON.stringify(k)+':'+canonical(v)).join(',')+'}':JSON.stringify(value)??'null';
+// Fields the server sets itself are ignored when recognising a resend.
+const sameBill=(a:any,b:any)=>canonical({...a,createdBy:'',deleted:false,adjustmentLedger:undefined})===canonical({...b,createdBy:'',deleted:false,adjustmentLedger:undefined});
+async function postTrip(r: Request,context:RequestContext,replay?:{body:any;attempt:number}):Promise<Response> {
   const who = await identity(r),
     actor = who?.email || "";
   if (!who || !actor)
@@ -166,8 +172,9 @@ async function postTrip(r: Request,context:RequestContext) {
   try {
     if (Number(r.headers.get("content-length") || 0) > 4000000)
       return response({ error: "Request too large" }, 413);
-    const b:any = await readJSON(r,4000000).catch(e=>{if(e instanceof RequestTooLarge)throw e;throw new InputError('Check the submitted JSON')}),
+    const b:any = replay?structuredClone(replay.body):await readJSON(r,4000000).catch(e=>{if(e instanceof RequestTooLarge)throw e;throw new InputError('Check the submitted JSON')}),
       db = database();
+    const sent=b.action==='expense'?structuredClone(b):null;
     if (["create", "import"].includes(b.action)) {
       await db
         .prepare("INSERT OR IGNORE INTO app_owner(id,user,email) SELECT 'primary',?,? WHERE NOT EXISTS(SELECT 1 FROM app_owner WHERE id='primary') AND NOT EXISTS(SELECT 1 FROM trips)")
@@ -351,6 +358,22 @@ async function postTrip(r: Request,context:RequestContext) {
         if(!entry.voided&&entry.person===b.entity.person&&entry.amount===b.entity.amount&&entry.date===b.entity.date&&entry.kind===b.entity.kind)
           return response({ok:true,alreadyApplied:true,revision:row.revision});
         throw new InputError('Agong settlement ID is already in use');
+      }
+    }
+    // Adding a new bill does not overwrite anyone's work, so a newer revision alone is no reason to refuse it.
+    let adding=false;
+    if(b.action==='expense'&&typeof b.entity?.id==='string'&&Number.isInteger(b.revision)&&b.revision<=row.revision){
+      const existing=data.expenses.find(x=>x.id===b.entity.id);
+      if(existing){
+        if(b.revision<row.revision&&!existing.deleted&&sameBill(existing,b.entity)&&(a.owner||allowed(a.permissions,'expense',actor,existing)))return response({ok:true,alreadyApplied:true,revision:row.revision});
+      }else{
+        adding=true;
+        if(b.revision<row.revision){
+          // Someone else may have just entered the same purchase: let the person check that case.
+          let twin=false;
+          try{const key=duplicateFingerprint(b.entity,data.settlement);twin=data.expenses.some(x=>!x.deleted&&duplicateFingerprint(x,data.settlement)===key)}catch{}
+          if(!twin)b.revision=row.revision;
+        }
       }
     }
     if (row.revision !== b.revision)
@@ -678,6 +701,7 @@ async function postTrip(r: Request,context:RequestContext) {
       ...(archivedAudit.length?[db.prepare("INSERT OR IGNORE INTO trip_audit_archive(trip,id,entry) SELECT ?,json_extract(value,'$.id'),value FROM json_each(?) WHERE EXISTS (SELECT 1 FROM trips WHERE id=? AND revision=? AND mutation_id=?)").bind(row.id,JSON.stringify(archivedAudit),row.id,b.revision+1,mutation)]:[]),
     ]);
     const result = results[0];
+    if (!result.meta.changes&&adding&&(replay?.attempt||0)<3)return postTrip(r,context,{body:sent,attempt:(replay?.attempt||0)+1});
     if (!result.meta.changes)
       return response(
         {
@@ -697,18 +721,35 @@ async function postTrip(r: Request,context:RequestContext) {
 /** Replaces archived placeholders with their full entries from trip_audit_archive. */
 export async function withArchivedAudit(db: any, trip: string, entries: Event["audit"]) {
   if (!entries.some((x) => x.archived)) return entries;
-  const rows: any = await db.prepare("SELECT id,entry FROM trip_audit_archive WHERE trip=?").bind(trip).all();
+  // Only recent history is ever displayed; don't load a long archive to show it.
+  const wanted = entries.slice(-600).filter((x) => x.archived).map((x) => x.id);
+  const rows: any = await db.prepare("SELECT id,entry FROM trip_audit_archive WHERE trip=? AND id IN (SELECT value FROM json_each(?))").bind(trip, JSON.stringify(wanted)).all();
   const full = new Map<string, any>((rows.results || []).map((r: any) => [r.id, JSON.parse(r.entry)]));
   return entries.map((x) => (x.archived && full.has(x.id) ? { ...full.get(x.id), archived: false } : x));
 }
 export const AUDIT_KEEP = 150;
-/** Strips before/after from audit entries older than the newest AUDIT_KEEP and returns the full originals to archive. */
+/** Full before/after copies kept in the space row. A checklist edit can be 20 KB, so a count alone is not enough. */
+export const AUDIT_BYTES = 200_000;
+const AUDIT_MIN = 5;
+/** Strips before/after from older audit entries (by count or size) and returns the full originals to archive. */
 export function compactAudit(data: Event) {
-  const cut = data.audit.length - AUDIT_KEEP;
-  if (cut <= 0) return [] as Event["audit"];
+  const moving = new Set<number>(), encoder = new TextEncoder();
+  let kept = 0, bytes = 0, full = false;
+  for (let index = data.audit.length - 1; index >= 0; index--) {
+    const entry = data.audit[index];
+    // Old Agong batches are reconstructed from these entries, and they are small: keep them whole.
+    if (entry.archived || entry.action === 'agongContribution') continue;
+    if (!full) {
+      const size = encoder.encode(JSON.stringify(entry)).byteLength;
+      if (kept < AUDIT_MIN || index >= data.audit.length - AUDIT_KEEP && bytes + size <= AUDIT_BYTES) { kept++; bytes += size; continue; }
+      full = true;
+    }
+    moving.add(index);
+  }
+  if (!moving.size) return [] as Event["audit"];
   const moved: Event["audit"] = [];
   data.audit = data.audit.map((entry, index) => {
-    if (index >= cut || entry.archived) return entry;
+    if (!moving.has(index)) return entry;
     moved.push(entry);
     return { id: entry.id, actor: entry.actor, date: entry.date, action: entry.action, entity: entry.entity, ...(entry.restoredAction ? { restoredAction: entry.restoredAction } : {}), before: null, after: null, archived: true };
   });

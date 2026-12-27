@@ -199,7 +199,8 @@ test('API roles, old data migration, stale writes, private read links and revoca
  const b=ledger.blankExpense(e,'YH');b.merchant='Tickets';b.items[0].amount=20000;
  assert.equal((await h.post({action:'expense',id,revision:0,entity:b},'stranger@example.com')).status,403);
  assert.equal((await h.post({action:'expense',id,revision:0,entity:b})).status,200);
- assert.equal((await h.post({action:'expense',id,revision:0,entity:b})).status,409);
+ const resent=await h.post({action:'expense',id,revision:0,entity:b});assert.equal(resent.alreadyApplied,true);
+ assert.equal((await h.get('owner@example.com')).trips[0].data.expenses.length,1);
  assert.equal((await h.post({action:'grant',id,email:'helper@example.com',permissions:['addExpense','editOwn'],person:e.people[1].id})).status,200);
  assert.equal((await h.post({action:'expense',id,revision:1,entity:b},'helper@example.com')).status,403);
  assert.equal((await h.post({action:'grant',id,email:'stranger@example.com',permissions:['editAll']},'helper@example.com')).status,403);
@@ -395,7 +396,11 @@ test('Conditional group reads recheck authorization and invalidate on permission
  const h=await harness(),e=ledger.normalize({name:'Conditional',people:['A','B'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:['viewAll']});const owner=await h.conditionalGet();assert.equal(owner.status,200);assert.match(owner.etag,/^"[a-f0-9]{64}"$/);const unchanged=await h.conditionalGet(owner.etag);assert.equal(unchanged.status,304);assert.ok(unchanged.requestId);const member=await h.conditionalGet('', 'b@example.com');assert.equal((await h.conditionalGet(member.etag,'b@example.com')).status,304);await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});const limited=await h.conditionalGet(member.etag,'b@example.com');assert.equal(limited.status,200);assert.ok(limited.trips[0].personal);assert.deepEqual(limited.trips[0].data.expenses,[]);assert.equal(limited.trips[0].revision,0);assert.notEqual(limited.etag,member.etag);assert.equal((await h.conditionalGet(owner.etag,'stranger@example.com')).trips.length,0);await h.post({action:'person',id,revision:0,entity:{id:'B',name:'B',active:false}});const blocked=await h.conditionalGet('', 'b@example.com');assert.equal(blocked.trips.length,0);await h.post({action:'settings',id,revision:1,entity:{...e,name:'Hidden update'}});assert.equal((await h.conditionalGet(blocked.etag,'b@example.com')).status,304);h.sqlite.close();
 });
 test('Concurrent expense writes create sync history only for the winning mutation',async()=>{
- const h=await harness(),e=ledger.normalize({name:'CAS',people:['A','B'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});const make=name=>{const b=ledger.blankExpense(e,'A');b.merchant=name;b.items[0].amount=10000;b.items[0].people=['B'];return b},a=make('one'),b=make('two');const results=await Promise.all([h.post({action:'expense',id,revision:0,entity:a}),h.post({action:'expense',id,revision:0,entity:b})]);assert.deepEqual(results.map(x=>x.status).sort(),[200,409]);const saved=(await h.get('owner@example.com')).trips[0].data;const rows=h.sqlite.prepare('SELECT record_id FROM sync_changes WHERE trip=?').all(id);assert.equal(rows.length,1);assert.equal(rows[0].record_id,saved.expenses[0].id);h.sqlite.close();
+ const h=await harness(),e=ledger.normalize({name:'CAS',people:['A','B'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});const make=name=>{const b=ledger.blankExpense(e,'A');b.merchant=name;b.items[0].amount=10000;b.items[0].people=['B'];return b},a=make('one'),b=make('two');const results=await Promise.all([h.post({action:'expense',id,revision:0,entity:a}),h.post({action:'expense',id,revision:0,entity:b})]);assert.deepEqual(results.map(x=>x.status),[200,200]);const saved=(await h.get('owner@example.com')).trips[0].data;assert.deepEqual(saved.expenses.map(x=>x.merchant).sort(),['one','two']);
+ // The same purchase typed by someone else still asks for a review; an edit of a changed bill does too.
+ assert.equal((await h.post({action:'expense',id,revision:0,entity:{...make('one'),id:'twin'}})).status,409);
+ assert.equal((await h.post({action:'expense',id,revision:0,entity:{...a,merchant:'renamed'}})).status,409);
+ assert.equal(h.sqlite.prepare('SELECT count(*) n FROM sync_changes WHERE trip=?').get(id).n,2);h.sqlite.close();
 });
 test('Refund and cancellation updates preserve sync identity and retain actual repayments',async()=>{
  const h=await harness(),e=ledger.normalize({name:'Refund',people:['A','B'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});await h.post({action:'grant',id,email:'b@example.com',person:'B',permissions:[]});const b=ledger.blankExpense(e,'A');b.merchant='Stay';b.date='2026-12-20';b.items[0].amount=100000;b.items[0].people=['A','B'];b.items[0].weights=[1,1];assert.equal((await h.post({action:'expense',id,revision:0,entity:b})).status,200);b.refunds=[{id:'refund',person:'A',amount:20000,date:'2026-12-21',reason:'Credit'}];assert.equal((await h.post({action:'expense',id,revision:1,entity:b})).status,200);assert.equal((await h.post({action:'payment',id,revision:2,entity:{id:'repay',from:'B',to:'A',amount:10000,date:'2026-12-21',note:''}})).status,200);b.refunds.push({id:'second',person:'A',amount:1000,date:'2026-12-22',reason:''});assert.equal((await h.post({action:'expense',id,revision:3,entity:b},'b@example.com')).status,403);assert.equal((await h.post({action:'expense',id,revision:3,entity:b})).status,200);b.cancellation={date:'2026-12-22',fee:10000,reason:'Cancelled'};assert.equal((await h.post({action:'expense',id,revision:4,entity:b})).status,200);const saved=(await h.get('owner@example.com')).trips[0].data;assert.equal(saved.expenses.length,1);assert.equal(ledger.ledger(saved).total,10000);assert.equal(ledger.calculate(saved.expenses[0],e.settlement).refundDue,69000);assert.equal(saved.payments[0].deleted,false);assert.deepEqual(ledger.ledger(saved).transfers,[{from:'A',to:'B',amount:5000}]);h.sqlite.close();
@@ -546,6 +551,17 @@ test('Audit history keeps the newest entries whole and archives older before/aft
  const rows=h.sqlite.prepare('SELECT id,entry FROM trip_audit_archive WHERE trip=?').all(id);assert.equal(rows.length,11);
  assert.deepEqual(new Set(rows.map(r=>r.id)),new Set(archived.map(x=>x.id)));
  assert.ok(rows.every(r=>JSON.parse(r.entry).after!==null),'archive keeps the full entry');
+ h.sqlite.close();
+});
+
+test('A large history entry cannot fill the space row',async()=>{
+ const h=await harness(),e=ledger.normalize({name:'Checklist growth',people:['A','B'],bills:[],payments:[]}),{id}=await h.post({action:'create',data:e});
+ const tasks=Array.from({length:100},(_,i)=>({id:'t'+i,name:'Pack item number '+i+' '+'x'.repeat(120),done:false,person:'',due:''}));
+ for(let rev=0;rev<30;rev++){tasks[rev].done=true;assert.equal((await h.post({action:'planChecklist',id,revision:rev,entity:{tasks}})).status,200)}
+ assert.ok(h.sqlite.prepare('SELECT length(data) n FROM trips WHERE id=?').get(id).n<300000);
+ const saved=(await h.get('owner@example.com')).trips[0].data;
+ assert.ok(saved.audit.slice(-5).every(x=>!x.archived));assert.ok(saved.audit.some(x=>x.archived));
+ const history=await h.post({action:'history',id,revision:30});assert.ok(history.entries.every(x=>x.after!==null));
  h.sqlite.close();
 });
 
