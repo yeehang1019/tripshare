@@ -43,7 +43,6 @@ export default function RootLayout({
         {/* Listens before the app starts, so no notice from the service worker is missed. */}
         <script dangerouslySetInnerHTML={{__html:`try{var s=navigator.serviceWorker;s.addEventListener('message',function(e){var d=e.data||{};if(d.type==='offline-copy')window.__tripshareOffline=d.at||true;else if(d.type==='online')window.__tripshareOffline=0;else return;dispatchEvent(new Event('tripshare-offline'))});s.startMessages()}catch{}`}}/>
         <script dangerouslySetInnerHTML={{__html:`try{var m=localStorage.getItem('tripshare-theme');document.documentElement.dataset.theme=localStorage.getItem('tripshare-lighting-explicit')==='1'&&(m==='light'||m==='night'||m==='system')?(m==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'night':'light'):m):'light'}catch{document.documentElement.dataset.theme='light'}`}}/>
-        <link rel="preload" href="/fonts/jetbrains-mono-latin-700-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/>
         <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="apple-touch-icon" href="/app-icon-180.png" />
         <meta name="mobile-web-app-capable" content="yes" />

@@ -899,8 +899,7 @@ setPlannerDirty(false);setTemplateDirty(false);
           </>
         )}
       </main>
-      {<BottomNav loading={!loaded||!rec||!!rec.directoryOnly} tab={tab} allowed={destinations} onNavigate={navigate} pending={sum?.transfers.filter(t=>t.from===me||t.to===me).length||0}/>}
-      {can('addExpense')&&!bill&&!payment&&!settings&&<button className="mobile-quick-add primary" onClick={requestAdd} aria-label={tr("Add expense")}><Plus size={23}/></button>}
+      {<BottomNav add={can('addExpense')&&!bill&&!payment&&!settings?<button type="button" className="mobile-quick-add primary" onClick={requestAdd} aria-label={tr("Add expense")}><Plus size={23}/></button>:undefined} loading={!loaded||!rec||!!rec.directoryOnly} tab={tab} allowed={destinations} onNavigate={navigate} pending={sum?.transfers.filter(t=>t.from===me||t.to===me).length||0}/>}
       {confirmationDialog}
     </div></CopyAudience>;
 }

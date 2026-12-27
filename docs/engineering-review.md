@@ -1113,3 +1113,10 @@ Verdict: KEEP.
 - Not done: the space screens are still a separate code path with their own styles and page layouts; merging those remains open. Ledger, API and data are unchanged.
 - Verified: types, build, 348 tests, local check at 375/1280 of the menu, dark/light and language across both. Not verified: real phones, member-only accounts.
 Verdict: KEEP; page-level merge IMPROVE LATER.
+
+## Space screens take the overview look (2026-12-27)
+- System font replaces Inter and JetBrains Mono (font files removed); translucent 20px cards, corner glows, borderless header, round header buttons; phone add button moved into the middle of the bottom bar; bill list no longer sits in an outer card.
+- Presentation only, apart from the add button moving into BottomNav. No ledger/API/data change.
+- Verified: types, build, 348 tests; local check at 375/1280, light and dark, on expenses, settle, more, trip overview, itinerary and the expense sheet. Not verified: real phones, member-only views, People/Settings pages, plan editor.
+- Debt: the look is applied partly as a final override block in space-ui.css on top of the older layered rules.
+Verdict: KEEP; CSS layering IMPROVE LATER.
