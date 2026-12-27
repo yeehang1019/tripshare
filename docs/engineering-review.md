@@ -1089,3 +1089,8 @@ Verdict: KEEP (all). IMPROVE LATER: audit placeholders still grow ~150 B each; E
 - Unconfirmed-identity notice on Home/Settle is a closed disclosure.
 - Verified: types, build, 347 tests; 375px local check of all three with a disposable QA Test entry. Not verified: real phone, dark mode, live data.
 Verdict: KEEP.
+
+## Recurring list, monthly record headings, last amount for variable items (2026-12-27)
+- Recurring items use two lines and show the next due date; records are grouped by month with the matching month total; a variable item is prefilled with its last paid amount (still needs Confirm).
+- Verified: types, build, 348 tests; 375px local check. Not verified: real phone, live data.
+Verdict: KEEP.

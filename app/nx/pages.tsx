@@ -1,7 +1,7 @@
 'use client';
 import {useMemo,useState,type ReactNode} from 'react';
 import {featuredTrip,balanceTotals,unconfirmedSpaces,type BalanceRecord,type SpaceBalance} from '@/lib/space-balances';
-import {EXPENSE_CATEGORIES,budgetStatus,today as localToday,monthSummary,primaryCurrency,spentSameDays,type OccurrenceRow,type RuleRow,type TransactionRow} from '@/lib/personal-ledger';
+import {EXPENSE_CATEGORIES,budgetStatus,nextDue,today as localToday,monthSummary,primaryCurrency,spentSameDays,type OccurrenceRow,type RuleRow,type TransactionRow} from '@/lib/personal-ledger';
 import {SalaryPlan} from './plan';
 import {sharedRows} from '@/lib/shared-spend';
 import type {MessageKey} from '@/lib/i18n';
@@ -59,6 +59,18 @@ export const readyToConfirm=(due:OccurrenceRow[],today:string)=>due.filter(o=>o.
 function ConfirmAll({due,today,onConfirmAll}:{due:OccurrenceRow[];today:string;onConfirmAll?:(rows:OccurrenceRow[])=>void}){
   const {t}=useT(),ready=readyToConfirm(due,today);
   return onConfirmAll&&ready.length>1?<button type="button" className="nx-btn" onClick={()=>onConfirmAll(ready)}>{t('due.confirmAll',{n:ready.length})}</button>:null;
+}
+/** Records split by month; each heading totals every matching row of that month, not only the rows shown. */
+function MonthRecords({rows,shown,onOpen,rates}:{rows:TransactionRow[];shown:number;onOpen:(r:TransactionRow)=>void;rates?:Rates}){
+  const {t,lang}=useT(),page=rows.slice(0,shown);
+  const months=[...new Set(page.map(r=>r.date.slice(0,7)))];
+  const label=(m:string)=>new Intl.DateTimeFormat(lang==='zh'?'zh-CN':'en-GB',{year:'numeric',month:'long',timeZone:'UTC'}).format(new Date(m+'-01T00:00:00Z'));
+  return <>{months.map(m=>{
+    const all=rows.filter(r=>r.date.startsWith(m));
+    const totals=[...new Set(all.map(r=>r.currency))].map(currency=>({currency,spent:monthSummary(all,m,currency).spent})).filter(x=>x.spent!==0);
+    return <section key={m} className="nx-month-group"><h3 className="nx-sec"><span>{label(m)}</span>{totals.length>0&&<span className="nx-muted">{t('records.spent')} {totals.map(x=><Money key={x.currency} amount={x.spent} currency={x.currency}/>)}</span>}</h3>
+      <TxRows rows={page.filter(r=>r.date.startsWith(m))} onOpen={onOpen} rates={rates}/></section>;
+  })}</>;
 }
 function TxRows({rows,onOpen,rates={}}:{rows:TransactionRow[];onOpen?:(r:TransactionRow)=>void;rates?:Rates}){
   const {t,lang}=useT();
@@ -166,18 +178,20 @@ export function MePage({shared=NO_SHARED,me,session='',theme='',onSaved=()=>{},i
     {tab==='records'&&<>
       {shared.length>0&&<p className="nx-note">{t('spend.recordsNote')}</p>}
       <input className="nx-search" type="search" aria-label={t('me.search')} placeholder={t('me.search')} value={q} onChange={e=>{setQ(e.target.value);setLimit(20)}}/>
-      {visible.length?<><TxRows rows={visible.slice(0,limit)} onOpen={onEdit} rates={rates}/>{visible.length>limit&&<button className="nx-btn" onClick={()=>setLimit(l=>l+20)}>{t('common.more',{n:visible.length-limit})}</button>}</>:<div className="nx-card nx-empty">{t('me.noRecords')}</div>}
+      {visible.length?<><MonthRecords rows={visible} shown={limit} onOpen={onEdit} rates={rates}/>{visible.length>limit&&<button className="nx-btn" onClick={()=>setLimit(l=>l+20)}>{t('common.more',{n:visible.length-limit})}</button>}</>:<div className="nx-card nx-empty">{t('me.noRecords')}</div>}
       {me.truncated&&<p className="nx-note" role="note">{t('me.truncated')}</p>}
       <a className="nx-btn" href={csvHref} download="my-ledger.csv">{t('me.export')}</a>
     </>}
     {tab==='recurring'&&<>
       {me.due.length>0&&<><div className="nx-sec">{t('home.due')}</div><ConfirmAll due={me.due} today={me.today} onConfirmAll={onConfirmAll}/><DueRows due={me.due} onOpen={onOpenDue} onSkip={onSkip}/></>}
       <div className="nx-sec">{t('rule.list')}<button onClick={onNewRule}>+ {t('rule.add')}</button></div>
-      {me.rules.length?<div className="nx-card nx-list">{me.rules.map(r=><div className="nx-row" key={r.id} style={{flexWrap:'wrap'}}>
-        <button className="nx-t" style={{background:'none',border:0,textAlign:'left',padding:0,cursor:'pointer',minHeight:44}} onClick={()=>onRule(r)} disabled={r.status==='ended'}><b>{r.title}</b><small>{t(('freq.'+r.frequency) as MessageKey)} · {dayText(r.start,lang==='zh')}{r.status!=='active'?' · '+t(('rule.status.'+r.status) as MessageKey):''}</small></button>
-        {r.mode==='fixed'?<Money amount={r.kind==='income'?r.amount:-r.amount} currency={r.currency} className={r.kind==='income'?'nx-good':''}/>:<span className="nx-muted">{t('rule.variable')}</span>}
-        {r.status!=='ended'&&<span className="nx-actions" style={{padding:0}}>{r.status==='active'?<button className="nx-btn" onClick={()=>onRuleStatus(r,'paused')}>{t('rule.pause')}</button>:<button className="nx-btn" onClick={()=>onRuleStatus(r,'active')}>{t('rule.resume')}</button>}<button className="nx-btn danger" onClick={()=>onRuleStatus(r,'ended')}>{t('rule.end')}</button></span>}
-      </div>)}</div>:<div className="nx-card nx-empty">{t('rule.none')}</div>}
+      {me.rules.length?<div className="nx-card nx-list">{me.rules.map(r=>{const next=r.status==='active'?nextDue(r,me.today):'';return <div className="nx-rule" key={r.id}>
+        <button className="nx-rule-main" onClick={()=>onRule(r)} disabled={r.status==='ended'}>
+          <span className="nx-t"><b>{r.title}</b><small>{t(('freq.'+r.frequency) as MessageKey)}{next?' · '+t('rule.next',{date:dayText(next,lang==='zh')}):r.status!=='active'?' · '+t(('rule.status.'+r.status) as MessageKey):''}</small></span>
+          {r.mode==='fixed'?<Money amount={r.kind==='income'?r.amount:-r.amount} currency={r.currency} className={r.kind==='income'?'nx-good':''}/>:<span className="nx-muted">{t('rule.variable')}</span>}
+        </button>
+        {r.status!=='ended'&&<div className="nx-rule-acts">{r.status==='active'?<button className="nx-btn" onClick={()=>onRuleStatus(r,'paused')}>{t('rule.pause')}</button>:<button className="nx-btn" onClick={()=>onRuleStatus(r,'active')}>{t('rule.resume')}</button>}<button className="nx-btn danger" onClick={()=>onRuleStatus(r,'ended')}>{t('rule.end')}</button></div>}
+      </div>})}</div>:<div className="nx-card nx-empty">{t('rule.none')}</div>}
       {skipped.length>0&&<><div className="nx-sec">{t('due.skipped')}</div><div className="nx-card nx-list">{skipped.slice(0,10).map(o=><div className="nx-row" key={o.id}><span className="nx-t"><b>{o.title}</b><small>{dayText(o.due,lang==='zh')}</small></span><button className="nx-btn" onClick={()=>onRestore(o)}>{t('due.restore')}</button></div>)}</div></>}
     </>}
   </div>;

@@ -99,17 +99,19 @@ function RuleForm({onClose,session,today,onSaved,initial}:Omit<Common,'open'|'th
 }
 
 /** Confirm that a due recurring item really happened (date + amount actually paid or received). */
-export function SettleSheet({open,onClose,theme,session,today,onSaved,occurrence}:Common&{occurrence:OccurrenceRow|null}){
+export function SettleSheet({open,onClose,theme,session,today,onSaved,occurrence,last=0}:Common&{occurrence:OccurrenceRow|null;last?:number}){
   const {t}=useT();
-  return <Sheet open={open&&!!occurrence} onClose={onClose} theme={theme} title={t(occurrence?.kind==='income'?'due.receive':'due.pay')}>{open&&occurrence&&<SettleForm key={occurrence.id} {...{onClose,session,today,onSaved,occurrence}}/>}</Sheet>;
+  return <Sheet open={open&&!!occurrence} onClose={onClose} theme={theme} title={t(occurrence?.kind==='income'?'due.receive':'due.pay')}>{open&&occurrence&&<SettleForm key={occurrence.id} {...{onClose,session,today,onSaved,occurrence,last}}/>}</Sheet>;
 }
-function SettleForm({onClose,session,today,onSaved,occurrence}:Omit<Common,'open'|'theme'>&{occurrence:OccurrenceRow}){
-  const {t}=useT(),[date,setDate]=useState(occurrence.due<=today?occurrence.due:today),[amount,setAmount]=useState(occurrence.amount?fromMinor(occurrence.amount,occurrence.currency):'');
+function SettleForm({onClose,session,today,onSaved,occurrence,last}:Omit<Common,'open'|'theme'>&{occurrence:OccurrenceRow;last:number}){
+  const prefill=occurrence.amount||last;
+  const {t}=useT(),[date,setDate]=useState(occurrence.due<=today?occurrence.due:today),[amount,setAmount]=useState(prefill?fromMinor(prefill,occurrence.currency):'');
   const [amountError,setAmountError]=useState(''),s=useSubmit(session,onSaved,onClose,'done.confirmed');
   function submit(){setAmountError('');try{toMinor(amount,occurrence.currency)}catch(e){setAmountError(t(('err.'+codeOf(e)) as MessageKey));return}void s.run({action:'settle',id:occurrence.id,date,amount})}
   return <form onSubmit={e=>{e.preventDefault();submit()}} noValidate>
     <p className="nx-note"><b>{occurrence.title}</b> · {occurrence.due}</p>
     <Field label={t('form.amount')+' ('+occurrence.currency+')'} error={amountError}>{(id,d)=><input id={id} aria-describedby={d} aria-invalid={!!amountError} inputMode="decimal" autoFocus value={amount} onChange={e=>setAmount(e.target.value)}/>}</Field>
+    {!occurrence.amount&&last>0&&<p className="nx-note">{t('due.lastAmount')}</p>}
     <Field label={t(occurrence.kind==='income'?'due.receivedOn':'due.paidOn')}>{id=><input id={id} type="date" max={today} value={date} onChange={e=>setDate(e.target.value)}/>}</Field>
     {s.error&&<p className="nx-note nx-bad" role="alert">{s.error}</p>}
     <div className="nx-sheet-foot"><button type="button" className="nx-btn" onClick={onClose}>{t('common.cancel')}</button><button type="submit" className="nx-btn pri" disabled={s.busy}>{t('common.confirm')}</button></div>

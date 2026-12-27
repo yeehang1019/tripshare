@@ -20,6 +20,19 @@ test('salary plan adds up set-asides and category budgets, and keeps every categ
   assert.deepEqual(plan.spending.filter((x) => x.spent).map((x) => x.spent), [100, 200, 300, 400, 500, 600]);
 });
 
+test('recurring items show the next date and remember what was paid last', async () => {
+  const { nextDue, lastPaid } = await server.ssrLoadModule('/lib/personal-ledger.ts');
+  const rule = { start: '2026-10-17', frequency: 'monthly', month_days: '' };
+  assert.equal(nextDue(rule, '2026-12-27'), '2027-01-17');
+  assert.equal(nextDue(rule, '2026-12-17'), '2027-01-17');
+  assert.equal(nextDue({ ...rule, start: '2027-03-31' }, '2026-12-27'), '2027-03-31');
+  assert.equal(nextDue({ start: '2026-01-01', frequency: 'semimonthly', month_days: '1,15' }, '2026-12-27'), '2027-01-01');
+  const row = (date, amount, extra = {}) => ({ rule_id: 'r', currency: 'MYR', date, amount, deleted: 0, ...extra });
+  const rows = [row('2026-11-17', 12000), row('2026-12-17', 13000), row('2026-12-20', 1, { deleted: 1 }), row('2026-12-21', 2, { rule_id: 'x' }), row('2026-12-22', 3, { currency: 'SGD' })];
+  assert.equal(lastPaid(rows, { rule_id: 'r', currency: 'MYR' }), 13000);
+  assert.equal(lastPaid([], { rule_id: 'r', currency: 'MYR' }), 0);
+});
+
 test('a percentage is a share of the salary', () => {
   assert.equal(planAmount('20%', 500000, 'MYR'), '1000.00');
   assert.equal(planAmount('150.5', 0, 'MYR'), '150.5');

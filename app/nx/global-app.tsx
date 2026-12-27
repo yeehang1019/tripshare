@@ -4,7 +4,7 @@ import {House,LayoutGrid,Plus,ArrowLeftRight,UserRound} from 'lucide-react';
 import {spaceBalances} from '@/lib/space-balances';
 import {sharedRows} from '@/lib/shared-spend';
 import {addTargets} from '@/lib/add-targets';
-import {formatMoney,fromMinor} from '@/lib/personal-ledger';
+import {lastPaid,formatMoney,fromMinor} from '@/lib/personal-ledger';
 import type {OccurrenceRow,RuleRow,TransactionRow} from '@/lib/personal-ledger';
 import {languages,type MessageKey} from '@/lib/i18n';
 import {call,ApiError,type MeData} from './api';
@@ -97,7 +97,7 @@ function Shell({email,session}:{email:string;session:string}){
     </Sheet>
     <EntrySheet {...common} open={entry.open} initial={entry.row} defaultCurrency={currencyGuess} onClose={()=>setEntry({open:false})}/>
     <RuleSheet {...common} open={rule.open} initial={rule.row} onClose={()=>setRule({open:false})}/>
-    <SettleSheet {...common} open={!!settle} occurrence={settle} onClose={()=>setSettle(null)}/>
+    <SettleSheet {...common} open={!!settle} occurrence={settle} last={settle&&me?lastPaid(me.transactions,settle):0} onClose={()=>setSettle(null)}/>
     <BudgetSheet theme={theme} session={session} onSaved={saved} open={!!budget} month={today.slice(0,7)} currency={budget?.currency||'MYR'} category={budget?.category||'all'}
       current={me?.budgets.find(b=>b.month===today.slice(0,7)&&b.currency===budget?.currency&&b.category===budget?.category)?.amount||0} onClose={()=>setBudget(null)}/>
     <Sheet open={menu} onClose={()=>setMenu(false)} theme={theme} title={t('profile.title')}>

@@ -90,6 +90,19 @@ export function dueDates(start: string, frequency: string, until: string, monthD
   return result;
 }
 
+/** The first due date after today; anything due today or earlier is already listed for confirmation. */
+export function nextDue(rule: Pick<RuleRow, 'start' | 'frequency' | 'month_days'>, today: string): string {
+  if (rule.start > today) return dueDates(rule.start, rule.frequency, iso(new Date(Date.parse(rule.start + 'T00:00:00Z') + 40 * 86400000)), rule.month_days)[0] || rule.start;
+  return dueDates(rule.start, rule.frequency, iso(new Date(Date.parse(today + 'T00:00:00Z') + 400 * 86400000)), rule.month_days).find((d) => d > today) || '';
+}
+
+/** What this recurring item actually cost last time, used to prefill a variable amount. */
+export function lastPaid(rows: TransactionRow[], occurrence: Pick<OccurrenceRow, 'rule_id' | 'currency'>): number {
+  let best: TransactionRow | undefined;
+  for (const row of rows) if (!row.deleted && row.rule_id === occurrence.rule_id && row.currency === occurrence.currency && (!best || row.date > best.date)) best = row;
+  return best?.amount || 0;
+}
+
 export const categoryFits = (category: string, kind: string) =>
   kind === 'income' ? (INCOME_CATEGORIES as readonly string[]).includes(category) : (EXPENSE_CATEGORIES as readonly string[]).includes(category);
 
