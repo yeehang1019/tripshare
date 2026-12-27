@@ -5,7 +5,7 @@ import {env} from 'cloudflare:workers';
 import {snapshotSpace} from '@/lib/backup';
 import {alternativePlan} from '@/lib/plan-alternatives';
 import {recordedBatch,preparePaymentBatch,undoBatch} from '@/lib/settlement-recording';
-import {checksum,restoredGroup,checkpointDiff} from '@/lib/checkpoints';
+import {checksum} from '@/lib/checkpoints';
 import {InputError,validateInput,trackedRequest,RequestTimings,timedDatabase,type RequestContext} from '@/lib/request-observability';
 import {readJSON,RequestTooLarge} from '@/lib/http-body';
 import { database } from "@/db/raw";
@@ -89,13 +89,13 @@ async function getTrips(r: Request,timing:RequestTimings) {
     const params=new URL(r.url).searchParams,directory=params.get('directory')==='1',group=params.get('group')||'',slim=params.get('audit')==='0';
     if(group.length>200)return response({error:'Invalid group'},400);
     if(directory){
-      const result:any=await timing.stage('directory',()=>db.prepare(`SELECT t.id,t.revision,t.owner,t.owner_email,json_object('name',json_extract(t.data,'$.name'),'kind',json_extract(t.data,'$.kind'),'people',json(json_extract(t.data,'$.people'))) AS data,g.permissions AS grant_permissions,g.person AS grant_person,EXISTS(SELECT 1 FROM app_owner WHERE id='primary' AND (user=? OR email=?)) AS can_create FROM trips t LEFT JOIN grants g ON g.trip=t.id AND g.email=? WHERE t.owner=? OR t.owner_email=? OR g.id IS NOT NULL OR EXISTS(SELECT 1 FROM members m WHERE m.trip=t.id AND m.user=?)`).bind(who.user,who.email,who.email,who.user,who.email,who.user).all());
+      const result:any=await timing.stage('directory',()=>db.prepare(`SELECT t.id,t.revision,t.owner,t.owner_email,json_object('name',json_extract(t.data,'$.name'),'kind',json_extract(t.data,'$.kind'),'people',json(json_extract(t.data,'$.people'))) AS data,g.permissions AS grant_permissions,g.person AS grant_person,EXISTS(SELECT 1 FROM app_owner WHERE id='primary' AND (user=? OR email=?)) AS can_create FROM trips t LEFT JOIN grants g ON g.trip=t.id AND g.email=? WHERE t.owner=? OR t.owner_email=? OR g.id IS NOT NULL`).bind(who.user,who.email,who.email,who.user,who.email).all());
       const groups=[];for(const row of result.results){const a=await access(row,who,db,{grant:row.grant_permissions!==null?{permissions:row.grant_permissions,person:row.grant_person}:null});if(a.blocked||!a.owner&&!a.permissions.length&&!a.person)continue;const data=JSON.parse(row.data);groups.push({id:row.id,revision:row.revision,name:data.name,kind:data.kind||'daily',...a})}return response({groups,user:who.email,canCreate:result.results.some((r:any)=>r.can_create)||(!result.results.length?await appOwner(who,db):false)})
     }
     const snapshotIdentity=who;
     async function snapshot(metadataOnly:boolean){
       const who=snapshotIdentity;
-      const result:any=await db.prepare(`SELECT t.id,t.revision,t.owner,t.owner_email,json_extract(t.data,'$.people') AS people_json,(SELECT json_group_array(json_object('email',g.email,'permissions',g.permissions,'person',g.person,'identity_key',l.identity_key)) FROM (SELECT * FROM grants WHERE trip=t.id ORDER BY id) g LEFT JOIN account_links l ON l.email=g.email) AS grants_json,(SELECT data FROM personal_workspace WHERE email=?) AS self_preferences,EXISTS(SELECT 1 FROM app_owner WHERE id='primary' AND (user=? OR email=?)) AS can_create${metadataOnly?'':',t.data'} FROM trips t WHERE (t.owner=? OR t.owner_email=? OR EXISTS(SELECT 1 FROM grants g WHERE g.trip=t.id AND g.email=?) OR EXISTS(SELECT 1 FROM members m WHERE m.trip=t.id AND m.user=?))${group?' AND t.id=?':''}`).bind(who.email,who.user,who.email,who.user,who.email,who.email,who.user,...(group?[group]:[])).all();
+      const result:any=await db.prepare(`SELECT t.id,t.revision,t.owner,t.owner_email,json_extract(t.data,'$.people') AS people_json,(SELECT json_group_array(json_object('email',g.email,'permissions',g.permissions,'person',g.person,'identity_key',l.identity_key)) FROM (SELECT * FROM grants WHERE trip=t.id ORDER BY id) g LEFT JOIN account_links l ON l.email=g.email) AS grants_json,(SELECT data FROM personal_workspace WHERE email=?) AS self_preferences,EXISTS(SELECT 1 FROM app_owner WHERE id='primary' AND (user=? OR email=?)) AS can_create${metadataOnly?'':',t.data'} FROM trips t WHERE (t.owner=? OR t.owner_email=? OR EXISTS(SELECT 1 FROM grants g WHERE g.trip=t.id AND g.email=?))${group?' AND t.id=?':''}`).bind(who.email,who.user,who.email,who.user,who.email,who.email,...(group?[group]:[])).all();
       const canCreate=result.results.length?result.results.some((r:any)=>r.can_create):await appOwner(who,db);
       const visible=[];for(const row of result.results){const grants=JSON.parse(row.grants_json||'[]'),grant=grants.find((g:any)=>g.email===who.email),check=metadataOnly?{...row,data:JSON.stringify({people:JSON.parse(row.people_json||'[]')})}:row,a=await access(check,who,db,{grant});if(a.blocked||!a.owner&&!a.permissions.length&&(!a.person||!JSON.parse(check.data).people.some((p:any)=>p.id===a.person)))continue;visible.push(row)}result.results=visible;
       const version=result.results.map((r:any)=>[r.id,r.revision,r.owner,r.owner_email,r.people_json,r.grants_json,r.self_preferences]).sort((a:any,b:any)=>a[0].localeCompare(b[0]));
@@ -330,13 +330,6 @@ async function postTrip(r: Request,context:RequestContext,replay?:{body:any;atte
     }
     if (b.action === 'deleteEvent' && !a.owner)
       return response({error:'Only the owner can delete this event'},403);
-    if(b.action==='restoreCheckpoint'){
-      if(!a.owner)return response({error:'Only the owner can restore a checkpoint'},403);
-      if(typeof b.operationId!=='string'||!b.operationId||b.operationId.length>150)throw new InputError('Check the recovery operation identity');
-      let applied=data.audit.find(x=>x.action==='restoreCheckpoint'&&x.entity===b.operationId);
-      if(applied?.archived)applied=await withArchivedAudit(db,row.id,[applied]).then(x=>x[0]);
-      if(applied){if((applied.after as any)?.checkpoint!==b.checkpointId)throw new InputError('Recovery operation identity is already used');return response({ok:true,alreadyApplied:true})}
-    }
     if(b.action==='planAlternative'){
       if(!a.owner&&!a.permissions.includes('plan'))return response({error:'Trip planning permission required'},403);
       const existing=data.activities.find(p=>p.id===b.entity?.newId);
@@ -393,7 +386,6 @@ async function postTrip(r: Request,context:RequestContext,replay?:{body:any;atte
         db.prepare('DELETE FROM members WHERE trip=? AND EXISTS (SELECT 1 FROM trips WHERE id=? AND revision=?)').bind(row.id,row.id,b.revision),
         db.prepare('DELETE FROM trip_audit_archive WHERE trip=? AND EXISTS (SELECT 1 FROM trips WHERE id=? AND revision=?)').bind(row.id,row.id,b.revision),
         db.prepare('DELETE FROM trips WHERE id=? AND revision=?').bind(row.id,b.revision),
-        db.prepare("UPDATE payable_delivery SET revision=revision+1,next_attempt=0 WHERE id='payables'"),
       ]);
       if(!results[4].meta.changes)return response({error:'This event changed. Refresh and review before deleting.'},409);
       return response({ok:true});
@@ -425,15 +417,9 @@ async function postTrip(r: Request,context:RequestContext,replay?:{body:any;atte
     }
     let before: unknown = null,
       after: unknown = null,
-      entity = String(b.action==='restoreCheckpoint'?b.operationId:b.entity?.id || b.entityId || row.id);
-    let recoverySnapshot:any=null;
+      entity = String(b.entity?.id || b.entityId || row.id);
     const old = data.expenses.find((x) => x.id === entity);
-    if(b.action==='restoreCheckpoint'){
-      const saved:any=await db.prepare('SELECT * FROM trip_checkpoints WHERE id=? AND trip=?').bind(b.checkpointId,row.id).first();
-      if(!saved||saved.checksum!==await checksum(saved.data))throw new InputError('Checkpoint is missing or failed its integrity check');
-      if(b.confirmName!==data.name)throw new InputError('Type the current group name to confirm recovery');
-      const restored=validateInput(()=>restoredGroup(data,JSON.parse(saved.data)));before={checkpoint:saved.id,revision:row.revision};after={checkpoint:saved.id,summary:checkpointDiff(data,restored)};recoverySnapshot={id:await checksum(row.id+':'+row.revision),checksum:await checksum(row.data)};data=restored;
-    }else if(b.action==='agongContribution'){
+    if(b.action==='agongContribution'){
       if(!a.owner)return response({error:'Only the trip owner can record Agong contributions'},403);
       const input=b.entity as {currency?:Event['currency'];contributions?:NonNullable<Event['agong']>['contributions']};
       if(!input?.currency||!Array.isArray(input.contributions)||!input.contributions.length||input.contributions.length>50)throw new InputError('Enter 1–50 Agong contributions');
@@ -657,47 +643,10 @@ async function postTrip(r: Request,context:RequestContext,replay?:{body:any;atte
     const archivedAudit = compactAudit(data);
     if (new TextEncoder().encode(JSON.stringify(data)).byteLength > 1900000)
       throw new InputError("Event is full. Export a backup and create a new event.");
-    const changes: {kind:string;recordId:string;members:string}[] = [];
-    if(['paymentBatch','undoPaymentBatch'].includes(b.action))for(const p of after as import('@/lib/ledger').Payment[])changes.push({kind:'payment',recordId:p.id,members:JSON.stringify([p.from,p.to])});
-    if(b.action==='expenseBatch')for(const x of after as Expense[])changes.push({kind:'expense',recordId:x.id,members:JSON.stringify([...new Set([...(x.payLater?.feePeople||[]),...x.items.flatMap(i=>i.people),...x.payers.map(p=>p.person),...(x.supplierPayments||[]).map(p=>p.person),...(x.treat?[x.treat]:[]),...(x.voucherOwner?[x.voucherOwner]:[])])])});
-    const expenseParticipants = (x?: Expense) => x ? [
-      ...(x.payLater?.feePeople||[]),...x.items.flatMap(item => item.people), ...x.payers.map(p => p.person), ...(x.supplierPayments||[]).map(p=>p.person),
-      ...(x.treat ? [x.treat] : []), ...(x.voucherOwner ? [x.voucherOwner] : []),
-    ] : [];
-    if (['expense','deleteExpense','restoreExpense'].includes(b.action)) {
-      const current = data.expenses.find(x => x.id === entity);
-      changes.push({kind:'expense',recordId:entity,members:JSON.stringify([...new Set([...expenseParticipants(old),...expenseParticipants(current)])])});
-    }
-    if (['payment','undoPayment'].includes(b.action)) {
-      const p = data.payments.find(x => x.id === entity);
-      if (p) changes.push({kind:'payment',recordId:entity,members:JSON.stringify([p.from,p.to])});
-    }
-    if(b.action==='restoreCheckpoint'){
-      const previous: Event = JSON.parse(row.data);
-      const previousBills = new Map(previous.expenses.map(x => [x.id, x]));
-      const previousPayments = new Map((previous.payments ?? []).map(x => [x.id, x]));
-      for (const x of data.expenses) {
-        const members = new Set([...expenseParticipants(x), ...expenseParticipants(previousBills.get(x.id))]);
-        changes.push({kind:'expense',recordId:x.id,members:JSON.stringify([...members])});
-      }
-      for (const x of data.payments) {
-        const prior = previousPayments.get(x.id);
-        const members = new Set([x.from, x.to]);
-        if (prior) {
-          members.add(prior.from);
-          members.add(prior.to);
-        }
-        changes.push({kind:'payment',recordId:x.id,members:JSON.stringify([...members])});
-      }
-    }
-    if(new TextEncoder().encode(JSON.stringify(changes)).byteLength>1900000)throw new InputError('Recovery change history is too large. Download the backup and use the separate import workflow.');
-    const now = new Date().toISOString(),mutation=crypto.randomUUID();
+    const mutation=crypto.randomUUID();
     const results = await db.batch([
       db.prepare('UPDATE trips SET data=?,revision=revision+1,mutation_id=? WHERE id=? AND revision=?')
         .bind(JSON.stringify(data),mutation,row.id,b.revision),
-      db.prepare("UPDATE payable_delivery SET revision=revision+1,next_attempt=0 WHERE id='payables' AND EXISTS(SELECT 1 FROM trips WHERE id=? AND revision=? AND mutation_id=?)").bind(row.id,b.revision+1,mutation),
-      ...(recoverySnapshot?[db.prepare('INSERT OR IGNORE INTO trip_checkpoints(id,trip,revision,data,checksum,created_at) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM trips WHERE id=? AND revision=? AND mutation_id=?)').bind(recoverySnapshot.id,row.id,row.revision,row.data,recoverySnapshot.checksum,now,row.id,b.revision+1,mutation),db.prepare('DELETE FROM trip_checkpoints WHERE trip=? AND id NOT IN (SELECT id FROM trip_checkpoints WHERE trip=? ORDER BY revision DESC LIMIT 5) AND EXISTS(SELECT 1 FROM trips WHERE id=? AND revision=? AND mutation_id=?)').bind(row.id,row.id,row.id,b.revision+1,mutation)]:[]),
-      db.prepare("INSERT INTO sync_changes(trip,kind,record_id,members,changed_at) SELECT ?,json_extract(value,'$.kind'),json_extract(value,'$.recordId'),json_extract(value,'$.members'),? FROM json_each(?) WHERE EXISTS (SELECT 1 FROM trips WHERE id=? AND revision=? AND mutation_id=?)").bind(row.id,now,JSON.stringify(changes),row.id,b.revision+1,mutation),
       ...(archivedAudit.length?[db.prepare("INSERT OR IGNORE INTO trip_audit_archive(trip,id,entry) SELECT ?,json_extract(value,'$.id'),value FROM json_each(?) WHERE EXISTS (SELECT 1 FROM trips WHERE id=? AND revision=? AND mutation_id=?)").bind(row.id,JSON.stringify(archivedAudit),row.id,b.revision+1,mutation)]:[]),
     ]);
     const result = results[0];

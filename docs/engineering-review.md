@@ -1101,3 +1101,9 @@ Verdict: KEEP.
 - Home/Spaces/Settle/Me refresh on return and every minute, using ETag; they request ?audit=0.
 - Verified: types, build, tests; local page check of merge and refresh. Not verified: real phones, live timing.
 Verdict: KEEP.
+
+## Unused code removed, offline reading (2026-12-27)
+- Removed: checkpoint API and restore action, old Pocket Ledger sync writes, examples, unused hooks and helpers, frozen v79 fixture, tracked local database cache files. Database tables are kept; no migration.
+- Service worker (network first) saves page shells, built files and the latest reads; a notice says when a saved copy is shown. Writes are never intercepted. Saved data is cleared on account change and sign-out. This device now keeps a copy of viewed space data.
+- Verified: types, build, 348 tests; headless Edge at 390px against the built app with the server cut off (home, settle, a space; write fails; recovery). Not verified: iPhone/Android, live Cloudflare Access expiry. A space never opened on the device cannot be opened offline.
+Verdict: KEEP.

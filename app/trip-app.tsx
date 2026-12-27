@@ -200,16 +200,6 @@ export default function TripApp({ authenticatedEmail = "", authenticatedAccount 
       setInstallPrompt(event as InstallPrompt);
     };
     window.addEventListener("beforeinstallprompt", capturePrompt);
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker
-        .register("/sw.js", { scope: "/" })
-        .then(() => navigator.serviceWorker.ready)
-        .then(() => {
-          // Edge can decide installability only after the worker has activated.
-          // The event listener above stays active and captures a late prompt.
-        })
-        .catch(() => {});
-    }
     return () => window.removeEventListener("beforeinstallprompt", capturePrompt);
   }, []);
   useEffect(() => {

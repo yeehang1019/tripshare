@@ -2,6 +2,7 @@ import ExpenseApp from './trip-app';
 import GlobalApp from './nx/global-app';
 import {SpaceLangProvider} from './space-lang';
 import PublicLanding from './public-landing';
+import OfflineReady from './offline-ready';
 import {getChatGPTUser} from './chatgpt-auth';
 import {createTripShareSession} from './session';
 export const dynamic='force-dynamic';
@@ -15,6 +16,5 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   // Keyed by account so a different sign-in remounts with empty in-memory caches.
   // Opening a specific space (or any legacy link) shows that space; the bare address shows Home, Spaces, Settle and Me.
   const inSpace=['space','group','simple','activity','tab','view','new','invite'].some(key=>params.has(key));
-  if(!inSpace)return <GlobalApp key={user.id} email={user.email} session={session}/>;
-  return <SpaceLangProvider><ExpenseApp key={user.id} authenticatedEmail={user.email} authenticatedAccount={user.id} authenticatedSession={session}/></SpaceLangProvider>;
+  return <>{inSpace?<SpaceLangProvider><ExpenseApp key={user.id} authenticatedEmail={user.email} authenticatedAccount={user.id} authenticatedSession={session}/></SpaceLangProvider>:<GlobalApp key={user.id} email={user.email} session={session}/>}<OfflineReady account={user.id+':'+user.email.toLowerCase()}/></>;
 }

@@ -56,7 +56,8 @@ export async function loadTripData(ctx:LoadContext,groupOverride?:string){
       if(!r.ok&&j.requestId)setProblemId(j.requestId);
       if (r.status === 401) {
         diskCache.current?.clear();groupMemory.current.clear();setRecords([]);
-        window.location.assign("/signin-with-chatgpt?return_to=%2F");
+        // The shared sign-in banner offers to sign in again; Cloudflare Access handles the login itself.
+        setError("Sign in to manage your events");setLoaded(true);setSyncState("failed");
         return;
       }
       if((r.status===403||r.status===404)){diskCache.current?.remove(selectedGroup);groupMemory.current.delete(selectedGroup);setRecords([])}

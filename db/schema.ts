@@ -14,6 +14,8 @@ export const userPreferences=sqliteTable('user_preferences',{
   motion:text('motion').notNull().default('smooth'),
   updatedAt:integer('updated_at').notNull(),
 },t=>[index('user_preferences_email').on(t.email)]);
+// sync_changes, sync_limits, sync_meta and payable_delivery belonged to the old Pocket Ledger sync. Nothing
+// writes them any more; the definitions stay so no migration ever drops existing data.
 export const syncChanges=sqliteTable('sync_changes',{
   seq:integer('seq').primaryKey({autoIncrement:true}),
   trip:text('trip').notNull(),
