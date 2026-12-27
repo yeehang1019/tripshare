@@ -1126,3 +1126,7 @@ Verdict: KEEP; CSS layering IMPROVE LATER.
 - Verified: computed styles of every element compared before/after on 280 states (4 widths, light/dark, owner/friend/signed-out, main dialogs): 279 identical, 1 difference in the JS-measured nav highlight width that matched baseline in the sibling states (timing). Build and 348 tests; the contrast test now reads the color values actually in use. Not covered: hover/focus states (removal is by static rule), real phones.
 - Remaining debt: themes still layered across three files; merging them is a rewrite.
 Verdict: KEEP.
+
+## New address (2026-12-27)
+- Account subdomain changed to jomtrip and the Worker renamed to go: https://go.jomtrip.workers.dev (old workers.dev address no longer works). Database, backups, cron and Access application carried over; Access redirect verified, signed-in use at the new address not yet verified.
+Verdict: KEEP.

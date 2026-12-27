@@ -1,7 +1,7 @@
 {
   // Deployment to YOUR Cloudflare account. Fill in database_id (step 3 in deploy/README.md).
   // Run from the project root:  npx wrangler deploy --config deploy/wrangler.jsonc
-  "name": "tripshare",
+  "name": "go",
   "main": "../dist/server/index.js",
   "no_bundle": true,
   "compatibility_date": "2026-05-15",
