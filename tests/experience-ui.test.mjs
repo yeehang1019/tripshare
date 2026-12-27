@@ -200,10 +200,10 @@ test('Sidebar exposes every allowed destination in one list, trips add planning 
   const html=renderToStaticMarkup(React.createElement(design.WorkspaceChrome,{records:[record],selected:'g',onGroup(){},onAppearance(){},style:'arcade',palette:'Cyberpunk',event:e,member:false,space:kind==='trip'?'trip':'money',destinations,tab:'Expenses',onNavigate(){}}));
   const nav=html.match(/<nav class="sidebar-navigation"[\s\S]*?<\/nav>/)[0];
   assert.equal((nav.match(/<button\b/g)||[]).length,destinations.length);
-  const labels={Dashboard:'Home',Settlement:'Settle up',Tools:'Money tools','Simple itinerary':'Preview member view'};
+  const labels={Dashboard:'Overview',Settlement:'Settle up',Tools:'Money tools','Simple itinerary':'Preview member view'};
   for(const destination of destinations)assert.ok(nav.includes((labels[destination]||destination).replaceAll('&','&amp;')),destination);
   assert.equal(/>Itinerary<\/button>/.test(nav),kind==='trip');assert.equal(/>Checklist<\/button>/.test(nav),kind==='trip');
-  assert.doesNotMatch(nav,/Trip Plan|Overview/);assert.match(nav,/aria-current="page"/);
+  assert.doesNotMatch(nav,/Trip Plan|>Home</);assert.match(nav,/aria-current="page"/);
   assert.doesNotMatch(html,/space-switch|Trip and Money workspaces/);
  }
  const app=readFileSync(new URL('../app/trip-app.tsx',import.meta.url),'utf8');

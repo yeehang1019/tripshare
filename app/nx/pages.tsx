@@ -1,5 +1,5 @@
 'use client';
-import {useMemo,useState} from 'react';
+import {useMemo,useState,type ReactNode} from 'react';
 import {featuredTrip,balanceTotals,unconfirmedSpaces,type BalanceRecord,type SpaceBalance} from '@/lib/space-balances';
 import {EXPENSE_CATEGORIES,budgetStatus,today as localToday,monthSummary,primaryCurrency,spentSameDays,type OccurrenceRow,type RuleRow,type TransactionRow} from '@/lib/personal-ledger';
 import {SalaryPlan} from './plan';
@@ -12,12 +12,16 @@ export type SpaceRow={id:string;data:{name:string;kind:string;people:{id:string}
 type SpacesState={records:(BalanceRecord&SpaceRow)[];balances:SpaceBalance[]};
 const spaceHref=(id:string,tab='home')=>`/?group=${encodeURIComponent(id)}&tab=${tab}`;
 
-function Balances({balances,records}:{balances:SpaceBalance[];records:BalanceRecord[]}){
+function Stat({label,onOpen,children}:{label:string;onOpen?:()=>void;children:ReactNode}){
+  const body=<><small>{label}{onOpen?' ›':''}</small>{children}</>;
+  return onOpen?<button type="button" className="nx-card nx-stat nx-stat-link" onClick={onOpen}>{body}</button>:<div className="nx-card nx-stat">{body}</div>;
+}
+function Balances({balances,records,onOpen}:{balances:SpaceBalance[];records:BalanceRecord[];onOpen?:()=>void}){
   const {t}=useT(),totals=balanceTotals(balances),missing=unconfirmedSpaces(records,balances);
   return <>
     <div className="nx-pair">
-      <div className="nx-card nx-stat"><small>{t('home.youOwe')}</small><MoneyLines tone="bad" items={totals.map(x=>({currency:x.currency,amount:x.pay}))}/></div>
-      <div className="nx-card nx-stat"><small>{t('home.owedToYou')}</small><MoneyLines tone="good" items={totals.map(x=>({currency:x.currency,amount:x.receive}))}/></div>
+      <Stat label={t('home.youOwe')} onOpen={onOpen}><MoneyLines tone="bad" items={totals.map(x=>({currency:x.currency,amount:x.pay}))}/></Stat>
+      <Stat label={t('home.owedToYou')} onOpen={onOpen}><MoneyLines tone="good" items={totals.map(x=>({currency:x.currency,amount:x.receive}))}/></Stat>
     </div>
     {missing.length>0&&<div className="nx-note" role="note">{t('home.unconfirmed',{n:missing.length})}<div className="nx-chips nx-missing">{missing.map(r=><a key={r.id} className="nx-chip" href={spaceHref(r.id,'settle')}>{r.data.name} ›</a>)}</div></div>}
   </>;
@@ -48,8 +52,7 @@ export function HomePage({spaces,me,onSettle,onOpenDue,onEdit,go}:{spaces:Spaces
   return <div className="nx-stack">
     {trip&&<div className="nx-card nx-pad nx-trip"><a href={spaceHref(trip.record.id)}><small className="nx-muted">{t(('trip.'+trip.state) as MessageKey,{n:trip.days})}</small><b>{trip.record.data.name}</b></a>
       <div><a className="nx-btn pri" href={spaceHref(trip.record.id,'itinerary')}>{t('trip.plan')}</a><a className="nx-btn" href={spaceHref(trip.record.id,'expenses')}>{t('trip.money')}</a><a className="nx-btn" href={spaceHref(trip.record.id,'settle')}>{t('nav.settle')}</a></div></div>}
-    {spaces?<Balances balances={spaces.balances} records={spaces.records}/>:<div className="nx-skel"/>}
-    {spaces&&spaces.balances.length>0&&<button className="nx-btn" onClick={onSettle}>{t('home.goSettle')}</button>}
+    {spaces?<Balances balances={spaces.balances} records={spaces.records} onOpen={onSettle}/>:<div className="nx-skel"/>}
     {me?<div className="nx-card nx-pad"><small className="nx-muted">{t('home.monthSpend')} · {currency}</small>
       <div style={{fontSize:26,fontWeight:650,letterSpacing:-.5,fontVariantNumeric:'tabular-nums'}}><Money amount={spent!.current} currency={currency}/></div>
       <small className="nx-muted">{delta===null?t('home.noCompare'):t(delta>=0?'home.vsUp':'home.vsDown',{n:Math.abs(delta)})}</small></div>:<div className="nx-skel"/>}

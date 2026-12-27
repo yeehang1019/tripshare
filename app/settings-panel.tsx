@@ -55,74 +55,6 @@ export function renderSettings(ctx:SettingsContext){
                   <>
                     <section className="two-col">
                       <div className="panel">
-                        <h2>{trNow('People & Saved people')}</h2>
-                        {e.people.map((p) => {
-                          const account = accessInfo.grants.find((g: any) => g.person === p.id);
-                          const isAdmin = !!account?.permissions?.length;
-                          return <div className="split-row member-access-row" key={p.id}>
-                            <span>
-                              <b>{p.name}</b>
-                              <small>
-                                {isAdmin ? trNow('Event Admin') : trNow('Member')}
-                                {account?.email ? ` · ${account.email}` : ' '+trNow('· Not linked to an email')}
-                                {!p.active ? ' '+trNow('· Inactive; history retained') : ""}
-                              </small>
-                            </span>
-                            {can("members") && <span className="member-row-actions">
-                              <button
-                                className="secondary compact"
-                                onClick={() => {
-                                  setTarget(account?.email || "");
-                                  setTargetPerson(p.id);
-                                  const nextRole = isAdmin ? "Event Admin · this event only" : "Member · own data only";
-                                  setRole(nextRole);
-                                  setPermissions(account?.permissions || roles[nextRole]);
-                                  document.getElementById("member-access")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                                }}
-                              >
-                                {account ? trNow('Edit access') : trNow('Link email')}
-                              </button>
-                              <button
-                                className="secondary compact"
-                                disabled={busy}
-                                onClick={() => send("person", { entity: { ...p, active: !p.active } })}
-                              >
-                                {p.active ? trNow('Set inactive') : trNow('Reactivate')}
-                              </button>
-                            </span>}
-                          </div>;
-                        })}
-                        {can("members") && (
-                          <>
-                            <Field label={trNow('Add member')}>
-                              <input
-                                value={memberName}
-                                onChange={(v) => setMemberName(v.target.value)}
-                              />
-                            </Field>
-                            <button
-                              className="secondary"
-                              disabled={busy || !memberName.trim()}
-                              onClick={async () => {
-                                if (
-                                  await send("person", {
-                                    entity: {
-                                      id: crypto.randomUUID(),
-                                      name: memberName.trim(),
-                                      active: true,
-                                    },
-                                  })
-                                ) {
-                                  setMemberName("");
-                                  setNotice("Person added.");
-                                }
-                              }}
-                            >
-                              {tr('Add member')}
-                            </button>
-                            </>)}
-                      </div>
-                      <div className="panel">
                         <h2>{tr('Settings')}</h2>
                         {rec.owner&&<button className="secondary danger-text" disabled={busy} onClick={()=>{const eventId=rec.id,revision=rec.revision,eventName=e.name;setConfirm({title:`Delete ${eventName}?`,description:'Permanently delete this Trip / Money, including all expenses, repayment history, itinerary, bookings and checklist. Sharing links and admin access will also be removed. This cannot be undone.',run:async()=>{if(await send('deleteEvent',{id:eventId,revision,confirmName:eventName})){setId('');setTab('Dashboard');setBill(null);setActivity(null);setPayment(null);setSettings(null);setPlannerDirty(false);setTemplateDirty(false);setCreating(false);setNotice(eventName+' deleted.')}}})}}>{trNow('Delete')}{' '}{e.kind==='trip'?trNow('Trip'):trNow('Money')}</button>}
                         {rec.owner && (
@@ -140,7 +72,7 @@ export function renderSettings(ctx:SettingsContext){
                         
                       </div>
                     </section>
-                                        {rec.owner&&<section className="panel"><h2>{tr('Members and permissions')}</h2><p>{tr('Account sign-in connection, invitations and roles now have a dedicated workspace.')}</p><button className="secondary" onClick={()=>navigate('People & Access')}>{trNow('Open People & Access')}</button></section>}
+                                        {(rec.owner||can("members"))&&<section className="panel"><h2>{tr('Members and permissions')}</h2><p>{tr('Account sign-in connection, invitations and roles now have a dedicated workspace.')}</p><button className="secondary" onClick={()=>navigate('People & Access')}>{trNow('Open People & Access')}</button></section>}
                     
                   </>
                 );

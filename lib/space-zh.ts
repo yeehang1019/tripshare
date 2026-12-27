@@ -930,4 +930,12 @@ export const zhSpace:Record<string,string>={
  "Day {n}":"第 {n} 天",
  "days":"天",
  "on|date":"于",
+ "TripShare home":"回到 TripShare 首页",
+ "en-GB":"zh-CN",
+ "{done} of {total} complete":"已完成 {done} / {total}",
+ "{done} of {total} preparation tasks complete":"准备事项已完成 {done} / {total}",
+ "Staying overnight":"住宿中",
+ "Review":"核对",
+ "Check-in|hotel":"入住",
+ "time not set":"时间未定",
 };

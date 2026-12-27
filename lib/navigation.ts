@@ -7,7 +7,7 @@ export const routes:Record<string,{tab:string;view?:string}>={
   'My spending':{tab:'more',view:'spending'},'People & Access':{tab:'more',view:'people'},Settings:{tab:'more',view:'settings'},
   Tools:{tab:'more',view:'tools'},Checklist:{tab:'more',view:'checklist'},'Simple itinerary':{tab:'more',view:'preview'},
 };
-export const navLabel=(tab:string)=>tab==='Dashboard'?'Home':tab==='Settlement'?'Settle up':tab==='Tools'?'Money tools':tab==='Simple itinerary'?'Preview member view':tab;
+export const navLabel=(tab:string)=>tab==='Dashboard'?'Overview':tab==='Settlement'?'Settle up':tab==='Tools'?'Money tools':tab==='Simple itinerary'?'Preview member view':tab;
 export const primaryTab=(tab:string)=>['Dashboard','Itinerary','Expenses','Settlement'].includes(tab)?tab:'More';
 export function readRoute(params:URLSearchParams,allowed:string[]){
   const tab=params.get('tab')==='overview'?'home':params.get('tab');

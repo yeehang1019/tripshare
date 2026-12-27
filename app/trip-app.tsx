@@ -870,7 +870,7 @@ setPlannerDirty(false);setTemplateDirty(false);
               <>
                 {tab === "Dashboard" && canViewGroup && !(space==="trip"&&can("plan")) && <MoneyHome key={rec.id} onSettle={direction=>navigate('Settlement',direction)} trips={records.filter(r=>!r.directoryOnly&&r.data.kind==='trip').map(r=>({id:r.id,name:r.data.name,start:r.data.start}))} onTrip={id=>choose(id)} event={e} person={hasPersonalAccess?me:undefined} onNavigate={navigate} onExpense={expense=>{setFocusExpense(expense);navigate('Expenses')}} charts={homeCharts()}/>}
                 {tab==='Dashboard'&&canViewGroup&&e.kind==='trip'&&<details className="money-funding-summary"><summary>{tr('Trip funding · linked plan estimates')}</summary><TravelFunding event={e}/></details>}
-                {canViewGroup&&e.kind==='trip'&&['Trip Plan','Expenses','Dashboard','Settlement'].includes(tab)&&<AgongFund key={rec.id} event={e} canRecord={!!rec.owner} busy={busy} onRecord={async entity=>!!(await send('agongContribution',{entity}))} onChangeContribution={async (id,amount)=>!!(await send('changeAgongContribution',{entity:{id,amount}}))}
+                {canViewGroup&&e.kind==='trip'&&['Trip Plan','Expenses','Dashboard'].includes(tab)&&<AgongFund key={rec.id} event={e} canRecord={!!rec.owner} busy={busy} onRecord={async entity=>!!(await send('agongContribution',{entity}))} onChangeContribution={async (id,amount)=>!!(await send('changeAgongContribution',{entity:{id,amount}}))}
                   onChangeBatch={async (id,amount)=>!!(await send('changeAgongBatch',{entity:{id,amount}}))}
                   onMovement={async entity=>!!(await send('agongMovement',{entity}))}
                   onUndoMovement={async id=>!!(await send('undoAgongMovement',{entity:{id}}))}/>}
@@ -894,17 +894,15 @@ setPlannerDirty(false);setTemplateDirty(false);
                 )}
                 {((tab === "Expenses" && canViewGroup) || (tab === "My spending" && hasPersonalAccess)) && renderExpensesTab({tr,busy,restoreExpense:restoreExpense,tab,e,fmt,billCalc,hasPersonalAccess,me,name,filtered,activityFilter,switchSpace,setActivityFilter,merchant,setMerchant,cat,start,end,expenseMine,payerFilter,statusFilter,setCat,setStart,setEnd,setExpenseMine,setPayerFilter,setStatusFilter,expenseFilters,navigate,sum,donut,bars,rec,focusExpense,setFocusExpense,expenseRows,edit,shared:false,user,removeExpenseFromList,jumpEpoch})}
                 {tab === "Settlement" && renderSettlement({tr,setSettlementScope,settlementScope,settlementCount,settlementBillFilter,settlementReviews,settlementDirection,name,me,selectedSettlementBill,setSettlementBillFilter,visibleTransfers,isMember,navigate,sum,e,rec,authenticatedSession,whatsapp,shareText,can,shared:false,allGroupsLoaded,loadAcrossGroups,crossGroupBalances,allGroupsBusy,crossGroupTotals,choose,unselectedOwnerGroups,records,setSelectedSettlement,busy,fmt,load,groupMemory,visiblePayments,ask})}
+                {canViewGroup&&e.kind==='trip'&&tab==='Settlement'&&<AgongFund key={'settle-'+rec.id} event={e} canRecord={!!rec.owner} busy={busy} onRecord={async entity=>!!(await send('agongContribution',{entity}))} onChangeContribution={async (id,amount)=>!!(await send('changeAgongContribution',{entity:{id,amount}}))}
+                  onChangeBatch={async (id,amount)=>!!(await send('changeAgongBatch',{entity:{id,amount}}))}
+                  onMovement={async entity=>!!(await send('agongMovement',{entity}))}
+                  onUndoMovement={async id=>!!(await send('undoAgongMovement',{entity:{id}}))}/>}
                 {tab === "Settings" && rec.owner && renderSettings({e,accessInfo,can,setTarget,setTargetPerson,setRole,setPermissions,busy,send,memberName,setMemberName,setNotice,name,ask,rec,setConfirm,setId,setTab,setBill,setActivity,setPayment,setSettings,setPlannerDirty,setTemplateDirty,setCreating,setTemplateSource,billCalc,fmt,setError,settings,bill,payment,activity,plannerDirty,templateDirty,authenticatedSession,setToolsDirty,navigate,user})}
               </>
             )}
           </>
         )}
-        <footer>
-          <span className="footer-brand">{tr('tripshare')}<span className="brand-dot">.</span><i className="spectrum-line"/></span>
-          <p>
-            {trNow('Shared moments. Clear balances. Your own rhythm.')}
-          </p>
-        </footer>
       </main>
       {<BottomNav loading={!loaded||!rec||!!rec.directoryOnly} tab={tab} allowed={destinations} onNavigate={navigate} pending={sum?.transfers.filter(t=>t.from===me||t.to===me).length||0}/>}
       {can('addExpense')&&!bill&&!payment&&!settings&&<button className="mobile-quick-add primary" onClick={requestAdd} aria-label={tr("Add expense")}><Plus size={23}/></button>}

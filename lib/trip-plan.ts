@@ -8,7 +8,7 @@ export function isBooking(a:Activity){
  // Old explicit reservations remain visible; new plans carry their creation intent.
  return a.booking??(a.status==='Booked'||!!a.reference?.trim());
 }
-export const dateLabel=(s:string)=>s?new Date(s+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}):'No date';
+export const dateLabel=(s:string,locale='en-GB')=>s?new Date(s+'T12:00:00Z').toLocaleDateString(locale,{day:'numeric',month:'short',timeZone:'UTC'}):'No date';
 export const nights=(a:Activity)=>a.endDate?Math.max(0,Math.round((Date.parse(a.endDate)-Date.parse(a.date))/86400000)):0;
 export function tripDays(e:Event){const dates=new Set(e.activities.map(a=>a.date));if(e.start&&e.end&&e.end>=e.start){for(let t=Date.parse(e.start),i=0;t<=Date.parse(e.end)&&i<367;t+=86400000,i++)dates.add(new Date(t).toISOString().slice(0,10));}e.activities.forEach(a=>{if(a.endDate)dates.add(a.endDate)});return [...dates].sort();}
 export function onDay(a:Activity,date:string){return a.date===date||!!(a.endDate&&a.date<=date&&a.endDate>=date);}

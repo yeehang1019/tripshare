@@ -666,7 +666,7 @@ export default function ExpenseEditor({
         {duplicates.length>0&&<div className="duplicate-warning" data-save-target="duplicate" role="status"><b>{tr(duplicates.length===1?'Possible duplicate · {n} similar bill':'Possible duplicate · {n} similar bills',{n:duplicates.length})}</b><p>{tr('The same description, date, currency and amount already exist in records you can view.')}</p><Check label={tr("This is a separate expense; save it anyway")} checked={duplicateApproved===fingerprint} onChange={v=>setDuplicateApproved(v?fingerprint:'')}/></div>}
       </section>
       <aside className="panel preview">
-        <p className="eyebrow">{tr('3 · Review')}</p>
+        <p className="eyebrow">{tr('Review')}</p>
         {b.supplierPayments&&<p className="muted">{tr('Actual business payers are listed in Deposit & balance. Friend settlement uses those payments once fully paid and consumed.')}</p>}
         {(b.cancellation||b.refunds?.length)&&<p className="muted">{tr('Original bill total · net cost and refunds are shown below.')}</p>}
         <h2><AnimatedAmount value={money(c?.cashTotal || 0,b.currency)}/></h2>

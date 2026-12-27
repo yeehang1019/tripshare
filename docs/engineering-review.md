@@ -1,3 +1,14 @@
+# Twelve usability fixes (2026-12-27)
+
+- Space tab renamed Overview; header home link back to the app home.
+- Settle up lists people first; totals disclosure and pooled fund follow. Home balance cards open Settle (extra button removed).
+- Dates follow the language; checklist sentence fixed; hotel check-in/out translated; review heading unnumbered; softer amount focus ring; decorative footer removed.
+- Member rows compact with add form below; duplicate member panel removed from Settings (its Link email button pointed at a section that no longer existed).
+- Home/Settle/Me read and save the account appearance preference.
+- No ledger, schema or permission change. Verified: tests, tsc, build, 375 and 1280 local checks, preference round trip. Not verified: real devices, invite and member views, dark mode on every page after these edits.
+- Verdict: KEEP.
+
+
 # Home/Settle/Me polish (2026-12-27)
 
 - A legacy global rule forced all text to 15px; it now skips .nx-root so Home, Settle and Me headline amounts show at their designed size.

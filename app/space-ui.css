@@ -210,3 +210,20 @@
  :root:root:root .plan-editor-sheet .plan-editor-body>.fields>:has([role=combobox],input:not([type=date]):not([type=time])),:root:root:root .plan-editor-sheet .plan-editor-body>.fields>:not(label){grid-column:1 / -1}
  :root:root:root .plan-editor-sheet .plan-editor-body>.fields input:is([type=date],[type=time]){min-width:0;width:100%;padding-inline:8px}}
 :root:root:root .workspace-app .settle-v2 article.settle-row .payment-person-trigger>strong{padding-left:0;margin-left:0!important}
+/* A soft focus ring on the big amount instead of a heavy box. */
+:root:root:root .workspace-editor-sheet .editor-form-header .hero-amount input:is(:focus,:focus-visible){outline:2px solid color-mix(in srgb,var(--primary) 30%,transparent)!important;outline-offset:0;box-shadow:none!important;border-color:transparent!important}
+:root:root:root .shell-header .app-home-link{display:grid;place-items:center;flex:none;min-width:44px;min-height:44px}
+/* Compact member rows: name and actions on one line, spending under the name. */
+:root:root:root .people-access .person-access-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 8px;align-items:center;padding:10px 0}
+:root:root:root .people-access .person-access-row>.person-identity{grid-column:1;grid-row:1;min-width:0}
+:root:root:root .people-access .person-access-row>button.secondary{grid-column:2/4!important;justify-self:end;margin:0!important;padding:0 10px}
+:root:root:root .people-access .person-access-row>button.secondary:nth-of-type(2){grid-row:1!important}
+:root:root:root .people-access .person-access-row>button.secondary:nth-of-type(3){grid-row:2!important}
+:root:root:root .people-access .person-access-row>div{grid-column:1;grid-row:2;padding:0 0 0 46px;display:flex;flex-wrap:wrap;gap:0 8px;margin:0}
+:root:root:root .people-access .person-access-row .no-access{display:none}
+:root:root:root .people-access .avatar{flex:none}
+/* Balance cards: no tall gaps, long name lists stay on two lines. */
+:root:root:root .workspace-app .money-home .home-balance{gap:6px;min-height:0}
+:root:root:root .workspace-app .money-home .home-balance>strong{margin:0}
+:root:root:root .workspace-app .money-home .home-balance>p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:0}
+:root:root:root .workspace-app .settle-v2 .settle-scope{margin-bottom:4px}
