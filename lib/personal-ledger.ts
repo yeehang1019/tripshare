@@ -152,7 +152,9 @@ export function salaryPlan(budgets: Pick<BudgetRow, 'month' | 'currency' | 'cate
   const setAside = mine.filter((b) => b.category.startsWith(PLAN_PREFIX)).sort((a, b) => b.amount - a.amount || a.category.localeCompare(b.category))
     .map((b) => ({ category: b.category, amount: b.amount, spent: null as number | null }));
   const assigned = [...spending, ...setAside].reduce((n, x) => n + x.amount, 0);
-  return { salary, income: summary.income, spending, setAside, assigned, left: salary - assigned };
+  const saved = setAside.reduce((n, x) => n + x.amount, 0);
+  // `left` is what the plan has not assigned; `balance` is what remains after set-asides and real spending.
+  return { salary, income: summary.income, spending, setAside, assigned, left: salary - assigned, spent: summary.spent, balance: salary - saved - summary.spent };
 }
 
 /** "20%" means 20 percent of the salary; anything else is read as an amount. Returns the text to save. */

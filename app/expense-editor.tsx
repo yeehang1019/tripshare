@@ -102,7 +102,9 @@ export default function ExpenseEditor({
   }
   const duplicateKeys=useMemo(()=>e.expenses.filter(x=>!x.deleted&&x.id!==initial.id).map(x=>{try{return {id:x.id,key:duplicateFingerprint(x,e.settlement)}}catch{return {id:x.id,key:''}}}),[e.expenses,e.settlement,initial.id]);
   const [duplicateApproved,setDuplicateApproved]=useState('');
-  let fingerprint='';try{fingerprint=duplicateFingerprint(b,e.settlement)}catch{}
+  // A blank name is saved as the category name, so an amount alone is enough to record.
+  const named=b.merchant.trim()?b:{...b,merchant:tr(b.category)};
+  let fingerprint='';try{fingerprint=duplicateFingerprint(named,e.settlement)}catch{}
   const duplicates=duplicateKeys.filter(x=>x.key&&x.key===fingerprint);
   const name = (id: string) => e.people.find((p) => p.id === id)?.name || id;
   const setPeople = (i: number, people: string[]) =>
@@ -128,14 +130,11 @@ export default function ExpenseEditor({
             (duplicates.length>0&&duplicateApproved!==fingerprint) ||
             !c ||
             !!error ||
-            !b.merchant.trim() ||
             (b.mode === "itemized" && b.receipt === null) ||
             (edit && !confirmed);
   const editorRoot=useRef<HTMLDivElement>(null);
   const saveIssue=badAmounts.length
     ? {message:tr('Fix the amount that could not be read.'),target:'amount-input',action:tr('Go to amount')}
-    : !b.merchant.trim()
-    ? {message:tr('Enter an expense name.'),target:'name',action:tr('Go to name')}
     : rateNeedsConfirm
     ? {message:tr('Enter the {a} → {b} exchange rate.',{a:b.currency,b:e.settlement}),target:'rate',action:tr('Go to exchange rate')}
     : b.mode==='itemized'&&b.receipt===null
@@ -187,11 +186,11 @@ export default function ExpenseEditor({
         </div>
         <div className="fields expense-details-fields">
 
-          <Field label={tr("What was it for?")} error={!b.merchant.trim()&&JSON.stringify(b)!==JSON.stringify(initial)?tr("Enter an expense name."):undefined}>
+          <Field label={tr("What was it for?")}>
             <input
               data-save-target="name"
               value={b.merchant}
-              placeholder={tr("Toll, 7-Eleven…")}
+              placeholder={tr('Leave blank to use “{name}”',{name:tr(b.category)})}
               onChange={(v) => {
                 const text = v.target.value,
                   previous = e.expenses
@@ -721,7 +720,7 @@ export default function ExpenseEditor({
         <button
           className="primary save"
           disabled={saveDisabled}
-          onClick={() => onSave(b)}
+          onClick={() => onSave(named)}
         >
           {busy ? tr("Saving…") : edit ? tr("Save changes") : tr("Save expense")} {!busy && <ArrowRight size={18}/>}
         </button>

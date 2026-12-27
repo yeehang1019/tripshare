@@ -32,16 +32,16 @@ function EntryForm({onClose,session,today,onSaved,initial,defaultCurrency}:Omit<
   const {t}=useT(),id=useMemo(()=>initial?.id||newId(),[initial]);
   const [kind,setKind]=useState(initial?.kind||'expense'),[amount,setAmount]=useState(initial?fromMinor(initial.amount,initial.currency):''),[currency,setCurrency]=useState(initial?.currency||defaultCurrency);
   const [title,setTitle]=useState(initial?.title||''),[category,setCategory]=useState(initial?.category||'餐饮'),[date,setDate]=useState(initial?.date||today),[note,setNote]=useState(initial?.note||'');
-  const [amountError,setAmountError]=useState(''),[titleError,setTitleError]=useState(''),[dateError,setDateError]=useState('');
+  const [amountError,setAmountError]=useState(''),[dateError,setDateError]=useState('');
+  const fallbackTitle=t(('cat.'+category) as MessageKey);
   const s=useSubmit(session,onSaved,onClose,'done.saved');
   const pickKind=(k:string)=>{setKind(k);if(k==='income'&&!INCOME_CATEGORIES.includes(category as never))setCategory('工资');if(k!=='income'&&!EXPENSE_CATEGORIES.includes(category as never))setCategory('其他')};
   function submit(){
-    let ok=true;setAmountError('');setTitleError('');setDateError('');
+    let ok=true;setAmountError('');setDateError('');
     try{toMinor(amount,currency)}catch(e){setAmountError(t(('err.'+codeOf(e)) as MessageKey));ok=false}
-    if(!title.trim()){setTitleError(t('err.title_invalid'));ok=false}
     if(!validDate(date)||(!initial&&date>today)){setDateError(t('err.date_future'));ok=false}
     if(!ok)return;
-    void s.run({action:initial?'edit':'add',id,title,amount,currency,kind,category,date,note,...(initial?{edit_version:transactionVersion(initial)}:{})});
+    void s.run({action:initial?'edit':'add',id,title:title.trim()||fallbackTitle,amount,currency,kind,category,date,note,...(initial?{edit_version:transactionVersion(initial)}:{})});
   }
   return <form onSubmit={e=>{e.preventDefault();submit()}} noValidate>
     <div className="nx-seg" role="group" aria-label={t('form.type')}>{['expense','income','refund'].map(k=><button type="button" key={k} aria-pressed={kind===k} onClick={()=>pickKind(k)}>{t(('kind.'+k) as MessageKey)}</button>)}</div>
@@ -49,7 +49,7 @@ function EntryForm({onClose,session,today,onSaved,initial,defaultCurrency}:Omit<
       <Field label={t('form.amount')} error={amountError}>{(id,d)=><input id={id} aria-describedby={d} aria-invalid={!!amountError} inputMode="decimal" autoComplete="off" autoFocus value={amount} onChange={e=>setAmount(e.target.value)} placeholder="0.00"/>}</Field>
       <Field label={t('form.currency')}>{id=><select id={id} value={currency} onChange={e=>setCurrency(e.target.value)}>{CURRENCIES.map(c=><option key={c}>{c}</option>)}</select>}</Field>
     </div>
-    <Field label={t('form.title')} error={titleError}>{(id,d)=><input id={id} aria-describedby={d} aria-invalid={!!titleError} value={title} maxLength={100} onChange={e=>setTitle(e.target.value)}/>}</Field>
+    <Field label={t('form.title')}>{id=><input id={id} value={title} maxLength={100} placeholder={fallbackTitle} onChange={e=>setTitle(e.target.value)}/>}</Field>
     <Cats kind={kind} value={category} onChange={setCategory}/>
     <Field label={t('form.date')} error={dateError}>{(id,d)=><input id={id} aria-describedby={d} type="date" max={initial?undefined:today} value={date} onChange={e=>setDate(e.target.value)}/>}</Field>
     <Field label={t('form.note')}>{id=><textarea id={id} value={note} maxLength={500} onChange={e=>setNote(e.target.value)}/>}</Field>

@@ -117,16 +117,14 @@ test('Trip overview action opens the current day in the trip timezone including 
  assert.equal(selected,today);
 });
 
-test('Expense save guidance focuses the missing name without attempting to save',async()=>{
+test('A blank expense name saves under the category name',async()=>{
  const {e,b}=fixture();e.expenses=[];b.merchant='';
- let saves=0;
- await mount(React.createElement(Editor,{event:e,initial:b,busy:false,stickyActions:true,onSave:async()=>{saves++;return true},onCancel(){}}));
+ let saved=null;
+ await mount(React.createElement(Editor,{event:e,initial:b,busy:false,stickyActions:true,onSave:async value=>{saved=value;return true},onCancel(){}}));
  const footer=document.querySelector('.expense-save-footer');
- assert.match(footer.textContent,/Enter an expense name/);
- assert.equal(footer.querySelector('.save').disabled,true);
- await click(footer.querySelector('.save-requirement-action'));
- assert.equal(document.activeElement,document.querySelector('[data-save-target="name"]'));
- assert.equal(saves,0);
+ assert.equal(footer.querySelector('.save').disabled,false);
+ await click(footer.querySelector('.save'));
+ assert.equal(saved.merchant,b.category);
 });
 
 test('Overview and both itineraries agree on the trip date around midnight and preserve manual day choice',async()=>{

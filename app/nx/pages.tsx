@@ -35,7 +35,7 @@ function Balances({balances,records,onOpen,onConfirm}:{balances:SpaceBalance[];r
       <Stat label={t('home.youOwe')} onOpen={onOpen}><MoneyLines tone="bad" items={totals.map(x=>({currency:x.currency,amount:x.pay}))}/></Stat>
       <Stat label={t('home.owedToYou')} onOpen={onOpen}><MoneyLines tone="good" items={totals.map(x=>({currency:x.currency,amount:x.receive}))}/></Stat>
     </div>
-    {missing.length>0&&<div className="nx-note" role="note">{t('home.unconfirmed',{n:missing.length})}<div className="nx-chips nx-missing">{missing.map(r=>onConfirm&&(r as BalanceRecord&{owner?:boolean}).owner?<WhoAmI key={r.id} record={r} onConfirm={onConfirm}/>:<a key={r.id} className="nx-chip" href={spaceHref(r.id,'settle')}>{r.data.name} ›</a>)}</div></div>}
+    {missing.length>0&&<details className="nx-note nx-unconfirmed"><summary>{t('home.unconfirmed',{n:missing.length})}</summary><div className="nx-chips nx-missing">{missing.map(r=>onConfirm&&(r as BalanceRecord&{owner?:boolean}).owner?<WhoAmI key={r.id} record={r} onConfirm={onConfirm}/>:<a key={r.id} className="nx-chip" href={spaceHref(r.id,'settle')}>{r.data.name} ›</a>)}</div></details>}
   </>;
 }
 

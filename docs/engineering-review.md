@@ -1082,3 +1082,10 @@ Tests: api-v2 and new return_to tests; full unit suite 338/342 on Windows (the 4
 Verification limits: CSS previewed on the live site by injection at 375/768/1280; markup changes (rail condition, inline settlement options, removed copy, buttons) not visible until published. No real device, screen reader or production D1 test. payable-projection must be re-run on Linux before publishing.
 
 Verdict: KEEP (all). IMPROVE LATER: audit placeholders still grow ~150 B each; Excel Audit Log shows details only for the newest 150 entries; 0013/0014 lack Drizzle snapshots (pre-existing pattern).
+
+## Actual salary balance, optional expense name, collapsed identity notice (2026-12-27)
+- Salary card adds salary minus set-asides minus recorded spending (own entries plus shared share); plan figures unchanged.
+- A blank expense/entry name is saved as the category name (personal and shared editors); recurring items still require a name.
+- Unconfirmed-identity notice on Home/Settle is a closed disclosure.
+- Verified: types, build, 347 tests; 375px local check of all three with a disposable QA Test entry. Not verified: real phone, dark mode, live data.
+Verdict: KEEP.

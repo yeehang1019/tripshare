@@ -41,6 +41,8 @@ export function SalaryPlan({shared=[],me,session,theme,currency,onCurrency,onSav
     <button type="button" className="nx-card nx-plan-head" onClick={()=>open(SALARY,plan.salary)}>
       <small>{t('plan.salary')}</small><b>{plan.salary?<Money amount={plan.salary} currency={currency}/>:t('plan.enter')}</b>
       {plan.salary>0&&<span className={plan.left<0?'nx-bad':'nx-muted'}>{t(plan.left<0?'plan.tooMuch':'plan.left')} <Money amount={Math.abs(plan.left)} currency={currency}/></span>}
+      {plan.salary>0&&<span className={'nx-actual '+(plan.balance<0?'nx-bad':'nx-good')}>{t(plan.balance<0?'plan.actualOver':'plan.actualLeft')} <Money amount={Math.abs(plan.balance)} currency={currency}/></span>}
+      {plan.salary>0&&<small>{t('plan.actualHint')}</small>}
     </button>
     {!plan.salary&&plan.income>0&&<button type="button" className="nx-btn" disabled={busy} onClick={()=>void run({action:'budget',month,currency,category:SALARY,amount:fromMinor(plan.income,currency)})}>{t('plan.useIncome')} <Money amount={plan.income} currency={currency}/></button>}
     {canCopy&&<button type="button" className="nx-btn" disabled={busy} onClick={()=>void run({action:'plan_copy',month,currency})}>{t('plan.copy')}</button>}

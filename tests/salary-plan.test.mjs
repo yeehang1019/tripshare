@@ -14,6 +14,8 @@ test('salary plan adds up set-asides and category budgets, and keeps every categ
   assert.equal(plan.salary, 500000);
   assert.equal(plan.assigned, 200000);
   assert.equal(plan.left, 300000);
+  assert.equal(plan.spent, 2100);
+  assert.equal(plan.balance, 500000 - 100000 - 2100);
   assert.deepEqual(plan.setAside, [{ category: 'plan:储蓄', amount: 100000, spent: null }]);
   assert.deepEqual(plan.spending.filter((x) => x.spent).map((x) => x.spent), [100, 200, 300, 400, 500, 600]);
 });

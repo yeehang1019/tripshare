@@ -41,7 +41,7 @@ test('Home and Settle show loading skeletons instead of zeros before data arrive
 test('Settle lists counterparties per space and warns about unconfirmed identity',()=>{
  const rec=[{id:'s',person:'p',data:{people:[{id:'p'}]}},{id:'u',person:'',data:{people:[{id:'p'}]}}];
  const html=wrap(React.createElement(pages.SettlePage,{spaces:{records:rec,balances:[{id:'s',name:'Trip',kind:'trip',currency:'THB',me:'YH',pay:1000,receive:300,owe:[{name:'ET',amount:1000}],owed:[{name:'YC',amount:300}]}]}}));
- assert.match(html,/你付给 ET/);assert.match(html,/YC 付给你/);assert.match(html,/THB 10\.00/);assert.match(html,/有 1 个空间还没确认/);assert.match(html,/group=s&amp;tab=settle/);
+ assert.match(html,/你付给 ET/);assert.match(html,/YC 付给你/);assert.match(html,/THB 10\.00/);assert.match(html,/1 个空间还没确认身份/);assert.match(html,/group=s&amp;tab=settle/);
 });
 test('Me overview: month totals, budget progress, accessible controls; records escape titles',()=>{
  const html=wrap(React.createElement(pages.MePage,{me:me(),initialTab:'overview',csvHref:'/api/me?format=csv',onEdit:noop,onOpenDue:noop,onRule:noop,onNewRule:noop,onBudget:noop,onSkip:noop,onRestore:noop,onRuleStatus:noop}));

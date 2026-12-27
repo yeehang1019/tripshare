@@ -81,7 +81,7 @@ export const zhSpace:Record<string,string>={
 'Receipt matched':'与小票一致','Shares add up exactly. Cent differences are handled automatically.':'各人份额加起来正好等于总额，分厘差额会自动处理。','Saving…':'保存中…','Save changes':'保存修改','Save expense':'保存',
 'Calculated total does not match receipt total':'计算总额和小票总额不一致',
 'Set up Agong before using it to pay.':'请先设置阿公钱，再用它付款。','Set the expense currency to {currency} to pay with Agong.':'要用阿公钱付款，请把账单币种改成 {currency}。','Agong has insufficient funds for this expense.':'阿公钱的余额不够支付这笔账。',
-'Fix the amount that could not be read.':'有一个金额无法识别，请修改。','Go to amount':'去改金额','Enter an expense name.':'请输入事由。','Go to name':'去填事由','Enter the {a} → {b} exchange rate.':'请输入 {a} → {b} 的汇率。','Go to exchange rate':'去填汇率',
+'Fix the amount that could not be read.':'有一个金额无法识别，请修改。','Go to amount':'去改金额','Leave blank to use “{name}”':'留空就用“{name}”','Enter the {a} → {b} exchange rate.':'请输入 {a} → {b} 的汇率。','Go to exchange rate':'去填汇率',
 'Enter the receipt total.':'请输入小票总额。','Go to receipt total':'去填总额','Check the calculation before saving.':'保存前请检查计算结果。','Review calculation':'查看计算','Confirm that you reviewed the updated split.':'请确认你已核对更新后的分摊。','Go to confirmation':'去确认','Review the possible duplicate.':'请检查可能重复的账单。','Go to duplicate':'去检查',
 // Expense list, filters, stream
 'Expenses':'记账','Activity|list':'记录','This month spending':'本月花费','This month':'本月','My share':'我的份额','Search expenses':'搜索账单','Search expenses…':'搜索账单…','Clear filters':'清除筛选','Show all expenses':'显示全部账单','View plan':'查看行程',
