@@ -242,3 +242,11 @@
 .login-expired{position:fixed;z-index:200;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));max-width:520px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:16px;background:#111216;color:#fff;box-shadow:0 10px 30px rgb(0 0 0/.3)}
 .login-expired>span{flex:1}
 .login-expired>button{min-height:44px;padding:0 16px;border-radius:999px;border:0;background:#fff;color:#111216;font-weight:600}
+
+/* Same four destinations as the overview screens, at the top of a space's sidebar. */
+.sidebar-global{display:flex;flex-direction:column;gap:2px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.sidebar-global>a{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:12px;color:var(--muted);text-decoration:none;font-size:14px}
+.sidebar-global>a:hover{background:var(--surface-soft)}
+.sidebar-current{padding:0 12px;font-weight:650;font-size:14px;overflow-wrap:anywhere}
+.profile-panel .nx-root{background:none}
+.money-nav-shell .group-filter{display:none}

@@ -6,7 +6,8 @@ import {sharedRows} from '@/lib/shared-spend';
 import {addTargets} from '@/lib/add-targets';
 import {lastPaid,formatMoney,fromMinor} from '@/lib/personal-ledger';
 import type {OccurrenceRow,RuleRow,TransactionRow} from '@/lib/personal-ledger';
-import {languages,type MessageKey} from '@/lib/i18n';
+import {type MessageKey} from '@/lib/i18n';
+import {AccountSettings,type Mode} from '../account-settings';
 import {callIfChanged,call,ApiError,type MeData} from './api';
 import {LangProvider,useT} from './i18n';
 import {BudgetSheet,EntrySheet,RuleSheet,SettleSheet} from './forms';
@@ -22,7 +23,6 @@ type Section='home'|'spaces'|'settle'|'me';
 const sections:Section[]=['home','spaces','settle','me'];
 const icons={home:House,spaces:LayoutGrid,settle:ArrowLeftRight,me:UserRound};
 const MODE_KEY='tripshare_nx_mode';
-type Mode='system'|'light'|'dark';
 
 export default function GlobalApp(props:{email:string;session:string}){return <LangProvider><Shell {...props}/></LangProvider>}
 
@@ -32,8 +32,6 @@ function Shell({email,session}:{email:string;session:string}){
   const [spaces,setSpaces]=useState<{records:any[];balances:ReturnType<typeof spaceBalances>;canCreate?:boolean}|null>(null),[me,setMe]=useState<MeData|null>(null);
   const [problem,setProblem]=useState(''),[toast,setToast]=useState('');
   const [entry,setEntry]=useState<{open:boolean;row?:TransactionRow}>({open:false}),[rule,setRule]=useState<{open:boolean;row?:RuleRow}>({open:false});
-  const [installHelp,setInstallHelp]=useState(false),[exporting,setExporting]=useState(false);
-  const exportAll=async()=>{setExporting(true);try{const [spaces,personal]=await Promise.all([call<unknown>('/api/trips',session),call<unknown>('/api/me',session)]);const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),email,spaces,personal},null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tripshare-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);setToast(t('profile.exported'))}catch(e){setProblem(errorText(e))}finally{setExporting(false)}};
   const [settle,setSettle]=useState<OccurrenceRow|null>(null),[budget,setBudget]=useState<{category:string;currency:string}|null>(null),[menu,setMenu]=useState(false);
 
   // A "#invite=" link lands on Home because the server never sees the fragment; hand it to the join screen.
@@ -43,6 +41,7 @@ function Shell({email,session}:{email:string;session:string}){
     addEventListener('popstate',read);return()=>removeEventListener('popstate',read)},[]);
   useEffect(()=>{void call<{mode:string;lightingExplicit:boolean}>('/api/preferences',session).then(p=>{if(!p.lightingExplicit)return;setMode(p.mode==='night'?'dark':p.mode as Mode);localStorage.setItem('tripshare-theme',p.mode);localStorage.setItem('tripshare-lighting-explicit','1')}).catch(()=>{})},[session]);
   const saveMode=(m:Mode)=>{void call<{palette:string;motion:string}>('/api/preferences',session).then(p=>call('/api/preferences',session,{palette:p.palette,motion:p.motion,mode:m==='dark'?'night':m,lightingChanged:true})).catch(e=>setToast(errorText(e)))};
+  const chooseMode=(m:Mode)=>{setMode(m);saveMode(m);localStorage.setItem('tripshare-theme',m==='dark'?'night':m);localStorage.setItem('tripshare-lighting-explicit','1');if(m==='system')localStorage.removeItem(MODE_KEY);else localStorage.setItem(MODE_KEY,m)};
   const go=useCallback((next:string)=>{const s=next as Section;setSection(s);const url=new URL(location.href);url.searchParams.set('section',s);history.pushState(null,'',url);window.scrollTo({top:0})},[]);
 
   const spacesTag=useRef('');
@@ -108,11 +107,7 @@ function Shell({email,session}:{email:string;session:string}){
     <BudgetSheet theme={theme} session={session} onSaved={saved} open={!!budget} month={today.slice(0,7)} currency={budget?.currency||'MYR'} category={budget?.category||'all'}
       current={me?.budgets.find(b=>b.month===today.slice(0,7)&&b.currency===budget?.currency&&b.category===budget?.category)?.amount||0} onClose={()=>setBudget(null)}/>
     <Sheet open={menu} onClose={()=>setMenu(false)} theme={theme} title={t('profile.title')}>
-      <p className="nx-note">{email}</p>
-      <div className="nx-field"><label>{t('profile.language')}</label><div className="nx-seg" role="group">{languages.map(l=><button key={l.id} aria-pressed={lang===l.id} onClick={()=>setLang(l.id)}>{l.label}</button>)}</div></div>
-      <div className="nx-field"><label>{t('profile.appearance')}</label><div className="nx-seg" role="group">{(['system','light','dark'] as Mode[]).map(m=><button key={m} aria-pressed={mode===m} onClick={()=>{setMode(m);saveMode(m);localStorage.setItem('tripshare-theme',m==='dark'?'night':m);localStorage.setItem('tripshare-lighting-explicit','1');if(m==='system')localStorage.removeItem(MODE_KEY);else localStorage.setItem(MODE_KEY,m)}}>{t(('profile.'+m) as MessageKey)}</button>)}</div></div>
-      <div className="nx-field"><button className="nx-btn" onClick={()=>setInstallHelp(v=>!v)}>{t('profile.install')}</button>{installHelp&&<p className="nx-note">{t('profile.installHelp')}</p>}</div>
-      <div className="nx-field"><button className="nx-btn" disabled={exporting} onClick={()=>void exportAll()}>{exporting?t('profile.exporting'):t('profile.export')}</button><p className="nx-note">{t('profile.exportHelp')}</p></div>
+      <AccountSettings lang={lang} setLang={setLang} mode={mode} onMode={chooseMode} email={email} session={session}/>
       <div className="nx-sheet-foot"><button className="nx-btn" onClick={()=>setMenu(false)}>{t('common.close')}</button></div>
     </Sheet>
     <Toast message={toast} onDone={()=>setToast('')}/>

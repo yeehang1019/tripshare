@@ -13,7 +13,7 @@ import {readRoute,writeRoute,navLabel} from '@/lib/navigation';
 import {groupCache} from '@/lib/group-cache';
 import {outstandingSummary,outstandingText} from '@/lib/settlement-outstanding';
 import { useEffect, useState, useRef, useMemo } from "react";
-import {Plus, Check as CheckIcon, HandCoins, UserRound, LayoutDashboard, MapPinned, ReceiptText, Settings2, ShieldCheck, Palette} from "lucide-react";
+import {Plus, Check as CheckIcon, HandCoins, UserRound, LayoutDashboard, MapPinned, ReceiptText, Settings2, ShieldCheck} from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   AlertDialog,
@@ -42,6 +42,7 @@ import {isTripSection,workspaceDestinations,resolveSpaceRoute,type Space} from "
 import {PanelRight} from "lucide-react";
 import CreateShell from "./create-shell";
 import {inviteToken as readInvite} from "@/lib/invite-link";
+import {AccountSettingsEmbed} from "./account-settings";
 import {AppearancePanel,ShellHeader,WorkspaceChrome,completeThemes,monthBounds} from "./workspace-design";
 import {useWorkspace, TemplateShelf, PersonalHub, TravelFunding, feedback} from "./experience";
 import SimpleItinerary from './simple-itinerary';
@@ -97,7 +98,7 @@ export default function TripApp({ authenticatedEmail = "", authenticatedAccount 
     } | null>(null);
   const groupDirectory=useRef<RecordT[]>([]),groupMemory=useRef(new Map<string,{record:RecordT;etag:string}>());
   const diskCache=useRef<ReturnType<typeof groupCache>|null>(null),cachePending=useRef(false);
-  const {tr}=useTr();
+  const {tr,lang,setLang}=useTr();
   const [allGroupsLoaded,setAllGroupsLoaded]=useState(false),[allGroupsBusy,setAllGroupsBusy]=useState(false);
   const responseCache=useRef<{etag:string;snapshot:any;session:string}|null>(null);
   const loading=useRef<Promise<any>|null>(null);
@@ -214,7 +215,7 @@ export default function TripApp({ authenticatedEmail = "", authenticatedAccount 
     return stopLighting;
   }, [motionMode, palette, theme,workspace.data.style,workspace.data.haptics]);
   function saveAppearance(nextPalette: PaletteName, nextTheme: ThemeMode, nextMotion: MotionMode, lightingChanged=false) {
-    if(lightingChanged){lightingTouched.current=true;localStorage.setItem("tripshare-lighting-explicit","1");localStorage.setItem("tripshare_nx_mode",theme==="night"?"dark":theme)}
+    if(lightingChanged){lightingTouched.current=true;localStorage.setItem("tripshare-lighting-explicit","1");localStorage.setItem("tripshare_nx_mode",nextTheme==="night"?"dark":nextTheme)}
     appearanceTouched.current=true;
     setPalette(nextPalette);
     setTheme(nextTheme);
@@ -554,9 +555,9 @@ setPlannerDirty(false);setTemplateDirty(false);
   function homeCharts(){const allBills=e!.expenses.filter(b=>!b.deleted);return <HomeCharts owner={!!rec.owner} category={donut(false,allBills)} daily={bars('date',false,allBills)} categoryBars={bars('category',false,allBills)} upfront={()=><div className="bars">{Object.entries(sum!.people).map(([id,p])=><p className="split-row" key={id}><span>{name(id)}</span><b>{fmt(p.paid)}</b></p>)}</div>}/>}
 
   const invitationFlow=<div className="invitation-flow">{invitePrompt&&<section className="panel invitation-prompt"><h2>{tr('Join your friends')}</h2><p>{tr('Join using the name selected for you. You\'ll see your own spending and payments.')}</p><button className="primary" disabled={busy} onClick={async()=>{if(await send("acceptInvite",{token:inviteToken})){setInvitePrompt(false);setInviteToken("");setNotice("Joined.")}}}>{trNow('Accept as')}{' '}{user}</button><button className="secondary" onClick={()=>{setInvitePrompt(false);setInviteToken("")}}>{tr('Dismiss')}</button></section>}</div>;
-  const shellHeader=<ShellHeader name={e?.name||'TripShare'} records={spaceRecords} selected={rec?.id||''} onGroup={choose} onCreateTrip={loaded&&canCreateEvents?()=>startNewEvent('trip'):undefined} onCreateMoney={loaded&&canCreateEvents?()=>startNewEvent('daily'):undefined} spaceDetails={tab==='Expenses'&&focusExpense&&<button type="button" className="icon-button space-details-toggle" onClick={()=>setDetailsOpen(!railOpen)} aria-label={tr("Space details")} aria-expanded={railOpen} aria-controls="workspace-context-rail"><PanelRight size={18} aria-hidden="true"/></button>} profile={<><div className="profile-identity"><UserRound size={28}/><div><b>{user||trNow('Read-only')}</b><p>{rec?.owner?trNow('Owner'):rec?.personal?trNow('Member'):trNow('Admin')}</p></div></div>{e&&rec?.owner&&<Field label={tr("Viewing")}><Pick label={tr("Viewing member")} value={me} options={e.people} onChange={person=>{setMe(person);localStorage.setItem('tripshare-person-'+rec.id,person)}}/>{me&&me!==rec.person&&<button className="secondary" disabled={workspace.busy} onClick={async()=>{if(await workspace.save({action:'selfMember',group:rec.id,person:me}))await load(true)}}>{tr('Confirm this member is me')}</button>}{!rec.person&&<small>{tr('Your identity is unconfirmed. Choose your own name and confirm.')}</small>}</Field>}<button className="secondary" onClick={()=>setAppearanceOpen(true)}><Palette size={18}/>{tr('Appearance')}</button></>}/>;
+  const shellHeader=<ShellHeader name={e?.name||'TripShare'} records={spaceRecords} selected={rec?.id||''} onGroup={choose} onCreateTrip={loaded&&canCreateEvents?()=>startNewEvent('trip'):undefined} onCreateMoney={loaded&&canCreateEvents?()=>startNewEvent('daily'):undefined} spaceDetails={tab==='Expenses'&&focusExpense&&<button type="button" className="icon-button space-details-toggle" onClick={()=>setDetailsOpen(!railOpen)} aria-label={tr("Space details")} aria-expanded={railOpen} aria-controls="workspace-context-rail"><PanelRight size={18} aria-hidden="true"/></button>} profile={<><div className="profile-identity"><UserRound size={28}/><div><b>{user||trNow('Read-only')}</b><p>{rec?.owner?trNow('Owner'):rec?.personal?trNow('Member'):trNow('Admin')}</p></div></div>{e&&rec?.owner&&<Field label={tr("Viewing")}><Pick label={tr("Viewing member")} value={me} options={e.people} onChange={person=>{setMe(person);localStorage.setItem('tripshare-person-'+rec.id,person)}}/>{me&&me!==rec.person&&<button className="secondary" disabled={workspace.busy} onClick={async()=>{if(await workspace.save({action:'selfMember',group:rec.id,person:me}))await load(true)}}>{tr('Confirm this member is me')}</button>}{!rec.person&&<small>{tr('Your identity is unconfirmed. Choose your own name and confirm.')}</small>}</Field>}<AccountSettingsEmbed hideEmail={user===authenticatedEmail} lang={lang} setLang={setLang} email={authenticatedEmail} session={authenticatedSession} mode={theme==='night'?'dark':theme} onMode={m=>saveAppearance(palette,m==='dark'?'night':m,motionMode,true)}/></>}/>;
   const chrome=<WorkspaceChrome records={spaceRecords} selected={rec?.id||""} onGroup={choose} onAppearance={()=>setAppearanceOpen(true)} onNavigate={navigate} destinations={rec?.owner?destinations.filter(item=>item!=="Simple itinerary"):destinations} tab={tab} style={workspace.data.style} palette={paletteLabels[palette]} event={e} member={!!rec?.personal} railOpen={railOpen} onRailClose={()=>setDetailsOpen(false)} space={space} selectedDetail={tab==='Expenses'&&focusExpense&&e&&filtered.some(b=>b.id===focusExpense)?<><button className="text-button" onClick={()=>{const id=focusExpense;setFocusExpense('');requestAnimationFrame(()=>document.querySelector<HTMLElement>('[data-expense-id="'+CSS.escape(id)+'"]')?.focus()||document.querySelector<HTMLElement>('.expense-stream')?.focus())}}>{tr('Close details')}</button>{expenseRows(filtered.filter(b=>b.id===focusExpense),false,true)}</>:undefined}/>;
-  const appearance=<AppearancePanel open={appearanceOpen} onOpenChange={setAppearanceOpen} workspace={workspace} palette={palette} labels={paletteLabels} mode={theme} motion={motionMode} shared={false} onChange={(p,m,v,changed)=>saveAppearance(p as PaletteName,m as ThemeMode,v as MotionMode,changed)}/>;
+  const appearance=<AppearancePanel email={authenticatedEmail} session={authenticatedSession} open={appearanceOpen} onOpenChange={setAppearanceOpen} workspace={workspace} palette={palette} labels={paletteLabels} mode={theme} motion={motionMode} shared={false} onChange={(p,m,v,changed)=>saveAppearance(p as PaletteName,m as ThemeMode,v as MotionMode,changed)}/>;
   const moneyReviews=<>
     {supplierBill&&<SupplierPayment key={supplierBill.expense.id} expense={supplierBill.expense} event={rec.entryContext||e!} busy={busy} onCancel={()=>setSupplierBill(null)} onSave={async entity=>{if(await send('expense',{entity,revision:supplierBill.revision})){setNotice('Payment saved.');celebrateSave('Payment saved.','payment');return true}return false}}/>}
     {expenseConflict&&<ExpenseConflict key={expenseConflict.record.revision+expenseConflict.mine.id} base={expenseConflict.base} mine={expenseConflict.mine} latest={expenseConflict.latest} event={expenseConflict.record.entryContext||expenseConflict.record.data} onCancel={()=>setExpenseConflict(null)} onApply={entity=>{

@@ -1107,3 +1107,9 @@ Verdict: KEEP.
 - Service worker (network first) saves page shells, built files and the latest reads; a notice says when a saved copy is shown. Writes are never intercepted. Saved data is cleared on account change and sign-out. This device now keeps a copy of viewed space data.
 - Verified: types, build, 348 tests; headless Edge at 390px against the built app with the server cut off (home, settle, a space; write fails; recovery). Not verified: iPhone/Android, live Cloudflare Access expiry. A space never opened on the device cannot be opened offline.
 Verdict: KEEP.
+
+## One menu and one set of destinations (2026-12-27)
+- Overview screens and space screens now use the same account menu (language, appearance, install, export); the separate Glass/Neon tiles are gone. A space sidebar starts with Home, Spaces, Settle, Me. Removed the search box whose list was hidden.
+- Not done: the space screens are still a separate code path with their own styles and page layouts; merging those remains open. Ledger, API and data are unchanged.
+- Verified: types, build, 348 tests, local check at 375/1280 of the menu, dark/light and language across both. Not verified: real phones, member-only accounts.
+Verdict: KEEP; page-level merge IMPROVE LATER.
