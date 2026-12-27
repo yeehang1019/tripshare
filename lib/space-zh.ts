@@ -937,4 +937,5 @@ export const zhSpace:Record<string,string>={
  "Review":"核对",
  "Check-in|hotel":"入住",
  "time not set":"时间未定",
+ 'Create trip':'建立旅行','Create space':'建立账本',
 };

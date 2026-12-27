@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {House,LayoutGrid,Plus,ArrowLeftRight,UserRound} from 'lucide-react';
 import {spaceBalances} from '@/lib/space-balances';
+import {addTargets} from '@/lib/add-targets';
 import {formatMoney,fromMinor} from '@/lib/personal-ledger';
 import type {OccurrenceRow,RuleRow,TransactionRow} from '@/lib/personal-ledger';
 import {languages,type MessageKey} from '@/lib/i18n';
@@ -50,6 +51,7 @@ function Shell({email,session}:{email:string;session:string}){
   const saved=useCallback((message:MessageKey)=>{setToast(t(message));void loadMe()},[loadMe,t]);
   const perform=useCallback(async(body:unknown,message:MessageKey)=>{try{await call('/api/me',session,body);saved(message)}catch(e){setToast(errorText(e));void loadMe()}},[session,saved,loadMe]);
   const theme=mode;
+  const [chooser,setChooser]=useState(false);
   const confirmMe=useCallback(async(group:string,person:string)=>{try{const w=await call<{revision:number}>('/api/workspace',session);await call('/api/workspace',session,{action:'selfMember',group,person,revision:w.revision});await loadSpaces()}catch(e){setToast(errorText(e))}},[session,loadSpaces]);
   const confirmAll=useCallback(async(rows:OccurrenceRow[])=>{
     const sums=new Map<string,number>();for(const o of rows)if(o.kind!=='income')sums.set(o.currency,(sums.get(o.currency)||0)+o.amount);
@@ -59,6 +61,8 @@ function Shell({email,session}:{email:string;session:string}){
   },[session,loadMe,t]);
   const today=me?.today||new Date().toISOString().slice(0,10);
   const common={theme,session,today,onSaved:saved};
+  const targets=addTargets<any>(spaces?.records||[],today);
+  const startAdd=()=>targets.rows.length?setChooser(true):setEntry({open:true});
   const currencyGuess=useMemo(()=>me?.transactions[0]?.currency||'MYR',[me]);
   const title=t(('nav.'+section) as MessageKey);
 
@@ -66,7 +70,7 @@ function Shell({email,session}:{email:string;session:string}){
     <div className="nx-layout">
       <nav className="nx-side" aria-label={t('nav.label')}><div className="nx-brand">{trNow('TripShare')}</div>
         {sections.map(s=>{const Icon=icons[s];return <button key={s} aria-current={section===s?'page':undefined} onClick={()=>go(s)}><Icon/>{t(('nav.'+s) as MessageKey)}</button>})}
-        <button className="nx-add" onClick={()=>setEntry({open:true})}><Plus/>{t('entry.add')}</button></nav>
+        <button className="nx-add" onClick={startAdd}><Plus/>{t('entry.add')}</button></nav>
       <main className="nx-main" id="main">
         <div className="nx-top" role="banner"><h1>{title}</h1><button className="nx-avatar" onClick={()=>setMenu(true)} aria-label={t('profile.open')}>{initials(email)}</button></div>
         {problem&&<p className="nx-note nx-bad" role="alert">{problem} <button className="nx-link" onClick={()=>{setProblem('');void loadSpaces();void loadMe()}}>{t('common.retry')}</button></p>}
@@ -80,9 +84,16 @@ function Shell({email,session}:{email:string;session:string}){
     </div>
     <nav className="nx-bar-nav" aria-label={t('nav.label')}>
       {sections.slice(0,2).map(s=>{const Icon=icons[s];return <button key={s} aria-current={section===s?'page':undefined} onClick={()=>go(s)}><Icon/>{t(('nav.'+s) as MessageKey)}</button>})}
-      <button className="nx-plus" aria-label={t('entry.add')} onClick={()=>setEntry({open:true})}><Plus/></button>
+      <button className="nx-plus" aria-label={t('entry.add')} onClick={startAdd}><Plus/></button>
       {sections.slice(2).map(s=>{const Icon=icons[s];return <button key={s} aria-current={section===s?'page':undefined} onClick={()=>go(s)}><Icon/>{t(('nav.'+s) as MessageKey)}</button>})}
     </nav>
+    <Sheet open={chooser} onClose={()=>setChooser(false)} theme={theme} title={t('entry.where')}>
+      <div className="nx-card nx-list">
+        {targets.rows.map(r=><a key={r.id} className="nx-row nx-target" href={'/?group='+encodeURIComponent(r.id)+'&tab=expenses&add=1'}><span className="nx-t"><b data-no-translate>{r.data.name}</b><small>{t(r.id===targets.current?'entry.now':'entry.split')}</small></span><span aria-hidden="true">›</span></a>)}
+        <button type="button" className="nx-row nx-target" onClick={()=>{setChooser(false);setEntry({open:true})}}><span className="nx-t"><b>{t('entry.personal')}</b><small>{t('entry.personalHint')}</small></span><span aria-hidden="true">›</span></button>
+      </div>
+      <div className="nx-sheet-foot"><button className="nx-btn" onClick={()=>setChooser(false)}>{t('common.cancel')}</button></div>
+    </Sheet>
     <EntrySheet {...common} open={entry.open} initial={entry.row} defaultCurrency={currencyGuess} onClose={()=>setEntry({open:false})}/>
     <RuleSheet {...common} open={rule.open} initial={rule.row} onClose={()=>setRule({open:false})}/>
     <SettleSheet {...common} open={!!settle} occurrence={settle} onClose={()=>setSettle(null)}/>

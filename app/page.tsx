@@ -7,7 +7,7 @@ import {createTripShareSession} from './session';
 export const dynamic='force-dynamic';
 export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
   const incoming=await searchParams,params=new URLSearchParams();
-  for(const key of ['space','group','simple','activity','tab','view','section','new','invite']){const value=incoming?.[key];if(typeof value==='string'&&value.length<=200)params.set(key,value);}
+  for(const key of ['space','group','simple','activity','tab','view','section','new','invite','add']){const value=incoming?.[key];if(typeof value==='string'&&value.length<=200)params.set(key,value);}
   const returnTo=params.size?'/?'+params.toString():'/';
   const user=await getChatGPTUser();
   if(!user)return <PublicLanding returnTo={returnTo}/>;

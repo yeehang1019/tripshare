@@ -40,6 +40,7 @@ import MotionLayer from "./motion-layer";
 import {PeopleAccess} from "./collaboration";
 import {isTripSection,workspaceDestinations,resolveSpaceRoute,type Space} from "./space-navigation";
 import {PanelRight} from "lucide-react";
+import CreateShell from "./create-shell";
 import {inviteToken as readInvite} from "@/lib/invite-link";
 import {AppearancePanel,ShellHeader,WorkspaceChrome,completeThemes,monthBounds} from "./workspace-design";
 import {useWorkspace, TemplateShelf, PersonalHub, TravelFunding, feedback} from "./experience";
@@ -515,9 +516,14 @@ setPlannerDirty(false);setTemplateDirty(false);
   function openPreparedExpense(entity:Expense){const run=()=>{setDraftRevision(rec?.revision||0);billDirty.current=false;setBill(entity);setEditorEpoch(n=>n+1)};if(billDirty.current)setConfirm({title:"Replace your unsaved changes?",description:"Your current draft will be replaced.",run});else run()}
   function requestAdd(){if(editing.current){setConfirm({title:"Replace your unsaved changes?",description:"Your unsaved changes will be discarded before starting a new expense.",run:()=>{clearUnsavedInput();add()}})}else add()}
   function startNewEvent(kind:'trip'|'daily'){
-    const run=()=>{clearUnsavedInput();setCreating(true);setSettings({...newEvent(),kind});setTab('Settings')};
+    const run=()=>{clearUnsavedInput();setCreating(true);setSettings({...newEvent(),kind});if(!rec)setTab('Settings')};
     if(editing.current)setConfirm({title:'Create a new space?',description:'Your current input will be discarded. Saved trips and bills will stay unchanged.',run});else run();
   }
+  // Cancelling a form that was opened from the Spaces page returns there.
+  function cancelSpaceForm(){setSettings(null);setCreating(false);setTemplateSource(null);if(newRequested.current)window.location.assign('/?section=spaces')}
+  // `?add=1` (from the big + on Home) opens the expense form once the space is loaded.
+  const addRequested=useRef(false);
+  useEffect(()=>{if(addRequested.current||!loaded||!rec)return;const url=new URL(window.location.href);if(url.searchParams.get('add')!=='1'||url.searchParams.get('group')!==rec.id)return;addRequested.current=true;url.searchParams.delete('add');history.replaceState(history.state,'',url);if(rec.owner||can('addExpense'))requestAdd()},[loaded,rec]);
   // `?new=trip|group` (from the Spaces page) opens the create-space form once, then clears the parameter.
   const newRequested=useRef(false);
   useEffect(()=>{if(newRequested.current||false||!loaded||!canCreateEvents)return;const want=new URLSearchParams(window.location.search).get('new');if(want!=='trip'&&want!=='group')return;newRequested.current=true;const url=new URL(window.location.href);url.searchParams.delete('new');history.replaceState(history.state,'',url);startNewEvent(want==='trip'?'trip':'daily')},[loaded,canCreateEvents]);
@@ -683,7 +689,7 @@ setPlannerDirty(false);setTemplateDirty(false);
             {tab === "My spending" && <details className="focus-analytics"><summary>{tr('Across all spaces')}</summary>{spendingOverview()}</details>}
 
             {((canCreateEvents && (!e || creating)) || (rec?.owner && !!settings)) && (
-              <section className="panel">
+              <CreateShell modal={creating&&!!e} title={settings?.kind==='daily'?trNow('New Money space'):trNow('New Trip')} onClose={cancelSpaceForm}>
                 <h2>
                   {creating || !e
                     ? settings?.kind==='daily'?trNow('New Money space'):trNow('New Trip')
@@ -841,15 +847,12 @@ setPlannerDirty(false);setTemplateDirty(false);
                             }
                           }}
                         >
-                          {tr('Save event')}
+                          {creating||!e?(s.kind==='trip'?tr('Create trip'):tr('Create space')):tr('Save event')}
                         </button>
                         {e && (
                           <button
                             className="secondary"
-                            onClick={() => {
-                              setSettings(null);
-                              setCreating(false);setTemplateSource(null);
-                            }}
+                            onClick={cancelSpaceForm}
                           >
                             {tr('Cancel')}
                           </button>
@@ -858,7 +861,7 @@ setPlannerDirty(false);setTemplateDirty(false);
                     </>
                   );
                 })()}
-              </section>
+              </CreateShell>
             )}
             {!e && !canCreateEvents && loaded && (
               <section className="panel empty">

@@ -32,3 +32,20 @@ test('invite links survive a sign-in redirect and old fragment links still work'
   assert.equal(inviteToken('','#invite=old'),'old');
   assert.equal(inviteToken('?tab=home',''),'');
 });
+
+test('the big + offers shared spaces the person may add to, the trip happening now first',async()=>{
+  const {addTargets}=await vite.ssrLoadModule('/lib/add-targets.ts');
+  const space=(id,extra,data={})=>({id,data:{name:id,kind:'daily',currency:'MYR',people:[],expenses:[],payments:[],activities:[],...data},...extra});
+  const records=[space('house',{owner:true}),space('readonly',{owner:false,permissions:[]}),space('trip',{owner:false,permissions:['addExpense']},{kind:'trip',start:'2026-12-27',end:'2026-12-30'})];
+  const targets=addTargets(records,'2026-12-27');
+  assert.equal(targets.current,'trip');
+  assert.deepEqual(targets.rows.map(r=>r.id),['trip','house']);
+});
+
+test('an expired sign-in is told apart from having no network',async()=>{
+  const {loginExpired}=await vite.ssrLoadModule('/lib/login-check.ts');
+  assert.equal(await loginExpired(async()=>({type:'opaqueredirect',status:0})),true);
+  assert.equal(await loginExpired(async()=>({type:'basic',status:401})),true);
+  assert.equal(await loginExpired(async()=>({type:'basic',status:200})),false);
+  assert.equal(await loginExpired(async()=>{throw new TypeError('offline')}),false);
+});

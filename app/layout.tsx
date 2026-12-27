@@ -3,6 +3,7 @@ import "./globals.css";
 import "./overrides.css";
 import "./space-ui.css";
 import DeviceLighting from "./device-lighting";
+import LoginGuard from "./login-guard";
 
 export const metadata: Metadata = {
   title: "TripShare · Trip & Money",
@@ -47,7 +48,7 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
       </head>
-      <body className="antialiased"><DeviceLighting/>{children}</body>
+      <body className="antialiased"><DeviceLighting/>{children}<LoginGuard/></body>
     </html>
   );
 }

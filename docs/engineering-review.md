@@ -1,3 +1,12 @@
+# Add target, expired sign-in, new space dialog (2026-12-27)
+
+- The Home + now asks where to add: a shared space (trip in progress first, only spaces the person may add to) or the personal ledger.
+- An expired Cloudflare Access session showed only a network error. A guard probes without following redirects and offers to sign in again; it stays quiet unless the page had a working session first.
+- Creating a space from an existing one opens its own dialog; buttons say Create trip / Create space; cancel returns to Spaces.
+- No API, ledger, schema or permission change. Verified locally at 375 and desktop with a proxy imitating the sign-in redirect. Not verified against a real expired Access session.
+- Verdict: KEEP.
+
+
 # Friend access fixes (2026-12-27)
 
 - Invite links opened the new Home, which ignored them. New links use a query parameter (Cloudflare Access sign-in can drop a fragment); old #invite= links are forwarded to the join screen.
