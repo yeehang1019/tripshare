@@ -219,7 +219,7 @@ body{background-image:radial-gradient(45% 35% at 15% 10%,var(--blob-purple),tran
 /* ==== ui-corrections (merged, original load order) ==== */
 /* Shared legibility and target tokens. Financial values remain presentation only. */
 :root{--fs-xs:12px;--fs-sm:13px;--fs-body:15px;--fs-amount:15px}
-body :where(*){font-size:var(--fs-body)!important}
+body :where(*:not(.nx-root *)){font-size:var(--fs-body)!important}
 body :is(small,kbd,.eyebrow,.bill-count-badge,.expense-date h3,.payment-progress-caption,.notification-bell>span,.sidebar-workspace-label,.sidebar-section,.amount-currency){font-size:var(--fs-xs)!important}
 body :is(h1){font-size:28px!important}body :is(h2){font-size:20px!important}body :is(h3){font-size:17px!important}
 body :is(.animated-amount,.amount-number,.stream-money b,.expense-date strong){font-size:max(var(--fs-amount),1em)!important}

@@ -1,3 +1,12 @@
+# Home/Settle/Me polish (2026-12-27)
+
+- A legacy global rule forced all text to 15px; it now skips .nx-root so Home, Settle and Me headline amounts show at their designed size.
+- The unconfirmed-identity notice links to each affected space.
+- Trip Settle up amounts align with names; install splash/title colours match the current theme.
+- Presentation only. Verified: tests, tsc, build, 375px local check. Not verified: dark mode, desktop width, real devices, installed splash.
+- Verdict: KEEP.
+
+
 # Home trip shortcut (2026-12-27)
 
 - Home shows the current, else next, else last trip with direct Itinerary / Expenses / Settle up links.

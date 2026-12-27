@@ -13,13 +13,13 @@ type SpacesState={records:(BalanceRecord&SpaceRow)[];balances:SpaceBalance[]};
 const spaceHref=(id:string,tab='home')=>`/?group=${encodeURIComponent(id)}&tab=${tab}`;
 
 function Balances({balances,records}:{balances:SpaceBalance[];records:BalanceRecord[]}){
-  const {t}=useT(),totals=balanceTotals(balances),missing=unconfirmedSpaces(records,balances).length;
+  const {t}=useT(),totals=balanceTotals(balances),missing=unconfirmedSpaces(records,balances);
   return <>
     <div className="nx-pair">
       <div className="nx-card nx-stat"><small>{t('home.youOwe')}</small><MoneyLines tone="bad" items={totals.map(x=>({currency:x.currency,amount:x.pay}))}/></div>
       <div className="nx-card nx-stat"><small>{t('home.owedToYou')}</small><MoneyLines tone="good" items={totals.map(x=>({currency:x.currency,amount:x.receive}))}/></div>
     </div>
-    {missing>0&&<p className="nx-note" role="note">{t('home.unconfirmed',{n:missing})}</p>}
+    {missing.length>0&&<div className="nx-note" role="note">{t('home.unconfirmed',{n:missing.length})}<div className="nx-chips nx-missing">{missing.map(r=><a key={r.id} className="nx-chip" href={spaceHref(r.id,'settle')}>{r.data.name} ›</a>)}</div></div>}
   </>;
 }
 

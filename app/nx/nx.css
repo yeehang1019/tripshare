@@ -108,3 +108,5 @@ button.nx-row,a.nx-row{cursor:pointer;text-decoration:none}
 .nx-plan-add b{display:flex;align-items:center;gap:6px}
 .nx-trip{display:flex;flex-direction:column;gap:12px}.nx-trip>a{display:flex;flex-direction:column;gap:2px;min-height:44px;justify-content:center;color:inherit;text-decoration:none}.nx-trip>a b,.nx-trip>a b *{font-size:22px!important}
 .nx-trip>div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.nx-trip>div .nx-btn{min-height:44px;display:flex;align-items:center;justify-content:center;padding:0 8px;text-decoration:none}
+.nx-missing{margin-top:8px}.nx-missing a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;color:inherit;background:var(--nx-solid)}
+.nx-bar-nav button{font-size:12px}

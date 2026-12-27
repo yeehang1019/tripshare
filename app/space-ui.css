@@ -209,3 +209,4 @@
 @media(min-width:361px){:root:root:root .plan-editor-sheet .plan-editor-body>.fields{grid-template-columns:repeat(2,minmax(0,1fr))!important;column-gap:10px}
  :root:root:root .plan-editor-sheet .plan-editor-body>.fields>:has([role=combobox],input:not([type=date]):not([type=time])),:root:root:root .plan-editor-sheet .plan-editor-body>.fields>:not(label){grid-column:1 / -1}
  :root:root:root .plan-editor-sheet .plan-editor-body>.fields input:is([type=date],[type=time]){min-width:0;width:100%;padding-inline:8px}}
+:root:root:root .workspace-app .settle-v2 article.settle-row .payment-person-trigger>strong{padding-left:0;margin-left:0!important}
