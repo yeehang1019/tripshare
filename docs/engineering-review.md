@@ -1140,3 +1140,8 @@ Verdict: KEEP.
 - Space screens now use the overview sidebar measurements, brand and active style; both switch to the sidebar at 1024px. Duplicate header home/all-spaces icons and sidebar profile button removed on desktop (sidebar and header avatar cover them). Style only.
 - Verified: build, 348 tests; local check 960/1200, light and dark sidebar. Not checked on real devices. Remaining difference: the add button sits top-right in spaces and at the sidebar bottom on overview screens.
 Verdict: KEEP.
+
+## Add button in one place (2026-12-29)
+- Space screens show the add-expense button at the bottom of the sidebar, same size and position as the overview screens (owner and member views).
+- Verified: types, build, tests; local check at 1200px, same rectangle and the editor opens. Member view not opened in a browser.
+Verdict: KEEP.

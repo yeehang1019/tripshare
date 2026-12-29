@@ -34,7 +34,7 @@ export function recentVisibleExpenses(record?:RecordT){
     :record.data.expenses.filter(b=>!b.deleted).map(b=>({id:b.id,title:b.merchant,date:b.date,amount:calculate(b,record.data.settlement).total,category:b.category}));
   return rows.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id)).slice(0,3);
 }
-export function WorkspaceChrome({records,selected,onGroup,onAppearance,style,palette,event,member,destinations=[],onNavigate,tab,railOpen=false,onRailClose,space="money",selectedDetail}:{records:RecordT[];selected:string;onGroup:(id:string)=>void;onAppearance:()=>void;style:string;palette:string;event?:Event;member:boolean}&NavigationProps){const {tr,lang}=useTr();
+export function WorkspaceChrome({records,selected,onGroup,onAppearance,style,palette,event,member,destinations=[],onNavigate,tab,railOpen=false,onRailClose,space="money",selectedDetail,add}:{add?:import('react').ReactNode;records:RecordT[];selected:string;onGroup:(id:string)=>void;onAppearance:()=>void;style:string;palette:string;event?:Event;member:boolean}&NavigationProps){const {tr,lang}=useTr();
   const [query,setQuery]=useState('');
   const items=orderDestinations(destinations),firstSecondary=items.find(t=>['Checklist','Simple itinerary','My spending'].includes(t));
 
@@ -50,6 +50,7 @@ export function WorkspaceChrome({records,selected,onGroup,onAppearance,style,pal
       {records.length>5&&<input className="group-filter" aria-label={tr("Find a space")} placeholder={tr("Find a space…")} value={query} onChange={e=>setQuery(e.target.value)}/>}
       <div className="sidebar-groups">{matches.map((r,i)=><button key={r.id} aria-current={r.id===selected?'true':undefined} onClick={()=>onGroup(r.id)}><span className={'group-orbit orbit-'+i%3}>{r.data.kind==='trip'?<MapPinned size={18}/>:<Users size={18}/>}</span><span><b>{r.data.name}</b><small>{r.data.kind==='trip'?trNow('Trip'):trNow('Money')}</small></span><ArrowUpRight size={14}/></button>)}{!matches.length&&<p className="sidebar-empty">{records.length?trNow('No matching spaces.'):trNow('Your Trip and Money spaces will appear here.')}</p>}</div>
       <button className="sidebar-appearance" onClick={onAppearance}><UserRound size={19}/><span><b data-no-translate>{translate(lang,'profile.title')}</b></span></button>
+      {add}
     </aside>
     {selectedDetail&&<aside id="workspace-context-rail" className="context-rail" aria-label={tr("Current space details")} data-open={railOpen} onKeyDown={event=>{if(event.key==="Escape"&&railOpen&&window.matchMedia("(1024px <= width < 1280px)").matches){event.preventDefault();onRailClose?.()}}}><button className="rail-close icon-button" onClick={onRailClose} aria-label={tr("Close space details")}><X size={16}/></button>{selectedDetail?<div className="context-selected">{selectedDetail}</div>:<><div className="rail-orbit"><Orbit size={40}/><i/><i/></div></>}</aside>}
   </>;
