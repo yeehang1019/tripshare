@@ -1145,3 +1145,8 @@ Verdict: KEEP.
 - Space screens show the add-expense button at the bottom of the sidebar, same size and position as the overview screens (owner and member views).
 - Verified: types, build, tests; local check at 1200px, same rectangle and the editor opens. Member view not opened in a browser.
 Verdict: KEEP.
+
+## Faster moves between overview and space screens (2026-12-29)
+- In-space tab switches measured 23-35ms; the delay was the full page load between overview and space screens. Overview screens now show the last data of this tab at once (sessionStorage, keyed by account, removed on 401); same-origin pages are prerendered on link hover (speculation rules, API/sign-out excluded); short cross-page fade instead of a blank screen.
+- Verified: types, build, 348 tests, local restore from snapshot. Effect depends on browser support (Chromium/Edge); touch devices get less from hover. Not done: merging the two page shells into one app.
+Verdict: KEEP / IMPROVE LATER.

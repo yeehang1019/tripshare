@@ -1,5 +1,5 @@
 'use client';
-import {useCallback,useEffect,useMemo,useState,useRef} from 'react';
+import {useCallback,useEffect,useMemo,useState,useRef,useLayoutEffect} from 'react';
 import {House,LayoutGrid,Plus,ArrowLeftRight,UserRound} from 'lucide-react';
 import {spaceBalances} from '@/lib/space-balances';
 import {sharedEntries,sharedRows} from '@/lib/shared-spend';
@@ -45,7 +45,13 @@ function Shell({email,session}:{email:string;session:string}){
   const go=useCallback((next:string)=>{const s=next as Section;setSection(s);const url=new URL(location.href);url.searchParams.set('section',s);history.pushState(null,'',url);window.scrollTo({top:0})},[]);
 
   const spacesTag=useRef('');
-  const loadSpaces=useCallback(async(quiet=false)=>{try{const r=await callIfChanged<{trips:any[];canCreate?:boolean}>('/api/trips?audit=0',session,spacesTag.current);if(!r)return;spacesTag.current=r.etag;protectText(r.data.trips);setSpaces({records:r.data.trips,balances:spaceBalances(r.data.trips),canCreate:r.data.canCreate})}catch(e){if(quiet)return;if(!(e instanceof ApiError&&e.status===401))setProblem(errorText(e));else setProblem(t('err.sign_in'))}},[session]);
+  // Show what this tab last loaded at once, so moving between screens is not a blank wait; the fetch below replaces it.
+  const snapshot='tripshare-overview-v1:'+email;
+  useLayoutEffect(()=>{try{const saved=JSON.parse(sessionStorage.getItem(snapshot)||'null');if(!saved)return;
+    if(saved.trips){protectText(saved.trips);setSpaces(current=>current||{records:saved.trips,balances:spaceBalances(saved.trips),canCreate:saved.canCreate})}
+    if(saved.me){protectText(saved.me);setMe(current=>current||saved.me)}}catch{}},[snapshot]);
+  useEffect(()=>{if(!spaces&&!me)return;try{sessionStorage.setItem(snapshot,JSON.stringify({trips:spaces?.records,canCreate:spaces?.canCreate,me}))}catch{}},[snapshot,spaces,me]);
+  const loadSpaces=useCallback(async(quiet=false)=>{try{const r=await callIfChanged<{trips:any[];canCreate?:boolean}>('/api/trips?audit=0',session,spacesTag.current);if(!r)return;spacesTag.current=r.etag;protectText(r.data.trips);setSpaces({records:r.data.trips,balances:spaceBalances(r.data.trips),canCreate:r.data.canCreate})}catch(e){if(quiet)return;if(!(e instanceof ApiError&&e.status===401))setProblem(errorText(e));else{try{sessionStorage.removeItem(snapshot)}catch{}setSpaces(null);setMe(null);setProblem(t('err.sign_in'))}}},[session]);
   const loadMe=useCallback(async(quiet=false)=>{try{const data=await call<MeData>('/api/me',session);protectText(data);setMe(data)}catch(e){if(!quiet)setProblem(errorText(e))}},[session]);
   useEffect(()=>{void loadSpaces();void loadMe()},[loadSpaces,loadMe]);
   // Keep these screens current: on return to the app, and every minute while it stays in view.
