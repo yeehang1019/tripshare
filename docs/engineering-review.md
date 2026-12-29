@@ -1152,3 +1152,8 @@ Verdict: KEEP.
 Verdict: KEEP / IMPROVE LATER.
 - Live check: cards appear at ~540ms on a fast desktop connection (fresh data already there at ~225ms, so the snapshot mainly helps slow networks). Hover prerender did not trigger in the embedded test browser: unverified.
 - A space page opened within seconds of a deploy can get the previous HTML whose files are gone (blank page); it now reloads once. Simulated on live.
+
+## One app for overview and space screens (2026-12-29)
+- app/app-root.tsx chooses the screen from the address and intercepts same-page links, so moving between them no longer reloads. Unsaved input still asks before leaving (link and Back). Space look settings are cleared on leaving. Spaces are saved ahead of time from the overview; the full all-spaces download now happens on the Settle tab instead of every space Overview. Prerender rules and cross-page fade removed.
+- Verified locally (1200px and 375px, QA spaces, nothing saved): open space 75-145ms, back/forward 40-85ms, unsaved prompt, add chooser, new-trip cancel. 348 tests, types, build. Not verified: real phone, member-only view, English UI.
+Verdict: KEEP.

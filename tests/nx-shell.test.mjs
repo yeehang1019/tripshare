@@ -49,9 +49,12 @@ test('Me overview: month totals, budget progress, accessible controls; records e
  const hostile=wrap(React.createElement(pages.HomePage,{spaces:{records:[],balances:[]},me:me({transactions:[{...me().transactions[0],title:'<img src=x onerror=alert(1)>'}]}),go:noop,onSettle:noop,onOpenDue:noop,onEdit:noop}));
  assert.doesNotMatch(hostile,/<img src=x/);assert.match(hostile,/&lt;img/);
 });
-test('The bare address opens the new shell; any space or legacy link still opens the space',()=>{
- const page=readFileSync(new URL('../app/page.tsx',import.meta.url),'utf8');
- assert.match(page,/GlobalApp/);for(const k of ['space','group','simple','activity','tab','view','new'])assert.match(page,new RegExp("'"+k+"'"));assert.match(page,/section/);
+test('The bare address opens the new shell; any space or legacy link still opens the space',async()=>{
+ const {isSpaceAddress}=await vite.ssrLoadModule('/lib/app-route.ts');
+ const inSpace=query=>isSpaceAddress(new URLSearchParams(query));
+ assert.equal(inSpace(''),false);assert.equal(inSpace('section=settle'),false);
+ for(const k of ['space','group','simple','activity','tab','view','new','invite'])assert.equal(inSpace(k+'=x'),true,k);
+ assert.match(readFileSync(new URL('../app/app-root.tsx',import.meta.url),'utf8'),/GlobalApp/);
 });
 
 test('Home trip card picks the current trip, then the next, then the last one', async () => {

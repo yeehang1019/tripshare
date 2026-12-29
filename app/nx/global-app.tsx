@@ -18,15 +18,17 @@ import './nx.css';
 import {trNow} from '../space-lang';
 import {inviteLink,inviteToken} from '@/lib/invite-link';
 import {protectText} from '@/lib/dom-translate';
+import {pushRoute} from '@/lib/app-route';
+import {warmSpaces} from '@/lib/warm-spaces';
 
 type Section='home'|'spaces'|'settle'|'me';
 const sections:Section[]=['home','spaces','settle','me'];
 const icons={home:House,spaces:LayoutGrid,settle:ArrowLeftRight,me:UserRound};
 const MODE_KEY='tripshare_nx_mode';
 
-export default function GlobalApp(props:{email:string;session:string}){return <LangProvider><Shell {...props}/></LangProvider>}
+export default function GlobalApp(props:{account:string;email:string;session:string}){return <LangProvider><Shell {...props}/></LangProvider>}
 
-function Shell({email,session}:{email:string;session:string}){
+function Shell({account,email,session}:{account:string;email:string;session:string}){
   const {t,lang,setLang}=useT(),errorText=useErrorText();
   const [section,setSection]=useState<Section>('home'),[mode,setMode]=useState<Mode>('system');
   const [spaces,setSpaces]=useState<{records:any[];balances:ReturnType<typeof spaceBalances>;canCreate?:boolean}|null>(null),[me,setMe]=useState<MeData|null>(null);
@@ -36,13 +38,13 @@ function Shell({email,session}:{email:string;session:string}){
 
   // A "#invite=" link lands on Home because the server never sees the fragment; hand it to the join screen.
   useEffect(()=>{const token=inviteToken('',location.hash);if(token)location.replace(inviteLink('',token))},[]);
-  useEffect(()=>{const shared=localStorage.getItem('tripshare-lighting-explicit')==='1'?localStorage.getItem('tripshare-theme'):null,stored=shared==='night'?'dark':shared||localStorage.getItem(MODE_KEY);if(stored==='light'||stored==='dark')setMode(stored);
+  useLayoutEffect(()=>{const shared=localStorage.getItem('tripshare-lighting-explicit')==='1'?localStorage.getItem('tripshare-theme'):null,stored=shared==='night'?'dark':shared||localStorage.getItem(MODE_KEY);if(stored==='light'||stored==='dark')setMode(stored);
     const read=()=>{const s=new URLSearchParams(location.search).get('section');setSection(sections.includes(s as Section)?s as Section:'home')};read();
     addEventListener('popstate',read);return()=>removeEventListener('popstate',read)},[]);
   useEffect(()=>{void call<{mode:string;lightingExplicit:boolean}>('/api/preferences',session).then(p=>{if(!p.lightingExplicit)return;setMode(p.mode==='night'?'dark':p.mode as Mode);localStorage.setItem('tripshare-theme',p.mode);localStorage.setItem('tripshare-lighting-explicit','1')}).catch(()=>{})},[session]);
   const saveMode=(m:Mode)=>{void call<{palette:string;motion:string}>('/api/preferences',session).then(p=>call('/api/preferences',session,{palette:p.palette,motion:p.motion,mode:m==='dark'?'night':m,lightingChanged:true})).catch(e=>setToast(errorText(e)))};
   const chooseMode=(m:Mode)=>{setMode(m);saveMode(m);localStorage.setItem('tripshare-theme',m==='dark'?'night':m);localStorage.setItem('tripshare-lighting-explicit','1');if(m==='system')localStorage.removeItem(MODE_KEY);else localStorage.setItem(MODE_KEY,m)};
-  const go=useCallback((next:string)=>{const s=next as Section;setSection(s);const url=new URL(location.href);url.searchParams.set('section',s);history.pushState(null,'',url);window.scrollTo({top:0})},[]);
+  const go=useCallback((next:string)=>{const s=next as Section;setSection(s);const url=new URL(location.href);url.searchParams.set('section',s);pushRoute(url);window.scrollTo({top:0})},[]);
 
   const spacesTag=useRef('');
   // Show what this tab last loaded at once, so moving between screens is not a blank wait; the fetch below replaces it.
@@ -52,6 +54,9 @@ function Shell({email,session}:{email:string;session:string}){
     if(saved.me){protectText(saved.me);setMe(current=>current||saved.me)}}catch{}},[snapshot]);
   useEffect(()=>{if(!spaces&&!me)return;try{sessionStorage.setItem(snapshot,JSON.stringify({trips:spaces?.records,canCreate:spaces?.canCreate,me}))}catch{}},[snapshot,spaces,me]);
   const loadSpaces=useCallback(async(quiet=false)=>{try{const r=await callIfChanged<{trips:any[];canCreate?:boolean}>('/api/trips?audit=0',session,spacesTag.current);if(!r)return;spacesTag.current=r.etag;protectText(r.data.trips);setSpaces({records:r.data.trips,balances:spaceBalances(r.data.trips),canCreate:r.data.canCreate})}catch(e){if(quiet)return;if(!(e instanceof ApiError&&e.status===401))setProblem(errorText(e));else{try{sessionStorage.removeItem(snapshot)}catch{}setSpaces(null);setMe(null);setProblem(t('err.sign_in'))}}},[session]);
+  // Fetch the spaces in the background once the overview is on screen.
+  const spaceIds=spaces?.records.map(r=>r.id).join(',')||'';
+  useEffect(()=>{if(!spaceIds)return;const stop=new AbortController(),timer=setTimeout(()=>void warmSpaces(account,email,session,spaceIds.split(','),stop.signal),600);return()=>{clearTimeout(timer);stop.abort()}},[account,email,session,spaceIds]);
   const loadMe=useCallback(async(quiet=false)=>{try{const data=await call<MeData>('/api/me',session);protectText(data);setMe(data)}catch(e){if(!quiet)setProblem(errorText(e))}},[session]);
   useEffect(()=>{void loadSpaces();void loadMe()},[loadSpaces,loadMe]);
   // Keep these screens current: on return to the app, and every minute while it stays in view.

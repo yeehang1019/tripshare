@@ -11,6 +11,7 @@ import {directoryEvent} from '@/lib/group-directory';
 import {BottomNav,MoreMenu} from './workspace-navigation';
 import {readRoute,writeRoute,navLabel} from '@/lib/navigation';
 import {groupCache} from '@/lib/group-cache';
+import {isSpaceAddress,LEAVE_EVENT,openRoute} from '@/lib/app-route';
 import {outstandingSummary,outstandingText} from '@/lib/settlement-outstanding';
 import { useEffect, useState, useRef, useMemo } from "react";
 import {Plus, Check as CheckIcon, HandCoins, UserRound, LayoutDashboard, MapPinned, ReceiptText, Settings2, ShieldCheck} from "lucide-react";
@@ -279,7 +280,7 @@ setPlannerDirty(false);setTemplateDirty(false);
     if(routeLoading.current)return;
     writeRoute(url,tab);
     const path=url.pathname+url.search+url.hash,cursor=navigationCursor.current;
-    if(!cursor.ready||applyingPop.current){const index=applyingPop.current?(history.state?.tripshareIndex??cursor.index):0;history.replaceState({...history.state,tripshareIndex:index},'',path);navigationCursor.current={url:window.location.href,index,ready:true};applyingPop.current=false}
+    if(!cursor.ready||applyingPop.current){const index=history.state?.tripshareIndex??(applyingPop.current?cursor.index:0);history.replaceState({...history.state,tripshareIndex:index},'',path);navigationCursor.current={url:window.location.href,index,ready:true};applyingPop.current=false}
     else if(window.location.href!==url.href){const index=cursor.index+1;history.pushState({...history.state,tripshareIndex:index},'',path);navigationCursor.current={url:window.location.href,index,ready:true}}
 
   },[tab,rec?.id,focusActivity,routeReady,loaded]);
@@ -288,9 +289,12 @@ setPlannerDirty(false);setTemplateDirty(false);
     const target=window.location.href,cursor=navigationCursor.current,targetIndex=event.state?.tripshareIndex??0,delta=cursor.index-targetIndex;
     if(editing.current&&!approvedPop.current&&delta){restoringPop.current=true;history.go(delta);setConfirm({title:'Leave unsaved input?',description:'Open editors will close. Expense and plan drafts remain recoverable on this browser.',run:()=>{if(sending.current)return;clearUnsavedInput();approvedPop.current=true;history.go(-delta)}});return}
     approvedPop.current=false;
+    if(!isSpaceAddress(new URL(target).searchParams))return; // leaving for the overview
     void (async()=>{routeLoading.current=true;try{const params=new URL(target).searchParams,group=params.get('group');let targetRecord=records.find(r=>r.id===group);if(group&&(!targetRecord||targetRecord.directoryOnly)){const result=await load(true,group);if(!result)return;targetRecord=groupMemory.current.get(group)?.record}const route=resolveSpaceRoute(targetRecord?[targetRecord,...records.filter(r=>r.id!==targetRecord.id)]:records,params.get('space'),group);clearUnsavedInput();applyingPop.current=true;if(route.record)setId(route.record.id);setFocusActivity(params.get('activity')||'');setTab(readRoute(params,allowedFor(route.record)));navigationCursor.current={url:target,index:targetIndex,ready:true}}finally{routeLoading.current=false}})();
   };
   useEffect(()=>{const pop=(event:PopStateEvent)=>popHandler.current(event),leave=(event:BeforeUnloadEvent)=>{if(editing.current){event.preventDefault();event.returnValue=''}};window.addEventListener('popstate',pop);window.addEventListener('beforeunload',leave);return()=>{window.removeEventListener('popstate',pop);window.removeEventListener('beforeunload',leave)}},[]);
+  // Moving to the overview no longer reloads the page, so ask about unsaved input here.
+  useEffect(()=>{const leave=(event:Event)=>{if(!editing.current)return;event.preventDefault();const {proceed}=(event as CustomEvent<{proceed?:()=>void}>).detail;if(proceed)setConfirm({title:'Leave unsaved input?',description:'Open editors will close. Expense and plan drafts remain recoverable on this browser.',run:()=>{if(sending.current)return;clearUnsavedInput();proceed()}})};window.addEventListener(LEAVE_EVENT,leave);return()=>window.removeEventListener(LEAVE_EVENT,leave)});
   useEffect(()=>{if(focusExpense){setStart("");setEnd("");setCat("All");setMerchant("");return;}if(tab==="My spending"){const [a,b]=monthBounds();setStart(a);setEnd(b);setCat("All");setMerchant("");}else if(tab==="Expenses"){setStart("");setEnd("");}},[tab,rec?.id,jumpEpoch]);
   useEffect(() => {
     if (tab === "Settings" && rec?.owner && !accessLoaded.current) {
@@ -511,7 +515,7 @@ setPlannerDirty(false);setTemplateDirty(false);
     if(editing.current)setConfirm({title:'Create a new space?',description:'Your current input will be discarded. Saved trips and bills will stay unchanged.',run});else run();
   }
   // Cancelling a form that was opened from the Spaces page returns there.
-  function cancelSpaceForm(){setSettings(null);setCreating(false);setTemplateSource(null);if(newRequested.current)window.location.assign('/?section=spaces')}
+  function cancelSpaceForm(){setSettings(null);setCreating(false);setTemplateSource(null);if(newRequested.current){editing.current=false;openRoute('/?section=spaces')}} // the form is closing: nothing left to ask about
   // `?add=1` (from the big + on Home) opens the expense form once the space is loaded.
   const addRequested=useRef(false);
   useEffect(()=>{if(addRequested.current||!loaded||!rec)return;const url=new URL(window.location.href);if(url.searchParams.get('add')!=='1'||url.searchParams.get('group')!==rec.id)return;addRequested.current=true;url.searchParams.delete('add');history.replaceState(history.state,'',url);if(rec.owner||can('addExpense'))requestAdd()},[loaded,rec]);
@@ -577,7 +581,7 @@ setPlannerDirty(false);setTemplateDirty(false);
       const visible=(j.trips as RecordT[]).filter(r=>!(revokedAt.current.get(r.id)! >= startedAt));
       for(const record of visible){const existing=groupMemory.current.get(record.id);if(existing&&existing.record.revision>record.revision)continue;groupMemory.current.set(record.id,{record,etag:''})}
       groupDirectory.current=visible.map((r:RecordT)=>({...r,directoryOnly:true,data:directoryEvent(r.data.name,r.data.kind)}));setRecords(groupDirectory.current.map(d=>groupMemory.current.get(d.id)?.record||d));setAllGroupsLoaded(true)}catch(e){setError((e as Error).message)}finally{setAllGroupsBusy(false)}}
-  useEffect(()=>{if(loaded&&true&&tab==='Dashboard'&&canViewGroup&&!allGroupsLoaded&&!allGroupsBusy){const timer=setTimeout(()=>{if(!editing.current)loadAcrossGroups()},250);return()=>clearTimeout(timer)}},[loaded,tab,space,allGroupsLoaded]);
+  useEffect(()=>{if(loaded&&tab==='Settlement'&&canViewGroup&&!allGroupsLoaded&&!allGroupsBusy){const timer=setTimeout(()=>{if(!editing.current)loadAcrossGroups()},250);return()=>clearTimeout(timer)}},[loaded,tab,space,allGroupsLoaded]);
   function spendingOverview() { return allGroupsLoaded?<PersonalHub records={records} workspace={workspace} onGroup={choose} viewerKey={me}/>:<section className="panel"><h2>{tr('Across all spaces')}</h2><p>{tr('Load your spending across all spaces.')}</p><button className="primary" disabled={allGroupsBusy} onClick={loadAcrossGroups}>{allGroupsBusy?trNow('Loading…'):trNow('Load my overview')}</button></section>; }
   if(rec?.personal&&!rec.permissions.length){return renderMemberItinerary({rec,tab,appearance,setAppearanceOpen,choose,records,switchSpace,error,plannerSelection,setPlannerSelection,busy,load})}
   if(rec?.personal&&!isTripSection(tab)){return renderPersonalMoney({rec,start,end,cat,statusFilter,merchant,payerFilter,activityFilter,e,space,railOpen,chrome,appearance,moneyReviews,confirmationDialog,shared:false,editing,load,motionMode,workspace,shellHeader,notice,undoExpense,busy,send,setUndoExpense,setNotice,syncStatusUI,loaded,authenticatedSession,recoveryUI,invitationFlow,error,can,bill,requestAdd,requestCloseBill,billDirty,localScope,draftRevision,editorEpoch,openPreparedExpense,templateSource,setTemplateDirty,setTemplateSource,saveExpense,tab,destinations,navigate,templateDirty,jumpEpoch,focusExpense,spendingOverview,choose,records,fmt,setStart,setEnd,setMerchant,setCat,setStatusFilter,setPayerFilter,id,setFocusExpense,openSupplierPayment,setConfirm,clearUnsavedInput,edit,user})}
