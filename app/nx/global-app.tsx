@@ -2,7 +2,7 @@
 import {useCallback,useEffect,useMemo,useState,useRef} from 'react';
 import {House,LayoutGrid,Plus,ArrowLeftRight,UserRound} from 'lucide-react';
 import {spaceBalances} from '@/lib/space-balances';
-import {sharedRows} from '@/lib/shared-spend';
+import {sharedEntries,sharedRows} from '@/lib/shared-spend';
 import {addTargets} from '@/lib/add-targets';
 import {lastPaid,formatMoney,fromMinor} from '@/lib/personal-ledger';
 import type {OccurrenceRow,RuleRow,TransactionRow} from '@/lib/personal-ledger';
@@ -84,7 +84,7 @@ function Shell({email,session}:{email:string;session:string}){
         {section==='home'&&<HomePage onConfirm={confirmMe} spaces={spaces} me={me} go={go} onSettle={()=>go('settle')} onOpenDue={setSettle} onEdit={row=>setEntry({open:true,row})}/>}
         {section==='spaces'&&<SpacesPage spaces={spaces} go={go}/>}
         {section==='settle'&&<SettlePage spaces={spaces} onConfirm={confirmMe}/>}
-        {section==='me'&&<MePage shared={spaces?sharedRows(spaces.records):null} rates={spaces?savedRates(spaces.records):{}} onConfirmAll={rows=>void confirmAll(rows)} me={me} session={session} theme={theme} onSaved={saved} csvHref="/api/me?format=csv" onEdit={row=>setEntry({open:true,row})} onOpenDue={setSettle} onRule={row=>setRule({open:true,row})} onNewRule={()=>setRule({open:true})}
+        {section==='me'&&<MePage shared={spaces?sharedRows(spaces.records):null} entries={spaces?sharedEntries(spaces.records):undefined} rates={spaces?savedRates(spaces.records):{}} onConfirmAll={rows=>void confirmAll(rows)} me={me} session={session} theme={theme} onSaved={saved} csvHref="/api/me?format=csv" onEdit={row=>setEntry({open:true,row})} onOpenDue={setSettle} onRule={row=>setRule({open:true,row})} onNewRule={()=>setRule({open:true})}
           onBudget={(category,currency)=>setBudget({category,currency})} onSkip={o=>void perform({action:'skip',id:o.id},'done.skipped')} onRestore={o=>void perform({action:'restore',id:o.id},'done.restored')}
           onRuleStatus={(r,status)=>{if(status==='ended'&&!confirm(t('rule.endConfirm',{title:r.title})))return;void perform({action:'rule_status',id:r.id,status,revision:r.revision},'done.saved')}}/>}
       </main>

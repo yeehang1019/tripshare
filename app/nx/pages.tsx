@@ -3,7 +3,7 @@ import {useMemo,useState,type ReactNode} from 'react';
 import {featuredTrip,balanceTotals,unconfirmedSpaces,type BalanceRecord,type SpaceBalance} from '@/lib/space-balances';
 import {EXPENSE_CATEGORIES,budgetStatus,nextDue,today as localToday,monthSummary,primaryCurrency,spentSameDays,type OccurrenceRow,type RuleRow,type TransactionRow} from '@/lib/personal-ledger';
 import {SalaryPlan} from './plan';
-import {sharedRows} from '@/lib/shared-spend';
+import {sharedRows,type SharedEntry} from '@/lib/shared-spend';
 import type {MessageKey} from '@/lib/i18n';
 import type {MeData} from './api';
 import {Money,MoneyLines} from './ui';
@@ -77,6 +77,8 @@ function TxRows({rows,onOpen,rates={}}:{rows:TransactionRow[];onOpen?:(r:Transac
   const approx=(r:TransactionRow)=>r.currency!=='MYR'&&rates[r.currency]?Math.round(r.amount/10**decimals(r.currency)*rates[r.currency]*100):0;
   return <div className="nx-card nx-list">{rows.map(r=>{
     const body=<><span className="nx-ic">{t(('cat.'+r.category) as MessageKey).slice(0,1)}</span><span className="nx-t"><b>{r.title}</b><small>{dayText(r.date,lang==='zh')} · {t(('cat.'+r.category) as MessageKey)}{r.rule_id?' · '+t('tx.recurring'):''}</small></span><span className="nx-amt"><Money amount={r.kind==='expense'?-r.amount:r.amount} currency={r.currency} className={r.kind==='expense'?'':'nx-good'}/>{approx(r)>0&&<small className="nx-muted">≈ <Money amount={approx(r)} currency="MYR"/></small>}</span></>;
+    const shared=r as Partial<SharedEntry>;
+    if(shared.spaceId)return <a key={r.id} className="nx-row" style={{textDecoration:'none',color:'inherit'}} href={spaceHref(shared.spaceId,'expenses')}><span className="nx-ic">{t(('cat.'+r.category) as MessageKey).slice(0,1)}</span><span className="nx-t"><b>{r.title}</b><small>{dayText(r.date,lang==='zh')} · {t(('cat.'+r.category) as MessageKey)}{r.title!==shared.space?' · '+shared.space:''}</small></span><span className="nx-amt"><Money amount={-r.amount} currency={r.currency}/>{approx(r)>0&&<small className="nx-muted">≈ <Money amount={approx(r)} currency="MYR"/></small>}</span></a>;
     return onOpen?<button key={r.id} className="nx-row" onClick={()=>onOpen(r)}>{body}</button>:<div className="nx-row" key={r.id}>{body}</div>;
   })}</div>;
 }
@@ -143,16 +145,17 @@ function Donut({items,currency}:{items:{label:string;value:number}[];currency:st
     <div className="nx-legend">{items.map((i,n)=><span key={i.label}><span><i style={{background:colours[n%5]}}/>{i.label}</span><Money amount={i.value} currency={currency}/></span>)}</div></div>;
 }
 
-const NO_SHARED:ReturnType<typeof sharedRows>=[];
+const NO_SHARED:ReturnType<typeof sharedRows>=[],NO_ENTRIES:SharedEntry[]=[];
 type MeTab='plan'|'overview'|'records'|'recurring';
-export function MePage({shared=NO_SHARED,me,session='',theme='',onSaved=()=>{},initialTab='plan',onEdit,onOpenDue,onRule,onNewRule,onBudget,onSkip,onRestore,onRuleStatus,csvHref,rates,onConfirmAll}:{shared?:ReturnType<typeof sharedRows>|null;rates?:Rates;onConfirmAll?:(rows:OccurrenceRow[])=>void;session?:string;theme?:string;onSaved?:(message:MessageKey)=>void;initialTab?:MeTab;me:MeData|null;onEdit:(r:TransactionRow)=>void;onOpenDue:(o:OccurrenceRow)=>void;onRule:(r:RuleRow)=>void;onNewRule:()=>void;onBudget:(category:string,currency:string)=>void;onSkip:(o:OccurrenceRow)=>void;onRestore:(o:OccurrenceRow)=>void;onRuleStatus:(r:RuleRow,s:'active'|'paused'|'ended')=>void;csvHref:string}){
+export function MePage({shared=NO_SHARED,entries=NO_ENTRIES,me,session='',theme='',onSaved=()=>{},initialTab='plan',onEdit,onOpenDue,onRule,onNewRule,onBudget,onSkip,onRestore,onRuleStatus,csvHref,rates,onConfirmAll}:{shared?:ReturnType<typeof sharedRows>|null;entries?:SharedEntry[];rates?:Rates;onConfirmAll?:(rows:OccurrenceRow[])=>void;session?:string;theme?:string;onSaved?:(message:MessageKey)=>void;initialTab?:MeTab;me:MeData|null;onEdit:(r:TransactionRow)=>void;onOpenDue:(o:OccurrenceRow)=>void;onRule:(r:RuleRow)=>void;onNewRule:()=>void;onBudget:(category:string,currency:string)=>void;onSkip:(o:OccurrenceRow)=>void;onRestore:(o:OccurrenceRow)=>void;onRuleStatus:(r:RuleRow,s:'active'|'paused'|'ended')=>void;csvHref:string}){
   const {t,lang}=useT(),[tab,setTab]=useState<MeTab>(initialTab),[q,setQ]=useState('');
   const month=me?.today.slice(0,7)||'',[currencyPick,setCurrency]=useState('');
   const rows=useMemo(()=>me?[...me.transactions,...(shared||[])]:[],[me,shared]);
   const currencies=useMemo(()=>[...new Set(rows.filter(r=>r.date.startsWith(month)).map(r=>r.currency))],[rows,month]);
   const currency=currencyPick||(me?primaryCurrency(rows,month):'MYR');
   const summary=useMemo(()=>me?monthSummary(rows,month,currency,Number.MAX_SAFE_INTEGER):null,[me,rows,month,currency]);
-  const visible=useMemo(()=>{if(!me)return [];const needle=q.trim().toLowerCase();return needle?me.transactions.filter(r=>[r.title,r.note,r.date,r.category,t(('cat.'+r.category) as MessageKey),String(r.amount/100)].some(x=>x.toLowerCase().includes(needle))):me.transactions},[me,q,t]);
+  const listed=useMemo(()=>me?[...me.transactions,...entries].sort((a,b)=>b.date.localeCompare(a.date)):[],[me,entries]);
+  const visible=useMemo(()=>{const needle=q.trim().toLowerCase();return needle?listed.filter(r=>[r.title,(r as Partial<SharedEntry>).space||'',r.note,r.date,r.category,t(('cat.'+r.category) as MessageKey),String(r.amount/100)].some(x=>x.toLowerCase().includes(needle))):listed},[listed,q,t]);
   const [limit,setLimit]=useState(20);
   if(!me||!shared)return <div className="nx-stack"><div className="nx-skel"/><div className="nx-skel"/></div>;
   const skipped=me.occurrences.filter(o=>o.status==='skipped');

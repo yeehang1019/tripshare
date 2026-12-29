@@ -1130,3 +1130,8 @@ Verdict: KEEP.
 ## New address (2026-12-27)
 - Account subdomain changed to jomtrip and the Worker renamed to go: https://go.jomtrip.workers.dev (old workers.dev address no longer works). Database, backups, cron and Access application carried over; Access redirect verified, signed-in use at the new address not yet verified.
 Verdict: KEEP.
+
+## Shared shares in the personal record list (2026-12-29)
+- Me > Records now lists each shared-bill share (consumption on bill date, tagged with the space, linking to it) next to personal entries; month totals and search include them. Display only: no ledger, API or schema change; CSV export stays personal-only.
+- Verified: types, build, 348 tests; local page check, month total equals the overview spend. Not checked on a real phone.
+Verdict: KEEP.
