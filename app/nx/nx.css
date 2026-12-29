@@ -58,7 +58,7 @@ button.nx-row,a.nx-row{cursor:pointer;text-decoration:none}
 .nx-bar-nav button svg{width:22px;height:22px}.nx-bar-nav button[aria-current=page]{background:var(--nx-line);color:var(--nx-text);font-weight:600}
 .nx-bar-nav .nx-plus{width:52px;height:52px;min-width:52px;border-radius:50%;background:var(--nx-pri);color:var(--nx-onpri)}
 .nx-side{display:none}
-@media (min-width:900px){
+@media (min-width:1024px){
  .nx-bar-nav{display:none}
  .nx-side{display:flex;flex-direction:column;gap:4px;width:232px;flex:none;position:sticky;top:0;height:100dvh;padding:22px 14px;background:var(--nx-glass);border-right:1px solid var(--nx-rim);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4)}
  .nx-side .nx-brand{font-weight:650;font-size:17px;padding:4px 12px 14px}

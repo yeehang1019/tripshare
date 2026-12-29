@@ -43,7 +43,7 @@ export function WorkspaceChrome({records,selected,onGroup,onAppearance,style,pal
   return <>
     <aside className="workspace-sidebar" aria-label={tr("Your spaces")}>
       <div className="sidebar-insignia"><Orbit size={27}/><span>{tr('TripShare')}</span></div>
-      <nav className="sidebar-global" aria-label={translate(lang,'nav.label')} data-no-translate>{([['home',House],['spaces',LayoutGrid],['settle',ArrowLeftRight],['me',UserRound]] as const).map(([section,Icon])=><a key={section} href={'/?section='+section}><Icon size={17}/>{translate(lang,('nav.'+section) as MessageKey)}</a>)}</nav>
+      <nav className="sidebar-global" aria-label={translate(lang,'nav.label')} data-no-translate>{([['home',House],['spaces',LayoutGrid],['settle',ArrowLeftRight],['me',UserRound]] as const).map(([section,Icon])=><a key={section} href={'/?section='+section} aria-current={section==='spaces'?'true':undefined}><Icon size={17}/>{translate(lang,('nav.'+section) as MessageKey)}</a>)}</nav>
       <div className="sidebar-current" data-no-translate>{records.find(r=>r.id===selected)?.data.name}</div>
       <nav className="sidebar-navigation" aria-label={tr("Workspace sections")}>{items.map(item=>{const Icon=navIcons[item]||Layers;return <button className={item===firstSecondary||item==='Tools'?'money-nav-divider':undefined} key={item} aria-current={item===tab?'page':undefined} onClick={()=>onNavigate?.(item)}><Icon size={17}/>{tr(navLabel(item))}</button>})}</nav>
       <div className="sidebar-section">{tr('YOUR SPACES')} <small>{records.length}</small></div>

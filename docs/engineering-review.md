@@ -1135,3 +1135,8 @@ Verdict: KEEP.
 - Me > Records now lists each shared-bill share (consumption on bill date, tagged with the space, linking to it) next to personal entries; month totals and search include them. Display only: no ledger, API or schema change; CSV export stays personal-only.
 - Verified: types, build, 348 tests; local page check, month total equals the overview spend. Not checked on a real phone.
 Verdict: KEEP.
+
+## One sidebar for overview and space screens (2026-12-29)
+- Space screens now use the overview sidebar measurements, brand and active style; both switch to the sidebar at 1024px. Duplicate header home/all-spaces icons and sidebar profile button removed on desktop (sidebar and header avatar cover them). Style only.
+- Verified: build, 348 tests; local check 960/1200, light and dark sidebar. Not checked on real devices. Remaining difference: the add button sits top-right in spaces and at the sidebar bottom on overview screens.
+Verdict: KEEP.

@@ -272,3 +272,18 @@ html:root:root body{background-image:radial-gradient(circle 280px at 60px 40px,c
 html:root body{min-height:100dvh}
 :root:root:root .workspace-app :is(.workbench-heading,.workbench-row:not([aria-current=true],[aria-pressed=true],.active,.selected)){background:transparent!important}
 @media(min-width:1024px){:root:root:root .workspace-app .workspace-sidebar{gap:6px;padding:14px 14px!important;scrollbar-width:none}:root:root:root .workspace-app .sidebar-navigation{gap:2px}:root:root:root .workspace-app .sidebar-navigation .money-nav-divider{margin-top:2px}:root:root:root .workspace-app .sidebar-appearance{margin-top:auto;flex:none}}
+
+/* One sidebar for the whole app: space screens use the overview screens' measurements. */
+@media (min-width:1024px){
+ :root:root:root .workspace-app{--chrome-width:232px}
+ :root:root:root .workspace-app .workspace-sidebar{width:232px;gap:4px;padding:22px 14px!important}
+ :root:root:root .workspace-app .workspace-sidebar .sidebar-insignia{padding:4px 12px 14px;border-left:0;letter-spacing:normal}
+ :root:root:root .workspace-app .workspace-sidebar .sidebar-insignia>svg{display:none}
+ body .workspace-app .workspace-sidebar .sidebar-insignia>span{font-size:17px!important;font-weight:650;letter-spacing:normal}
+ :root:root:root .workspace-app .workspace-sidebar :is(.sidebar-global,.sidebar-navigation){gap:4px}
+ body .workspace-app .workspace-sidebar :is(.sidebar-global>a,.sidebar-navigation>button){flex:none;min-height:44px;padding:0 12px!important;gap:10px;border:0;border-radius:14px;font-size:15px!important;font-weight:400;box-shadow:none}
+ :root:root:root .workspace-app .workspace-sidebar :is(.sidebar-global>a,.sidebar-navigation>button)>svg{width:20px;height:20px}
+ body .workspace-app .workspace-sidebar :is(.sidebar-global>a[aria-current],.sidebar-navigation>button[aria-current=page]){background:var(--border)!important;color:var(--text)!important;font-weight:600;box-shadow:none}
+ :root:root:root .workspace-app>header :is(.app-home-link,.all-spaces-link,.space-title>svg){display:none}
+ :root:root:root .workspace-app .workspace-sidebar .sidebar-appearance{display:none}
+}
